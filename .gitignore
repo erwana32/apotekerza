@@ -17,6 +17,8 @@ coverage.*
 
 # Node
 node_modules/
+# Generated brand copies: source/ is the single source (docs/branding.md)
+apps/web/public/brand/
 dist/
 .vite/
 *.tsbuildinfo

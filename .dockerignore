@@ -21,7 +21,11 @@ apps/backend/bin
 
 # Not needed to build
 docs
-source
+# source/ holds the brand originals; the web build copies only the two files it
+# needs (deploy/Dockerfile.web). Everything else in source/ stays out.
+source/*
+!source/logo.svg
+!source/logo-mark.png
 **/*.md
 .DS_Store
 .idea

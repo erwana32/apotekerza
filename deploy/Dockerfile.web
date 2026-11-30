@@ -1,3 +1,5 @@
+# Builds the SPA and serves it with Caddy, which also proxies /api to the
+# backend (deploy/Caddyfile). The build context is the repository root.
 FROM node:25-alpine AS build
 WORKDIR /app
 RUN npm install -g pnpm@10.34.9
@@ -7,6 +9,10 @@ COPY apps/web/package.json apps/web/
 RUN pnpm install --frozen-lockfile
 COPY packages/api-client packages/api-client
 COPY apps/web apps/web
+# The brand copy step (apps/web/scripts/copy-brand.mjs, run by prebuild) reads
+# source/logo.svg and source/logo-mark.png. Copy only those two files: the rest
+# of source/ stays out of the build context (.dockerignore).
+COPY source/logo.svg source/logo-mark.png source/
 RUN pnpm --filter @apotekerza/web run build
 
 FROM caddy:2-alpine
