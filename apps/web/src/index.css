@@ -53,3 +53,21 @@
     @apply outline-2 outline-offset-2 outline-brand-blue-dark;
   }
 }
+
+/*
+ * Print (ADR-0010): a list view prints its content only. The shell (sidebar,
+ * user menu) is marked `print:hidden` by the components; these rules remove the
+ * remaining chrome and keep the table readable on paper.
+ */
+@media print {
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
+

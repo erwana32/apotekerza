@@ -1,3 +1,10 @@
+import { AppProviders } from "./providers";
+import { AppRouter } from "./router";
+
 export function App() {
-  return <div>Apotekerza</div>;
+  return (
+    <AppProviders>
+      <AppRouter />
+    </AppProviders>
+  );
 }
