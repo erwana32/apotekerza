@@ -1,1 +1,55 @@
 @import "tailwindcss";
+
+/*
+ * Brand tokens, from docs/branding.md. The flat colour of each brand token is
+ * the gradient start of the mark. None of them reaches WCAG AA for text on
+ * white, so each has a "dark" variant used wherever it carries text or a button
+ * label. Contrast against #ffffff, computed (docs/branding.md, "Brand
+ * colours"):
+ *
+ *   brand-blue         #08B8F2   2.30:1  accent only (icons, borders, charts)
+ *   brand-blue-dark    #0669D4   5.28:1  links, primary buttons, focus ring
+ *   brand-pink         #FF168C   3.66:1  accent only
+ *   brand-pink-dark    #CC0073   5.50:1  text on a light background
+ *   brand-green        #65E900   1.59:1  accent only
+ *   brand-green-dark   #0F7A00   5.52:1  success text
+ */
+@theme {
+  --color-brand-blue: #08b8f2;
+  --color-brand-blue-dark: #0669d4;
+  --color-brand-pink: #ff168c;
+  --color-brand-pink-dark: #cc0073;
+  --color-brand-green: #65e900;
+  --color-brand-green-dark: #0f7a00;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f6f8fb;
+  --color-ink: #0f172a;
+  --color-ink-muted: #55617a;
+  --color-line: #dfe5ee;
+  --color-line-strong: #c3cddc;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fdecea;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fdf3dc;
+
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-surface-muted text-ink antialiased;
+    font-family: var(--font-sans);
+  }
+
+  /* One visible keyboard focus style everywhere, on the AA-safe blue. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-blue-dark;
+  }
+}

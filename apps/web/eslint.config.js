@@ -3,7 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "node_modules"] },
+  { ignores: ["dist", "coverage", "node_modules", "public"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -14,7 +14,9 @@ export default tseslint.config(
     },
   },
   {
-    files: ["*.config.ts", "*.config.js"],
+    // The brand copy step and the tooling configs run in Node, not in the
+    // browser.
+    files: ["scripts/**/*.{js,mjs}", "*.config.ts", "*.config.js", "vitest.setup.ts"],
     languageOptions: { globals: globals.node },
   },
 );
