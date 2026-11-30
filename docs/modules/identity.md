@@ -132,6 +132,7 @@ Per-company role assignment (a user's allowed companies), external identity prov
 
 Recorded after the Phase 1.2 review so they are decisions, not surprises:
 
+- **No password change or reset operation yet.** Users are created with a password and it cannot be changed through the API. Planned as Prompt 1.2b in `source/start-setup.md` (`ChangeOwnPassword`, `ResetUserPassword`), to be built before the identity screens.
 - **No login rate limit or lockout.** Brute force is limited only by argon2id cost. Add throttling (per username and per address) in the hardening phase, or earlier if the installation is exposed to the internet.
 - **Cookie `Secure` is always on.** Chrome accepts it on `http://localhost`, Safari does not; develop in Chrome (the local Caddy serves plain `http://localhost`). A config switch is added only if it becomes a real problem.
 - **Read endpoints are not filtered by `company_id` yet.** `ListUsers`, `GetUser`, and `ListAuditEvents` return the whole installation, which is correct while there is one company. Add the `company_id` filter when the multi-company UI is built (hard rule 13).

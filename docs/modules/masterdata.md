@@ -23,7 +23,7 @@ Shared kernel: contacts, products, tiered units, tax, and the `company` (the pha
 
 ## Public interface
 
-`GetProduct`, `ListProducts`, `GetUnitConversion`, `GetContact`, `GetStore`, `GetTaxRule`.
+`GetProduct`, `ListProducts`, `GetUnitConversion`, `GetContact`, `GetCompany`, `GetTaxRule`.
 
 ## Permissions
 

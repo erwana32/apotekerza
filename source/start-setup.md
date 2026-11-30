@@ -1,6 +1,6 @@
 # Start setup: phased prompts
 
-Copy-paste prompts for building apotekerza with an AI coding tool, one phase and one vertical slice at a time. The code is written in this repository, which also holds the rules the AI must follow (`AGENTS.md`, `docs/`, `.opencode/skills/`). The AI tool is OpenCode (ADR-0008) and its working directory must be this repository. The app should work like Odoo (`docs/architecture.md`, section 1).
+Copy-paste prompts for building apotekerza with an AI coding tool, one phase and one vertical slice at a time. The code is written in this repository, which also holds the rules the AI must follow (`AGENTS.md`, `docs/`, `.opencode/skills/`). The AI tool is OpenCode (ADR-0008) and its working directory must be this repository. The app should work like Odoo (`docs/architecture.md`, section 1). For a hands-on tour of the repository (install, run, test, Docker, call the API) read `source/learn.md`.
 
 ## How to use
 
@@ -27,8 +27,10 @@ Rules of engagement:
 - Teaching mode (see AGENTS.md): plan first, then work one small step at a time. Before each step say what you will build, why, and the alternatives with your recommendation, and wait for my OK. For any table, endpoint, or posting rule, propose the design first (columns and types, constraints, indexes, relations; or path, request, response, permission, errors; or a worked example) and wait for approval. After each step explain what you built, how to verify it, and what comes next. Never run several steps on one OK.
 - Work in one vertical slice. Do not touch modules outside the slice.
 - Spec-first: change api/openapi.yaml, run make gen, then write code. Never edit generated code or existing migrations.
+- Database objects follow docs/conventions/naming.md section 2: table names, and explicit names for every constraint, index, trigger, and function (Go code may match them); status as text + CHECK, never an ENUM; one schema, no search_path.
+- Run Docker only through make (make dev-up, make dc ENV=dev|stg|prod CMD="..."); never docker compose down -v, never read or print a real .env file.
 - Update docs/modules/<module>.md in the same change. For an architecture decision use the write-adr skill: edit the existing ADR if one covers the topic (add a Change log line), otherwise create the next ADR.
-- Run make check at the end and report the real output. Do not git push. Ask before git commit.
+- Run make check at the end and report the real output. Say plainly what you did not run or could not verify. Do not git push. Ask before git commit.
 - If something in the docs is ambiguous or an assumption needs APJ confirmation, ask me instead of guessing.
 ```
 
@@ -82,10 +84,10 @@ Bug: <what happens, what should happen>. First write a failing test that reprodu
 | Phase | Status |
 |---|---|
 | 0. Repository bootstrap (0.1–0.6) | Done. Merged on `main`. Technology choices are in ADR-0009 |
-| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.3–1.5** not started |
+| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.2b** password change and reset (backend): not started, recommended before 1.3c. **1.3a** web setup, **1.3b** app shell and login, **1.3c** identity screens: not started (prompts rewritten 2026-11-30 after a repo check). **1.4–1.5** not started |
 | 2–8 | Not started |
 
-Update this table when a phase or prompt is finished. Current decisions live in `docs/adr/` (0001 modular monolith with one schema, Odoo style; 0004 append-only ledger; 0005 stock per batch and FEFO; 0008 OpenCode and rules; 0009 Phase 0 technology; 0010 Odoo-style documents, screens, history).
+Prompts were reviewed against the repository on 2026-11-30. Update this table when a phase or prompt is finished. Current decisions live in `docs/adr/` (0001 modular monolith with one schema, Odoo style; 0004 append-only ledger; 0005 stock per batch and FEFO; 0008 OpenCode and rules; 0009 Phase 0 technology; 0010 Odoo-style documents, screens, history).
 
 ## Where the code lives
 
@@ -95,7 +97,7 @@ Update this table when a phase or prompt is finished. Current decisions live in 
 
 ## Phase 0: Repository bootstrap
 
-**Status: done.** The prompts below are kept for reference, for example when starting another project from this kit.
+**Status: done.** The prompts below are kept for reference, for example when starting another project from this kit. Added later, outside these prompts: the dev, staging, and production environments (`make dev-up`, `make stg-up`, `make prod-up`, `make dc`, env templates in `deploy/`) and `.dockerignore`; see `deploy/AGENTS.md`.
 
 **Goal:** an empty but fully wired skeleton where `make check` passes and the stack runs locally. No business logic.
 
@@ -108,7 +110,7 @@ Initialise the repository structure described in AGENTS.md and docs/architecture
 - git init (do not commit), keep the existing files.
 - apps/backend: go.mod with module path <GO_MODULE_PATH>, the Go version you pin (1.26 now; keep deploy/Dockerfile.backend on the same version), internal/platform/ placeholder packages.
 - pnpm workspace at the root: apps/web (Vite + React + TypeScript + Tailwind + shadcn/ui) and packages/api-client (generated client, with a generate script).
-- Keep the skeleton minimal. The root Makefile expects these names: package scripts `lint` and `test` in apps/web, a `generate` script in packages/api-client, and `go generate ./...` directives in apps/backend. Make the code match the Makefile, or fix the Makefile if it is wrong, and make sure make lint and make test work (they currently skip missing parts).
+- Keep the skeleton minimal. The root Makefile expects these names: package scripts `lint` and `test` in apps/web, a `generate` script in packages/api-client, and `go generate ./...` directives in apps/backend. Make the code match the Makefile, or fix the Makefile if it is wrong, and make sure make lint and make test work.
 Plan first, then wait for my OK.
 ```
 
@@ -155,13 +157,13 @@ We chose these technologies in Phase 0: <HTTP router>, <logger>, <decimal librar
 
 **Goal:** login, access groups, and the product/contact/unit/tax master data.
 
-**Prompt 1.1: shared building blocks**
+**Prompt 1.1: shared building blocks** (done, PR #2)
 
 ```text
 In internal/platform add: money (decimal wrapper, JSON as decimal string, rounding helpers that make the rounding point explicit), ids (UUIDv7), clock (injectable time), pagination (limit/cursor helpers), and a domain-error to API-error mapper. Every file follows the naming rules. Table-driven unit tests for money (no float anywhere) and pagination. Document nothing in modules yet; update docs/architecture.md only if a decision changed.
 ```
 
-**Prompt 1.2: identity backend**
+**Prompt 1.2: identity backend** (done, PRs #3, #5, #6; the endpoints are users create/read/update with deactivation instead of delete, so "CRUD" below means that)
 
 ```text
 Implement module identity per docs/modules/identity.md and docs/adr/0007-access-groups-permissions.md.
@@ -174,10 +176,58 @@ Implement module identity per docs/modules/identity.md and docs/adr/0007-access-
 Update docs/modules/identity.md.
 ```
 
-**Prompt 1.3: identity frontend**
+**Decisions for the web slices (settled 2026-11-30, change them before you start if you disagree):**
+
+1. **Dev server and the API.** `vite.config.ts` has no proxy and the backend port is not published. Run `make dev-up`, then `pnpm dev` proxies `/api` to `http://localhost` (Caddy, which forwards to the backend). The session cookie is `Secure`: use Chrome (Safari does not send it over `http://localhost`).
+2. **Component tests need a DOM.** Vitest runs in `jsdom` for `*.test.tsx` with Testing Library; pure-logic tests stay in `node`.
+3. **CSV export and print are part of every list view** (ADR-0010, `apps/web/AGENTS.md`), so they are built once as shared components in 1.3b. The shared export covers the **rows currently loaded** (with proper CSV escaping and a UTF-8 BOM for Excel). Exporting a full result set larger than one page is a server-side concern, decided in Prompt 3.1.
+4. **Filters.** The API supports only `search` and a cursor. Search goes to the server; other filters (for example active/inactive) are applied to the loaded rows in the browser. A new server filter means spec first, then `make gen`.
+5. **End-to-end test.** One Playwright test runs against the real dev stack (`make dev-up`) with an Administrator created beforehand by `createadmin`; the credentials come from `E2E_USERNAME` and `E2E_PASSWORD` in the environment (never committed), and the test skips with a clear message when the stack is not reachable.
+6. **Password management.** The API has no change or reset password operation yet. Build Prompt 1.2b before 1.3c, or accept that users cannot change their password until it exists.
+7. **Split.** Phase 1.3 is three reviewable slices (1.3a, 1.3b, 1.3c), each with its own branch and PR.
+
+**Prompt 1.2b: identity password change and reset (backend, small)**
 
 ```text
-In apps/web build the app shell and identity screens: BaseLayout (with the company logo from source/logo.svg per docs/branding.md: copy it at build time into apps/web/public/brand, never redraw or recolour it; define Tailwind tokens brand.blue, brand.pink, brand.green from the logo and a darker blue that passes WCAG AA for text and buttons), login page, route guard that reads each route's permission, the nested PATHS object, menu filtered by permission, and pages to manage users and access groups, each as a list view (search, filters, CSV export) and a form view per ADR-0010 (the Administrator edits permissions of a group per module/resource/action). All visible text in Indonesian; backend error codes mapped to Indonesian in shared/errorMessages. Follow apps/web/AGENTS.md and the naming rules. Vitest for logic and components, one Playwright test for login and permission-hidden menu.
+Add two operations to module identity, spec first (api/openapi.yaml, then make gen):
+- ChangeOwnPassword (POST /api/v1/identity/me/password, permission identity.session.write): body currentPassword and newPassword; verify the current password with the same constant-work rule as login; on success revoke the user's other sessions and keep the current one.
+- ResetUserPassword (POST /api/v1/identity/users/{userId}/password, permission identity.user.write): body newPassword; revoke every session of that user.
+Both enforce the existing minimum length, hash with argon2id, write an audit event (action update, entity user, changes name the field only, never the password), and return 204. Reuse existing permissions, so no new seed migration is needed (if you add a permission, grant it to Administrator in a migration). Tests: wrong current password is INVALID_CREDENTIALS; the old password stops working and the new one works; other sessions are revoked; a user without identity.user.write cannot reset; audit rows contain no password. Update docs/modules/identity.md (endpoint table, behaviour, remove "no password change" from limitations) and source/learn.md only if its commands change.
+```
+
+**Prompt 1.3a: web setup**
+
+```text
+In apps/web (and the Docker web build) prepare the foundation for the screens; no screens yet.
+- Dependencies: react-router-dom, @tanstack/react-query, react-hook-form with zod and @hookform/resolvers, lucide-react, class-variance-authority, @radix-ui/react-slot, and Vitest tooling (@testing-library/react, user-event, jest-dom, jsdom). Pin versions like the existing ones. Configure Vitest so *.test.tsx runs in jsdom and other tests in node.
+- Brand: a script (apps/web/scripts/copy-brand.mjs, run by predev and prebuild) copies source/logo.svg and source/logo-mark.png into apps/web/public/brand/; that folder is generated and gitignored. Fix the Docker web build, which today does not copy source/ and whose .dockerignore excludes it: Dockerfile.web must copy only those two files, and .dockerignore must keep excluding the rest of source/ (use source/* plus ! exceptions for the two files, and verify with a real docker build). Never redraw or recolour the logo (docs/branding.md).
+- Tailwind tokens brand.blue, brand.pink, brand.green from docs/branding.md, plus a darker blue for text and buttons that passes WCAG AA (compute the contrast ratios and record the chosen tokens and ratios in docs/branding.md, replacing the open item).
+- shared/format (id-ID numbers, money as decimal strings, dates in Asia/Jakarta display), shared/apiClient (the generated client from packages/api-client, same-origin credentials, one place that turns an API error body into a typed error carrying the backend code), vite proxy for /api (decision 1).
+- apps/web/AGENTS.md or docs updated if a rule changes. Tests: format helpers, the error conversion, and one jsdom smoke test proving a component renders.
+Run make check and a real docker build of Dockerfile.web; report both outputs.
+```
+
+**Prompt 1.3b: app shell, login, route guard**
+
+```text
+In apps/web build the app shell per apps/web/AGENTS.md and ADR-0010:
+- BaseLayout: the logo (public/brand/logo.svg, accessible name "Apotek Erza", the name as text), a menu built from the route tree and filtered by the signed-in user's permissions, a user menu with logout. One routes.tsx per module and the nested PATHS object; routes follow docs/conventions/naming.md (/identity/users, /identity/users/new, /identity/users/:userId, .../edit).
+- Session: load the user with GetMe at startup (TanStack Query); a login page at /login (react-hook-form + zod, Indonesian messages); on SESSION_EXPIRED anywhere, send the user to /login and return them to where they were after login; a clear "tidak punya akses" page for PERMISSION_DENIED. The route guard reads each route's `permission`; hiding UI is not security.
+- shared/errorMessages: every backend code in docs/modules/identity.md (INVALID_CREDENTIALS, SESSION_EXPIRED, PERMISSION_DENIED, USER_INACTIVE, USER_NOT_FOUND, ACCESS_GROUP_NOT_FOUND, USERNAME_TAKEN, ACCESS_GROUP_NAME_TAKEN, BUILTIN_GROUP_IMMUTABLE, LAST_ADMINISTRATOR, UNKNOWN_PERMISSION, VALIDATION_FAILED, INTERNAL_ERROR) mapped to an Indonesian message, with a fallback; a test fails when a documented code has no message.
+- Shared list-view building blocks for every resource (ADR-0010): a toolbar with search, filters, CSV export of the loaded rows (decision 3), and browser print (print stylesheet), plus a "muat lebih banyak" control for the cursor. Build them once here; 1.3c and every later screen reuse them.
+- If Prompt 1.2b is done, add a "ubah kata sandi" page for the signed-in user.
+All visible text is Indonesian. Vitest tests: login form validation, the guard redirecting an unauthenticated user, the menu hiding items without permission, the CSV helper (escaping, BOM). Run make check.
+```
+
+**Prompt 1.3c: users and access groups screens**
+
+```text
+Build the identity screens with the shared list-view blocks from 1.3b, each resource as a list view and a form view (ADR-0010):
+- Users: list (server search, client filter active/inactive, CSV export, print), form for create (username lowercase rule, display name, password, groups) and edit (display name, active flag, groups; no password field on edit; deactivate instead of delete; if Prompt 1.2b is done, an Administrator "atur ulang kata sandi" action). Show LAST_ADMINISTRATOR and USERNAME_TAKEN in Indonesian next to the right field or as a banner.
+- Access groups: list and form; the Administrator edits permissions of a group as a checklist grouped by module, resource, and action, built from ListPermissions; the built-in Administrator group is read-only with an explanation (BUILTIN_GROUP_IMMUTABLE).
+- Each form shows its history (who did what and when) from the audit events filtered by entity and entityId.
+- One Playwright test against the real dev stack (decision 5): sign in as the Administrator from E2E_USERNAME/E2E_PASSWORD, create a group with one permission and a user in it, sign in as that user and assert the menu hides what the group does not grant and a direct URL shows the no-access page. The test skips with a clear message when the stack is not reachable, and cleans nothing it cannot (the audit log is append-only), so use unique names.
+Vitest tests for the forms and the permission checklist. Run make check and the e2e test, and report both outputs. Update docs/modules/identity.md (screens) and source/learn.md if a documented command or screen changes.
 ```
 
 **Prompt 1.4: masterdata backend**
@@ -186,8 +236,10 @@ In apps/web build the app shell and identity screens: BaseLayout (with the compa
 Implement module masterdata per docs/modules/masterdata.md.
 - Tables masterdata_*: companies (the pharmacy; one seeded row with a documented fixed default id and empty parent_id, optional parent_id for branches later; ask me for the name, licence number, and APJ name, and use invented placeholders in seeds and tests, never real data; add the foreign key from identity_users.company_id to it), contacts (supplier incl. PBF, customer), units and tiered unit conversions (box -> strip -> tablet), tax rules (configurable rate, taxable flag per product), products (name, product_type drug/medical_device/general_goods, drug_class, tracks_batch, default rack, min_stock, max_stock, barcode(s), tax setting).
 - Patients and doctors are NOT here.
+- Name every constraint, index, and trigger per docs/conventions/naming.md section 2; status and closed value sets are text + CHECK.
+- Make the default company id a documented constant used by the seed, by the foreign key from identity_users.company_id, and by cmd/createadmin: its -company flag then defaults to that id and the command fails with a clear message if the company row does not exist. Update docs/modules/identity.md and source/learn.md (section 10) for the new default.
 - Endpoints spec-first with permissions masterdata.*.
-- module.go: GetProduct, ListProducts, GetUnitConversion, GetContact, GetStore, GetTaxRule.
+- module.go: GetProduct, ListProducts, GetUnitConversion, GetContact, GetCompany, GetTaxRule.
 - Tests: unit conversion maths (always smallest unit), deactivating a product never deletes it.
 Update docs/modules/masterdata.md.
 ```
@@ -195,10 +247,10 @@ Update docs/modules/masterdata.md.
 **Prompt 1.5: masterdata frontend**
 
 ```text
-Build the masterdata screens, each resource with a list view (search, filters, CSV export) and a form view per ADR-0010: product master list and form (including min_stock and max_stock, entered only in the product's smallest unit with the unit name shown next to the field, tracks_batch, rack, tiered units, tax setting), contacts, units, tax rules. This is the product master screen, not the Product List (stock joined with master) which comes in Phase 3. Indonesian UI text, id-ID number formatting, permissions on routes, tests per apps/web/AGENTS.md.
+Build the masterdata screens with the shared list-view blocks from Prompt 1.3b (search, filters, CSV export of loaded rows, print) and a form view per ADR-0010 for each resource: product master list and form (including min_stock and max_stock, entered only in the product's smallest unit with the unit name shown next to the field, tracks_batch, rack, tiered units, tax setting), contacts, units, tax rules. This is the product master screen, not the Product List (stock joined with master) which comes in Phase 3. Indonesian UI text, id-ID number formatting, permissions on routes, tests per apps/web/AGENTS.md.
 ```
 
-**Exit criteria:** log in as Administrator, create a group and a user, create products with tiered units; audit log records the actions; `make check` green.
+**Exit criteria:** create the first Administrator with `createadmin`, log in from the browser, create a group and a user, change a password, create products with tiered units; the audit log records the actions; the Playwright test from 1.3c passes against the dev stack; `make check` green. Update `source/learn.md` if any documented step changed.
 
 ---
 
@@ -233,7 +285,7 @@ Implement the minimum of module pos per docs/modules/pos.md: a sale with lines, 
 **Prompt 2.5: end-to-end test**
 
 ```text
-Write one Playwright test for the walking skeleton: log in, create a product, receive goods with two batches of different expiry, sell more than one batch's quantity, then assert stock per batch (earliest expiry consumed first) and that the journal balances. Run it against the docker compose stack. Fix anything the test exposes.
+Write one Playwright test for the walking skeleton: log in, create a product, receive goods with two batches of different expiry, sell more than one batch's quantity, then assert stock per batch (earliest expiry consumed first) and that the journal balances. Run it against the dev stack (make dev-up) with the Administrator and environment variables pattern from Prompt 1.3c (E2E_USERNAME, E2E_PASSWORD), with unique names because the ledger and audit log are append-only. Fix anything the test exposes.
 ```
 
 **Prompt 2.6: document history**
@@ -251,7 +303,7 @@ Add the simple version of document history (ADR-0010): every document page shows
 **Prompt 3.1: stock card and Product List**
 
 ```text
-Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the inventory_* stock tables with masterdata_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Update docs/modules/inventory.md.
+Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the inventory_* stock tables with masterdata_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Before building, decide how a full-result CSV export works (the shared export from 1.3b covers only loaded rows): propose a spec-first pattern, for example a GET operation with the same filters that streams text/csv, and wait for my OK; reuse it for every later report. Update docs/modules/inventory.md.
 ```
 
 **Prompt 3.2: expiry report and stock figures**
@@ -385,19 +437,19 @@ Add CSV import with templates for products (units, drug class, min/max stock), s
 **Prompt 8.2: backups and restore**
 
 ```text
-Create the backup runbook and scripts in deploy/ and docs/runbooks/: daily encrypted pg_dump to storage outside the server, retention 30 daily plus 12 monthly, and a restore procedure that I can test monthly. Never use docker compose down -v. Ask me for the storage target; do not invent credentials.
+Create the backup runbook and scripts in deploy/ and docs/runbooks/: daily encrypted pg_dump to storage outside the server, retention 30 daily plus 12 monthly, and a restore procedure that I can test monthly. Never use docker compose down -v. Ask me for the storage target; do not invent credentials. The reserved variables BACKUP_TARGET and BACKUP_ENCRYPTION_KEY are in deploy/.env.prod.example (commented); wire them in the compose production override and run the job per environment with make dc ENV=prod.
 ```
 
 **Prompt 8.3: security and audit review**
 
 ```text
-Review the whole repository against AGENTS.md and docs for: permission checks on every endpoint, personal data in logs, secrets in git, session cookie flags, argon2id parameters, audit trail coverage (patient data, stock corrections, Administrator actions), and SQL injection or unsafe string building. Report findings with path:line and severity; do not fix until I decide.
+Review the whole repository against AGENTS.md and docs for: permission checks on every endpoint, personal data in logs, secrets in git, session cookie flags, argon2id parameters, audit trail coverage (patient data, stock corrections, Administrator actions), and SQL injection or unsafe string building. Include the open items in docs/modules/identity.md ("Known limitations"): login rate limit or lockout, the always-on Secure cookie, read endpoints not yet filtered by company_id, and the two clocks for session expiry. Report findings with path:line and severity; do not fix until I decide.
 ```
 
 **Prompt 8.4: staging and release**
 
 ```text
-Add a staging environment (copy of compose with its own database and secrets), a release runbook (migrate, deploy, verify, rollback), and a smoke test script run after each deploy. Confirm with me the VPS details and domain; do not invent them.
+Staging already runs on a developer machine (make stg-up, deploy/.env.stg.example). Decide with me whether staging also runs on a server, and if so reuse the same compose project pattern with its own database and secrets. Add a release runbook (migrate, deploy, verify, rollback), and a smoke test script run after each deploy. Confirm with me the VPS details and domain; do not invent them.
 ```
 
 **Prompt 8.5: APJ confirmation checklist**
