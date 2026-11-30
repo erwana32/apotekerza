@@ -1,0 +1,119 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+
+import { PATHS } from "@/paths";
+import { useAuth } from "@/shared/auth/AuthProvider";
+import { AppLogo } from "@/shared/brand/AppLogo";
+import { messageForError } from "@/shared/errorMessages";
+import { Alert } from "@/shared/ui/Alert";
+import { Button } from "@/shared/ui/Button";
+import { Card, CardContent } from "@/shared/ui/Card";
+import { Input } from "@/shared/ui/Input";
+import { Label } from "@/shared/ui/Label";
+import { Spinner } from "@/shared/ui/Spinner";
+
+import { loginFormSchema, type LoginFormValues } from "../schemas/loginFormSchema";
+
+type LoginLocationState = { from?: string } | null;
+
+/**
+ * LoginPage signs a user in with react-hook-form + zod. A failed sign-in shows
+ * the backend code translated to Indonesian by `shared/errorMessages`; the
+ * English developer `message` is never shown.
+ *
+ * On success it returns the user to the path the guard (or a session expiry)
+ * remembered, so a deep link survives the login round-trip.
+ */
+export function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as LoginLocationState)?.from ?? PATHS.home;
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginFormSchema),
+    defaultValues: { username: "", password: "" },
+  });
+
+  // An already signed-in visitor skips the form.
+  if (user) {
+    return <Navigate to={from} replace />;
+  }
+
+  const onSubmit = handleSubmit(async (values) => {
+    try {
+      await login.mutateAsync(values);
+      navigate(from, { replace: true });
+    } catch (error) {
+      setError("root", { message: messageForError(error) });
+    }
+  });
+
+  const busy = isSubmitting || login.isPending;
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-surface-muted px-4 py-10">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center gap-2 text-center">
+          <AppLogo size={56} />
+          <h1 className="text-xl font-semibold text-ink">Masuk ke Apotek Erza</h1>
+          <p className="text-sm text-ink-muted">Sistem ERP Apotek</p>
+        </div>
+
+        <Card>
+          <CardContent>
+            <form className="space-y-4" onSubmit={onSubmit} noValidate>
+              {errors.root?.message && <Alert>{errors.root.message}</Alert>}
+
+              <div>
+                <Label htmlFor="username">Nama pengguna</Label>
+                <Input
+                  id="username"
+                  className="mt-1"
+                  autoComplete="username"
+                  autoFocus
+                  invalid={Boolean(errors.username)}
+                  aria-describedby={errors.username ? "username-error" : undefined}
+                  {...register("username")}
+                />
+                {errors.username && (
+                  <p id="username-error" className="mt-1 text-sm text-danger">
+                    {errors.username.message}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <Label htmlFor="password">Kata sandi</Label>
+                <Input
+                  id="password"
+                  className="mt-1"
+                  type="password"
+                  autoComplete="current-password"
+                  invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? "password-error" : undefined}
+                  {...register("password")}
+                />
+                {errors.password && (
+                  <p id="password-error" className="mt-1 text-sm text-danger">
+                    {errors.password.message}
+                  </p>
+                )}
+              </div>
+
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy ? <Spinner label="Memproses…" /> : "Masuk"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

@@ -38,6 +38,15 @@ src/
 
 See `docs/conventions/naming.md`. Pages end with `Page.tsx`, hooks start with `use`, tests are `<name>.test.ts(x)`. `make check-naming` enforces it.
 
+## App shell
+
+- **Session:** `shared/auth/AuthProvider.tsx` loads `GetMe` once at startup with TanStack Query and exposes `user`, `permissions`, `hasPermission`, `login`, and `logout`. Components read it through `useAuth()`; they never call the API for the session themselves.
+- **Route guard:** every app route is an `AppRoute` (`shared/routes.ts`) with a `permission` taken from `x-permission`. `shared/auth/RouteGuard.tsx` redirects an unauthenticated visitor to `/login` (remembering the path) and renders the "Tidak punya akses" page when a signed-in user lacks the permission. A route without `permission` still requires a session; only `/login` sits outside the guard.
+- **Session expiry:** a `SESSION_EXPIRED` failure anywhere is published by the QueryClient (`shared/queryClient.ts`) and turned into a redirect to `/login` by `SessionExpiredListener`, which also restores the original path after sign-in. `GetMe` resolves its own `SESSION_EXPIRED` to `null`, so a first visit is not an expiry.
+- **Menu:** the sidebar is derived from the route tree (`buildMenu` + `filterMenu` in `shared/menu.ts`) and filtered by permission, so the menu and the guard cannot disagree. A route declares its menu entry with `menu: { group, label, icon }`; `new`/detail/edit routes omit it.
+- **List-view blocks:** every list view reuses `shared/list` (`ListToolbar` for search/filters/CSV/print, `LoadMore` for the cursor) and `shared/csv` (escaping, UTF-8 BOM). Export covers the rows currently loaded (web decision 3); a larger export is a server concern. Print uses `@media print` in `index.css`.
+- **Errors:** `shared/errorMessages.ts` maps every documented backend code to Indonesian, with a fallback; its test fails when a code in `docs/modules/identity.md` has no message. Never render the API's English `message`.
+
 ## Do not
 
 - Edit `packages/api-client/src/generated/**`.
