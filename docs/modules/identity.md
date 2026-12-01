@@ -39,6 +39,8 @@ All tables live in the single `public` schema with the `identity_` prefix (ADR-0
 | `entity_id` | The record or document this event belongs to; the history page reads by `(entity, entity_id)`. |
 | `changes` | `jsonb` of field → `{from, to}` **references only**; never personal-data contents (hard rule 10). |
 
+An `update` records `name`, `isActive`, and `displayName` as a plain `{from, to}`, and `permissions` (access groups) and `groupIds` (users) as `{from, to}` **lists of references**, sorted and present only when the set actually changed. An update that changes nothing still writes one event with an empty `changes` document.
+
 The audit log carries `company_id` (the company whose record the event concerns), because history is read per company. Link tables (`identity_group_permissions`, `identity_user_groups`) and `identity_sessions` carry no scope column; they inherit it through their foreign keys.
 
 ## Seeding

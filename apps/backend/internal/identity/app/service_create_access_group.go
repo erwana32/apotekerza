@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 
@@ -189,6 +190,16 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 			return domain.ErrBuiltinGroupImmutable
 		}
 
+		// Read the stored set before replacing it, so the audit can show both
+		// sides of the change and not only the new one.
+		var beforePermissions []string
+		if in.Permissions != nil {
+			beforePermissions, err = queries.ListGroupPermissions(ctx, in.ID)
+			if err != nil {
+				return err
+			}
+		}
+
 		group, err := queries.UpdateAccessGroup(ctx, gen.UpdateAccessGroupParams{
 			ID:       in.ID,
 			Name:     name,
@@ -217,6 +228,19 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 		}
 		if before.IsActive != group.IsActive {
 			changes["isActive"] = map[string]any{"from": before.IsActive, "to": group.IsActive}
+		}
+		// Both sides are sorted sets (the store returns ORDER BY permission),
+		// so an identical set in another order is not a change.
+		if in.Permissions != nil && !slices.Equal(beforePermissions, current) {
+			from := beforePermissions
+			if from == nil {
+				from = []string{}
+			}
+			to := current
+			if to == nil {
+				to = []string{}
+			}
+			changes["permissions"] = map[string]any{"from": from, "to": to}
 		}
 		action := domain.ActionUpdate
 		if before.IsActive && !group.IsActive {
