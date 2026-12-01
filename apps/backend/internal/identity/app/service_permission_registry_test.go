@@ -18,6 +18,14 @@ func TestPermissionRegistry_ReadsEveryXPemissionFromSpec(t *testing.T) {
 		"identity.session.write",
 		"identity.user.read",
 		"identity.user.write",
+		"masterdata.company.read",
+		"masterdata.company.write",
+		"masterdata.contact.read",
+		"masterdata.contact.write",
+		"masterdata.product.read",
+		"masterdata.product.write",
+		"masterdata.tax.read",
+		"masterdata.tax.write",
 		"platform.health.read",
 	}
 	all := registry.All()

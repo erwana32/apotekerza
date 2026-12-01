@@ -39,6 +39,24 @@ func NewQuantity(value string) (Quantity, error) {
 	return Quantity{amount}, nil
 }
 
+// MultipliedBy returns m × factor without rounding, e.g. an HET per smallest
+// unit times a unit's conversion factor, or a unit price times a quantity.
+func (m Money) MultipliedBy(factor int) Money {
+	return Money{m.Mul(decimal.NewFromInt(int64(factor)))}
+}
+
+// MultipliedBy returns q × factor, exact because factor is a whole number, e.g.
+// 2 strips of 10 tablets is 20 tablets.
+func (q Quantity) MultipliedBy(factor int) Quantity {
+	return Quantity{q.Mul(decimal.NewFromInt(int64(factor)))}
+}
+
+// DividedBy returns q / factor rounded to QuantityScale, e.g. 25 tablets is 2.5
+// strips when a strip is 10 tablets.
+func (q Quantity) DividedBy(factor int) Quantity {
+	return Quantity{q.Decimal.Div(decimal.NewFromInt(int64(factor))).Round(QuantityScale)}
+}
+
 // RoundMoney rounds to two decimals, half away from zero. Callers choose where
 // this happens; finance documents the exact rounding points when implemented.
 func RoundMoney(value decimal.Decimal) Money {

@@ -11,6 +11,8 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/identity"
 	"github.com/erwana32/apotekerza/internal/identity/app"
+	"github.com/erwana32/apotekerza/internal/masterdata"
+	masterdataapp "github.com/erwana32/apotekerza/internal/masterdata/app"
 	"github.com/erwana32/apotekerza/internal/platform/clock"
 	"github.com/erwana32/apotekerza/internal/platform/config"
 	platformdb "github.com/erwana32/apotekerza/internal/platform/db"
@@ -49,9 +51,15 @@ func run() error {
 	// Identity: permission registry from the spec, argon2id, cookie sessions.
 	identityModule := identity.New(app.NewService(pool, app.NewPermissionRegistry(), clock.System()))
 
+	// Masterdata shares the pool. Every change and its audit row are written in
+	// one transaction through the adapter at the composition root.
+	masterdataModule := masterdata.New(
+		masterdataapp.NewService(pool, masterdataAudit{identity: identityModule}),
+	)
+
 	// Versioned API routes come from the generated strict server, with the
 	// identity permission guard installed as a strict middleware.
-	strict := newStrictAPI(identityModule)
+	strict := newStrictAPI(identityModule, masterdataModule)
 	handler := gen.HandlerFromMux(strict, mux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

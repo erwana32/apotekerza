@@ -7,6 +7,7 @@ import (
 	"errors"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/identity/domain"
@@ -49,6 +50,19 @@ func (m *Module) Authenticate(ctx context.Context, token string) (Session, error
 	return session, nil
 }
 
+// SessionFromContext returns the session the guard stored on the request.
+// Other modules use it through this package: the context key stays private to
+// identity (ADR-0001).
+func SessionFromContext(ctx context.Context) (Session, bool) {
+	return app.SessionFromContext(ctx)
+}
+
+// WithSession stores a session in the request context. The guard is the only
+// production caller; an integration test can use it to stand in for a login.
+func WithSession(ctx context.Context, session Session) context.Context {
+	return app.WithSession(ctx, session)
+}
+
 // CurrentUser returns the signed-in user of a request. It is a convenience over
 // Authenticate for handlers that already hold a Session.
 func (m *Module) CurrentUser(session Session) (uuid.UUID, bool) {
@@ -67,6 +81,14 @@ func (m *Module) HasPermission(session Session, permission string) bool {
 // RecordAudit appends an audit event in its own transaction.
 func (m *Module) RecordAudit(ctx context.Context, event AuditEvent) error {
 	return m.service.RecordAudit(ctx, event)
+}
+
+// RecordAuditTx appends an audit event in the caller's transaction, so the
+// masterdata change and its history commit together (ADR-0010). The composition
+// root adapts the event type through this method; identity never imports
+// another module's domain.
+func (m *Module) RecordAuditTx(ctx context.Context, tx pgx.Tx, event AuditEvent) error {
+	return m.service.RecordAuditTx(ctx, tx, event)
 }
 
 // Service returns the underlying service for the module's own HTTP layer. It is

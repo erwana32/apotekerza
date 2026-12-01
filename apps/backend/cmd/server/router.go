@@ -6,6 +6,8 @@ import (
 	"github.com/erwana32/apotekerza/internal/identity"
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	identityhttp "github.com/erwana32/apotekerza/internal/identity/httpapi"
+	"github.com/erwana32/apotekerza/internal/masterdata"
+	masterdatahttp "github.com/erwana32/apotekerza/internal/masterdata/httpapi"
 	platformhttp "github.com/erwana32/apotekerza/internal/platform/http"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 )
@@ -14,13 +16,15 @@ import (
 // health operation plus everything in the identity module.
 type apiHandler struct {
 	*platformhttp.StrictHandler
-	identity *identityhttp.Handler
+	identity   *identityhttp.Handler
+	masterdata *masterdatahttp.Handler
 }
 
-func newAPIHandler(module *identity.Module) *apiHandler {
+func newAPIHandler(identityModule *identity.Module, masterdataModule *masterdata.Module) *apiHandler {
 	return &apiHandler{
 		StrictHandler: platformhttp.NewStrictHandler(),
-		identity:      identityhttp.NewHandler(module),
+		identity:      identityhttp.NewHandler(identityModule),
+		masterdata:    masterdatahttp.NewHandler(masterdataModule),
 	}
 }
 
@@ -90,11 +94,70 @@ func (h *apiHandler) ListAuditEvents(ctx context.Context, request gen.ListAuditE
 // newStrictAPI builds the strict server with the identity guard installed as a
 // middleware, so the permission check derived from the spec runs before every
 // operation and cannot be forgotten for a new endpoint.
-func newStrictAPI(module *identity.Module) gen.ServerInterface {
-	return gen.NewStrictHandlerWithOptions(newAPIHandler(module),
-		[]gen.StrictMiddlewareFunc{identityhttp.NewGuard(module.Service(), app.NewPermissionRegistry().Rules())},
+func newStrictAPI(identityModule *identity.Module, masterdataModule *masterdata.Module) gen.ServerInterface {
+	return gen.NewStrictHandlerWithOptions(newAPIHandler(identityModule, masterdataModule),
+		[]gen.StrictMiddlewareFunc{identityhttp.NewGuard(identityModule.Service(), app.NewPermissionRegistry().Rules())},
 		gen.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  identityhttp.WriteRequestError,
 			ResponseErrorHandlerFunc: identityhttp.WriteDomainError,
 		})
+}
+
+// The generated interface requires every operation on one receiver, so the
+// masterdata handler's methods are forwarded here too.
+
+func (h *apiHandler) ListProducts(ctx context.Context, request gen.ListProductsRequestObject) (gen.ListProductsResponseObject, error) {
+	return h.masterdata.ListProducts(ctx, request)
+}
+
+func (h *apiHandler) CreateProduct(ctx context.Context, request gen.CreateProductRequestObject) (gen.CreateProductResponseObject, error) {
+	return h.masterdata.CreateProduct(ctx, request)
+}
+
+func (h *apiHandler) GetProduct(ctx context.Context, request gen.GetProductRequestObject) (gen.GetProductResponseObject, error) {
+	return h.masterdata.GetProduct(ctx, request)
+}
+
+func (h *apiHandler) UpdateProduct(ctx context.Context, request gen.UpdateProductRequestObject) (gen.UpdateProductResponseObject, error) {
+	return h.masterdata.UpdateProduct(ctx, request)
+}
+
+func (h *apiHandler) ListContacts(ctx context.Context, request gen.ListContactsRequestObject) (gen.ListContactsResponseObject, error) {
+	return h.masterdata.ListContacts(ctx, request)
+}
+
+func (h *apiHandler) CreateContact(ctx context.Context, request gen.CreateContactRequestObject) (gen.CreateContactResponseObject, error) {
+	return h.masterdata.CreateContact(ctx, request)
+}
+
+func (h *apiHandler) GetContact(ctx context.Context, request gen.GetContactRequestObject) (gen.GetContactResponseObject, error) {
+	return h.masterdata.GetContact(ctx, request)
+}
+
+func (h *apiHandler) UpdateContact(ctx context.Context, request gen.UpdateContactRequestObject) (gen.UpdateContactResponseObject, error) {
+	return h.masterdata.UpdateContact(ctx, request)
+}
+
+func (h *apiHandler) ListTaxRules(ctx context.Context, request gen.ListTaxRulesRequestObject) (gen.ListTaxRulesResponseObject, error) {
+	return h.masterdata.ListTaxRules(ctx, request)
+}
+
+func (h *apiHandler) CreateTaxRule(ctx context.Context, request gen.CreateTaxRuleRequestObject) (gen.CreateTaxRuleResponseObject, error) {
+	return h.masterdata.CreateTaxRule(ctx, request)
+}
+
+func (h *apiHandler) GetTaxRule(ctx context.Context, request gen.GetTaxRuleRequestObject) (gen.GetTaxRuleResponseObject, error) {
+	return h.masterdata.GetTaxRule(ctx, request)
+}
+
+func (h *apiHandler) UpdateTaxRule(ctx context.Context, request gen.UpdateTaxRuleRequestObject) (gen.UpdateTaxRuleResponseObject, error) {
+	return h.masterdata.UpdateTaxRule(ctx, request)
+}
+
+func (h *apiHandler) GetCompany(ctx context.Context, request gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
+	return h.masterdata.GetCompany(ctx, request)
+}
+
+func (h *apiHandler) UpdateCompany(ctx context.Context, request gen.UpdateCompanyRequestObject) (gen.UpdateCompanyResponseObject, error) {
+	return h.masterdata.UpdateCompany(ctx, request)
 }

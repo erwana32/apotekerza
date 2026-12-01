@@ -327,6 +327,318 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/masterdata/products:
+    get:
+      operationId: ListProducts
+      summary: List products
+      description: One page ordered by SKU. search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter.
+      x-permission: masterdata.product.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: productType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ProductType'
+        - name: drugClass
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DrugClass'
+        - name: isSold
+          in: query
+          required: false
+          description: true for products that are sold (Dijual), false for those that are not
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: CreateProduct
+      summary: Create a product with its units
+      description: Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors and names unique per product. A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
+      x-permission: masterdata.product.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/products/{productId}:
+    get:
+      operationId: GetProduct
+      summary: Read one product with its units
+      x-permission: masterdata.product.read
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateProduct
+      summary: Update a product and replace its unit set
+      description: Full replace of the editable fields and the unit set. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
+      x-permission: masterdata.product.write
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/contacts:
+    get:
+      operationId: ListContacts
+      summary: List contacts
+      description: One page ordered by name, case-insensitively. A filter that is absent means no filter.
+      x-permission: masterdata.contact.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: isSupplier
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: isCustomer
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: One page of contacts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: CreateContact
+      summary: Create a contact
+      description: A contact is a supplier, a customer, or both. Only a supplier can be a PBF. Patients and doctors are not contacts.
+      x-permission: masterdata.contact.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateContactRequest'
+      responses:
+        '201':
+          description: Created contact
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/contacts/{contactId}:
+    get:
+      operationId: GetContact
+      summary: Read one contact
+      x-permission: masterdata.contact.read
+      parameters:
+        - $ref: '#/components/parameters/ContactId'
+      responses:
+        '200':
+          description: The contact
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateContact
+      summary: Update a contact
+      description: Full replace. Deactivating a contact sets isActive false; a contact is never deleted.
+      x-permission: masterdata.contact.write
+      parameters:
+        - $ref: '#/components/parameters/ContactId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateContactRequest'
+      responses:
+        '200':
+          description: Updated contact
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/tax-rules:
+    get:
+      operationId: ListTaxRules
+      summary: List every tax rule
+      description: Not paged; the tax rule set is small configuration data.
+      x-permission: masterdata.tax.read
+      responses:
+        '200':
+          description: Every tax rule, ordered by name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRuleList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: CreateTaxRule
+      summary: Create a tax rule
+      description: The name is unique case-insensitively. The rate is the percent the user types (11.00 for 11%).
+      x-permission: masterdata.tax.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaxRuleRequest'
+      responses:
+        '201':
+          description: Created tax rule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRule'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/tax-rules/{taxRuleId}:
+    get:
+      operationId: GetTaxRule
+      summary: Read one tax rule
+      x-permission: masterdata.tax.read
+      parameters:
+        - $ref: '#/components/parameters/TaxRuleId'
+      responses:
+        '200':
+          description: The tax rule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRule'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateTaxRule
+      summary: Update a tax rule
+      description: Full replace. Products that point at the rule use the new rate; the rate is never copied onto a product. A tax rule is deactivated, never deleted.
+      x-permission: masterdata.tax.write
+      parameters:
+        - $ref: '#/components/parameters/TaxRuleId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaxRuleRequest'
+      responses:
+        '200':
+          description: Updated tax rule
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaxRule'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/masterdata/companies/{companyId}:
+    get:
+      operationId: GetCompany
+      summary: Read one company
+      description: Version 1 has one company, the default company of the installation. The web app passes the company id from the session.
+      x-permission: masterdata.company.read
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+      responses:
+        '200':
+          description: The company
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateCompany
+      summary: Update a company
+      description: Full replace of the editable fields. The licence number (SIA) and the APJ details (name, SIPA, STRA) are the pharmacy's identity on printed documents; documents snapshot them when confirmed, so a later change never rewrites an old document (ADR-0010). Branch creation is deferred, so parentId is not editable here.
+      x-permission: masterdata.company.write
+      parameters:
+        - $ref: '#/components/parameters/CompanyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCompanyRequest'
+      responses:
+        '200':
+          description: Updated company
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+        default:
+          $ref: '#/components/responses/Error'
+
 components:
   parameters:
     Limit:
@@ -356,6 +668,35 @@ components:
         format: uuid
     AccessGroupId:
       name: accessGroupId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ContactId:
+      name: contactId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    TaxRuleId:
+      name: taxRuleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CompanyId:
+      name: companyId
       in: path
       required: true
       schema:
@@ -444,6 +785,17 @@ components:
           items:
             type: string
 
+    UserRef:
+      type: object
+      description: Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+
     User:
       type: object
       required: [id, companyId, username, displayName, isActive, createdAt, updatedAt, groupIds]
@@ -463,9 +815,13 @@ components:
         createdAt:
           type: string
           format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
         updatedAt:
           type: string
           format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
         groupIds:
           type: array
           items:
@@ -537,9 +893,13 @@ components:
         createdAt:
           type: string
           format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
         updatedAt:
           type: string
           format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
         permissions:
           type: array
           items:
@@ -626,6 +986,486 @@ components:
             $ref: '#/components/schemas/AuditEvent'
         nextCursor:
           type: string
+
+    ProductType:
+      type: string
+      description: Kind of item. The deferred `service` (Jasa) type is not accepted.
+      enum: [drug, medical_device, general_goods]
+
+    DrugClass:
+      type: string
+      description: Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+      enum: [otc, limited_otc, prescription, oot, psychotropic, narcotic, precursor]
+
+    Percent:
+      type: string
+      pattern: '^[0-9]+(\.[0-9]{1,2})?$'
+      description: Decimal string for a percentage from 0 to 100, at most two decimals
+      example: '11.00'
+
+    ProductUnitInput:
+      type: object
+      required: [unitName, conversionFactor, sellingPriceAmount]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Present on update to keep an existing unit row; ignored on create
+        unitName:
+          type: string
+          minLength: 1
+          description: Unique per product, case-insensitively
+        conversionFactor:
+          type: integer
+          minimum: 1
+          description: Whole number of smallest units in this unit; exactly one unit has 1
+        sellingPriceAmount:
+          $ref: '#/components/schemas/Money'
+
+    ProductUnit:
+      type: object
+      required: [id, unitName, conversionFactor, sellingPriceAmount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        conversionFactor:
+          type: integer
+        sellingPriceAmount:
+          $ref: '#/components/schemas/Money'
+
+    Product:
+      type: object
+      required: [id, code, name, productType, requiresPrescription, tracksBatch, referenceCostAmount, buyPeriodDays, isSold, units, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          description: SKU, stored trimmed and uppercased
+        name:
+          type: string
+        manufacturer:
+          type: string
+        productType:
+          $ref: '#/components/schemas/ProductType'
+        drugClass:
+          $ref: '#/components/schemas/DrugClass'
+        requiresPrescription:
+          type: boolean
+        tracksBatch:
+          type: boolean
+        barcode:
+          type: string
+        taxRuleId:
+          type: string
+          format: uuid
+          description: Absent when the product is not taxable
+        referenceCostAmount:
+          $ref: '#/components/schemas/Money'
+        hetAmount:
+          $ref: '#/components/schemas/Money'
+        minStock:
+          $ref: '#/components/schemas/Quantity'
+        maxStock:
+          $ref: '#/components/schemas/Quantity'
+        buyPeriodDays:
+          type: integer
+          description: Stored 0 means the default of 30 days
+        activeIngredient:
+          type: string
+        dosageForm:
+          type: string
+        category:
+          type: string
+        rack:
+          type: string
+        isSold:
+          type: boolean
+        registrationNumber:
+          type: string
+          description: NIE (nomor izin edar)
+        indication:
+          type: string
+        notes:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductUnit'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    CreateProductRequest:
+      type: object
+      description: Creates the product and its unit set. Absent optional fields mean "not set".
+      required: [code, name, productType, tracksBatch, isSold, referenceCostAmount, units]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: SKU; trimmed and uppercased by the server, unique across the installation
+        name:
+          type: string
+          minLength: 1
+        manufacturer:
+          type: string
+        productType:
+          $ref: '#/components/schemas/ProductType'
+        drugClass:
+          $ref: '#/components/schemas/DrugClass'
+        requiresPrescription:
+          type: boolean
+          description: Forced true for a controlled drug class
+        tracksBatch:
+          type: boolean
+        barcode:
+          type: string
+        taxRuleId:
+          type: string
+          format: uuid
+        referenceCostAmount:
+          $ref: '#/components/schemas/Money'
+        hetAmount:
+          $ref: '#/components/schemas/Money'
+        minStock:
+          $ref: '#/components/schemas/Quantity'
+        maxStock:
+          $ref: '#/components/schemas/Quantity'
+        buyPeriodDays:
+          type: integer
+          minimum: 0
+        activeIngredient:
+          type: string
+        dosageForm:
+          type: string
+        category:
+          type: string
+        rack:
+          type: string
+        isSold:
+          type: boolean
+        registrationNumber:
+          type: string
+        indication:
+          type: string
+        notes:
+          type: string
+        units:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ProductUnitInput'
+
+    UpdateProductRequest:
+      type: object
+      description: Full replace of the editable fields and the unit set; an absent optional field clears it. A product is deactivated through isSold, never deleted.
+      required: [code, name, productType, tracksBatch, isSold, referenceCostAmount, units]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          description: SKU; trimmed and uppercased by the server, unique across the installation
+        name:
+          type: string
+          minLength: 1
+        manufacturer:
+          type: string
+        productType:
+          $ref: '#/components/schemas/ProductType'
+        drugClass:
+          $ref: '#/components/schemas/DrugClass'
+        requiresPrescription:
+          type: boolean
+          description: Forced true for a controlled drug class
+        tracksBatch:
+          type: boolean
+        barcode:
+          type: string
+        taxRuleId:
+          type: string
+          format: uuid
+        referenceCostAmount:
+          $ref: '#/components/schemas/Money'
+        hetAmount:
+          $ref: '#/components/schemas/Money'
+        minStock:
+          $ref: '#/components/schemas/Quantity'
+        maxStock:
+          $ref: '#/components/schemas/Quantity'
+        buyPeriodDays:
+          type: integer
+          minimum: 0
+        activeIngredient:
+          type: string
+        dosageForm:
+          type: string
+        category:
+          type: string
+        rack:
+          type: string
+        isSold:
+          type: boolean
+        registrationNumber:
+          type: string
+        indication:
+          type: string
+        notes:
+          type: string
+        units:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ProductUnitInput'
+
+    ProductList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
+
+    Contact:
+      type: object
+      required: [id, isSupplier, isCustomer, isPbf, name, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        isSupplier:
+          type: boolean
+        isCustomer:
+          type: boolean
+        isPbf:
+          type: boolean
+          description: A PBF (Pedagang Besar Farmasi); only a supplier can be one
+        name:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        notes:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    CreateContactRequest:
+      type: object
+      description: A contact must be a supplier, a customer, or both; only a supplier can be a PBF.
+      required: [isSupplier, isCustomer, isPbf, name, isActive]
+      properties:
+        isSupplier:
+          type: boolean
+        isCustomer:
+          type: boolean
+        isPbf:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        notes:
+          type: string
+        isActive:
+          type: boolean
+
+    UpdateContactRequest:
+      type: object
+      description: Full replace; an absent optional field clears it. A contact is deactivated through isActive, never deleted.
+      required: [isSupplier, isCustomer, isPbf, name, isActive]
+      properties:
+        isSupplier:
+          type: boolean
+        isCustomer:
+          type: boolean
+        isPbf:
+          type: boolean
+        name:
+          type: string
+          minLength: 1
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        notes:
+          type: string
+        isActive:
+          type: boolean
+
+    ContactList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
+
+    TaxRule:
+      type: object
+      required: [id, name, ratePercent, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ratePercent:
+          $ref: '#/components/schemas/Percent'
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    CreateTaxRuleRequest:
+      type: object
+      required: [name, ratePercent, isActive]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Unique case-insensitively
+        ratePercent:
+          $ref: '#/components/schemas/Percent'
+        isActive:
+          type: boolean
+
+    UpdateTaxRuleRequest:
+      type: object
+      required: [name, ratePercent, isActive]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        ratePercent:
+          $ref: '#/components/schemas/Percent'
+        isActive:
+          type: boolean
+
+    TaxRuleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaxRule'
+
+    Company:
+      type: object
+      required: [id, name, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          type: string
+          format: uuid
+          description: Absent for the first pharmacy; a branch (cabang) is a child company
+        name:
+          type: string
+        licenceNumber:
+          type: string
+          description: SIA of the pharmacy
+        pharmacistInCharge:
+          type: string
+          description: APJ name
+        pharmacistSipaNumber:
+          type: string
+          description: SIPA of the APJ (Surat Izin Praktik Apoteker)
+        pharmacistStraNumber:
+          type: string
+          description: STRA of the APJ (Surat Tanda Registrasi Apoteker)
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    UpdateCompanyRequest:
+      type: object
+      description: Full replace; an absent optional field clears it. parentId is not editable because branch management is deferred.
+      required: [name, isActive]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        licenceNumber:
+          type: string
+        pharmacistInCharge:
+          type: string
+        pharmacistSipaNumber:
+          type: string
+        pharmacistStraNumber:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        isActive:
+          type: boolean
 
   responses:
     Error:

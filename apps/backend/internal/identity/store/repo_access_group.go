@@ -11,21 +11,21 @@ import (
 	"github.com/erwana32/apotekerza/internal/identity/store/gen"
 )
 
-// GetAccessGroupByID fetches a group with its permissions, mapping a missing
-// row to ErrGroupNotFound.
-func (q *Queries) GetAccessGroupByID(ctx context.Context, id uuid.UUID) (gen.IdentityAccessGroup, error) {
+// GetAccessGroupByID fetches a group with the display names of the users who
+// created and last changed it, mapping a missing row to ErrGroupNotFound.
+func (q *Queries) GetAccessGroupByID(ctx context.Context, id uuid.UUID) (gen.GetAccessGroupByIDRow, error) {
 	group, err := q.Queries.GetAccessGroupByID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return gen.IdentityAccessGroup{}, fmt.Errorf("store: group %s: %w", id, ErrGroupNotFound)
+		return gen.GetAccessGroupByIDRow{}, fmt.Errorf("store: group %s: %w", id, ErrGroupNotFound)
 	}
 	if err != nil {
-		return gen.IdentityAccessGroup{}, fmt.Errorf("store: get group by id: %w", err)
+		return gen.GetAccessGroupByIDRow{}, fmt.Errorf("store: get group by id: %w", err)
 	}
 	return group, nil
 }
 
 // ListAccessGroups returns one page of groups ordered by name.
-func (q *Queries) ListAccessGroups(ctx context.Context, params gen.ListAccessGroupsParams) ([]gen.IdentityAccessGroup, error) {
+func (q *Queries) ListAccessGroups(ctx context.Context, params gen.ListAccessGroupsParams) ([]gen.ListAccessGroupsRow, error) {
 	groups, err := q.Queries.ListAccessGroups(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("store: list access groups: %w", err)

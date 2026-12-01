@@ -135,3 +135,42 @@ func TestUpdateAccessGroup_UnchangedPermissionsRecordNoAuditKey(t *testing.T) {
 		t.Fatalf("changes = %s, want an empty document", row.RawChanges)
 	}
 }
+
+func TestCreateAccessGroup_RecordsSessionActorOnRowAndAudit(t *testing.T) {
+	ctx := context.Background()
+	service, pool := newService(t)
+	actor := newActorUser(t, service, "audit.grup", "Uji Grup")
+	session := app.SessionContext{
+		UserID: actor.ID, CompanyID: actor.CompanyID, DisplayName: actor.DisplayName,
+	}
+
+	created, err := service.CreateAccessGroup(ctx, &session, app.CreateAccessGroupInput{
+		Name:        "Grup Uji",
+		Permissions: []string{"identity.user.read"},
+	})
+	if err != nil {
+		t.Fatalf("create access group: %v", err)
+	}
+	if created.CreatedBy == nil || created.CreatedBy.ID != session.UserID ||
+		created.CreatedBy.DisplayName != session.DisplayName {
+		t.Fatalf("createdBy on result = %+v, want %+v", created.CreatedBy, session)
+	}
+	if created.UpdatedBy == nil || created.UpdatedBy.ID != session.UserID {
+		t.Fatalf("updatedBy on result = %+v, want the creator", created.UpdatedBy)
+	}
+
+	createdBy, updatedBy, createdName, updatedName := groupRowActors(t, pool, created.ID)
+	if createdBy != session.UserID.String() || updatedBy != session.UserID.String() ||
+		createdName != session.DisplayName || updatedName != session.DisplayName {
+		t.Fatalf("stored actors = %s/%s (%q/%q), want %s", createdBy, updatedBy,
+			createdName, updatedName, session.UserID)
+	}
+
+	row := latestAuditRow(t, pool, domain.EntityAccessGroup, created.ID)
+	if row.Action != domain.ActionCreate || row.ActorID == nil || *row.ActorID != session.UserID {
+		t.Fatalf("audit row = %+v, want create by %s", row, session.UserID)
+	}
+	if createdBy != row.ActorID.String() || updatedBy != row.ActorID.String() {
+		t.Fatalf("actor columns %s/%s do not match audit actor %s", createdBy, updatedBy, row.ActorID)
+	}
+}

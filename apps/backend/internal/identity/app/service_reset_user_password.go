@@ -34,17 +34,19 @@ func (s *Service) ResetUserPassword(ctx context.Context, actor *SessionContext, 
 	err = db.WithTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		queries := store.New(tx)
 
-		user, err := queries.GetUserByID(ctx, userID)
+		row, err := queries.GetUserByID(ctx, userID)
 		if errors.Is(err, store.ErrUserNotFound) {
 			return domain.ErrUserNotFound
 		}
 		if err != nil {
 			return err
 		}
+		user := row.IdentityUser
 
 		if _, err := queries.UpdateUserPasswordHash(ctx, gen.UpdateUserPasswordHashParams{
 			ID:           user.ID,
 			PasswordHash: passwordHash,
+			UpdatedBy:    actorPgUUID(actor),
 		}); err != nil {
 			return err
 		}

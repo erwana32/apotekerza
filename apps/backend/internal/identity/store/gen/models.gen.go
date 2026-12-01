@@ -18,6 +18,8 @@ type IdentityAccessGroup struct {
 	IsActive  bool
 	CreatedAt time.Time
 	UpdatedAt time.Time
+	CreatedBy pgtype.UUID
+	UpdatedBy pgtype.UUID
 }
 
 type IdentityAuditLog struct {
@@ -55,10 +57,100 @@ type IdentityUser struct {
 	IsActive     bool
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	CreatedBy    pgtype.UUID
+	UpdatedBy    pgtype.UUID
 }
 
 type IdentityUserGroup struct {
 	UserID        uuid.UUID
 	AccessGroupID uuid.UUID
 	CreatedAt     time.Time
+}
+
+type MasterdataCompany struct {
+	ID                   uuid.UUID
+	ParentID             pgtype.UUID
+	Name                 string
+	LicenceNumber        *string
+	PharmacistInCharge   *string
+	PharmacistSipaNumber *string
+	PharmacistStraNumber *string
+	Address              *string
+	Phone                *string
+	Email                *string
+	IsActive             bool
+	CreatedAt            time.Time
+	CreatedBy            pgtype.UUID
+	UpdatedAt            time.Time
+	UpdatedBy            pgtype.UUID
+}
+
+type MasterdataContact struct {
+	ID         uuid.UUID
+	IsSupplier bool
+	IsCustomer bool
+	IsPbf      bool
+	Name       string
+	Address    *string
+	Phone      *string
+	Email      *string
+	Notes      *string
+	IsActive   bool
+	CreatedAt  time.Time
+	CreatedBy  pgtype.UUID
+	UpdatedAt  time.Time
+	UpdatedBy  pgtype.UUID
+}
+
+type MasterdataProduct struct {
+	ID                   uuid.UUID
+	Code                 string
+	Name                 string
+	Manufacturer         *string
+	ProductType          string
+	DrugClass            *string
+	RequiresPrescription bool
+	TracksBatch          bool
+	Barcode              *string
+	TaxRuleID            pgtype.UUID
+	ReferenceCostAmount  pgtype.Numeric
+	HetAmount            pgtype.Numeric
+	MinStock             pgtype.Numeric
+	MaxStock             pgtype.Numeric
+	BuyPeriodDays        int32
+	ActiveIngredient     *string
+	DosageForm           *string
+	Category             *string
+	Rack                 *string
+	IsSold               bool
+	RegistrationNumber   *string
+	Indication           *string
+	Notes                *string
+	CreatedAt            time.Time
+	CreatedBy            pgtype.UUID
+	UpdatedAt            time.Time
+	UpdatedBy            pgtype.UUID
+}
+
+type MasterdataProductUnit struct {
+	ID                 uuid.UUID
+	ProductID          uuid.UUID
+	UnitName           string
+	ConversionFactor   int32
+	SellingPriceAmount pgtype.Numeric
+	CreatedAt          time.Time
+	CreatedBy          pgtype.UUID
+	UpdatedAt          time.Time
+	UpdatedBy          pgtype.UUID
+}
+
+type MasterdataTaxRule struct {
+	ID          uuid.UUID
+	Name        string
+	RatePercent pgtype.Numeric
+	IsActive    bool
+	CreatedAt   time.Time
+	CreatedBy   pgtype.UUID
+	UpdatedAt   time.Time
+	UpdatedBy   pgtype.UUID
 }

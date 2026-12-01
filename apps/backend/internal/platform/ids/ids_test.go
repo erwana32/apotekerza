@@ -2,6 +2,19 @@ package ids
 
 import "testing"
 
+// TestDefaultCompanyID_IsTheDocumentedFixedID pins the literal from
+// docs/modules/masterdata.md, "Default company id". The masterdata migration
+// uses the same literal; its integration test proves the two stay in step.
+func TestDefaultCompanyID_IsTheDocumentedFixedID(t *testing.T) {
+	const documented = "0193b7a0-0000-7000-8000-000000000002"
+	if got := DefaultCompanyID.String(); got != documented {
+		t.Fatalf("DefaultCompanyID = %s, want %s", got, documented)
+	}
+	if DefaultCompanyID.Version() != 7 {
+		t.Fatalf("DefaultCompanyID version = %d, want 7", DefaultCompanyID.Version())
+	}
+}
+
 func TestNew_Version7AndUnique(t *testing.T) {
 	seen := make(map[string]bool, 1000)
 	for range 1000 {

@@ -13,6 +13,8 @@ The developer's goal is that the application works like Odoo (see `docs/architec
 2. **Sequence numbers.** The server assigns a document number when the document leaves `draft` (confirmed or posted), from a sequence per document type per company. SP sequences are per `order_type`. Number formats are set in each phase's PRD.
 3. **Screens.** Every resource has a **list view** (search, filters, grouping, CSV export, print) and a **form view** for the record, as in Odoo. There is no kanban view.
 4. **Record history.** Each document page shows its history (who did what, when, and what changed), built on the audit trail of ADR-0007. This is the equivalent of Odoo's chatter without messages or attachments. A simple version arrives in Phase 2.
+
+   **Latest actor next to the row.** Every table that has `updated_at` also has `created_by` and `updated_by`: nullable foreign keys to `identity_users` (`ON DELETE RESTRICT`, no index), the counterpart of Odoo's `create_uid`/`write_uid`. Lists and detail screens show "Dibuat oleh"/"Diubah oleh" from those two columns, and the API returns them as `{id, displayName}` (absent when NULL). They hold the **latest** actor only; the audit log stays the complete history, so nothing is reconstructed from them. A service sets them from the session of the request, never from client input, in the same transaction as the audit document. `NULL` means a system action (the builtin seed, `cmd/createadmin`, a command run without a session) or a row older than the columns. Append-only tables (journal, stock movements, audit log), link tables, and sessions do not carry them: their history is the rows themselves.
 5. **No installable modules.** Unlike Odoo, all modules are always present in the single binary. Features that need switching are settings, added only when needed.
 
 ## Consequences
@@ -33,3 +35,4 @@ The developer's goal is that the application works like Odoo (see `docs/architec
 - 2026-11-26: decided; cashier session excluded from the shared document statuses.
 - 2026-11-26: clarified scope after Phase 1.2 — the lifecycle and server-assigned numbers apply to transactional documents only. Identity records (`users`, `access_groups`, `sessions`) are master records: edited in place while active and deactivated with `is_active`, never deleted.
 - 2026-11-27: document number sequences are per company instead of per store, after ADR-0001 moved to `company_id` only.
+- 2026-12-01: added `created_by`/`updated_by` to every table with `updated_at`. Lists and detail screens show "Diubah oleh" from `updated_by`; the full history still comes from the audit log.

@@ -4,7 +4,7 @@
 //
 // Usage:
 //
-//	CREATEADMIN_PASSWORD=... createadmin -company <uuid> -username admin
+//	CREATEADMIN_PASSWORD=... createadmin -username admin
 //
 // The password is read from the environment so it never appears in the process
 // list or in shell history.
@@ -23,9 +23,12 @@ import (
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/identity/domain"
 	"github.com/erwana32/apotekerza/internal/identity/store"
+	"github.com/erwana32/apotekerza/internal/masterdata"
+	masterdataapp "github.com/erwana32/apotekerza/internal/masterdata/app"
 	"github.com/erwana32/apotekerza/internal/platform/clock"
 	"github.com/erwana32/apotekerza/internal/platform/config"
 	platformdb "github.com/erwana32/apotekerza/internal/platform/db"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 )
 
 // administratorGroupName is the builtin group the first user joins. It is
@@ -40,13 +43,13 @@ func main() {
 }
 
 func run() error {
-	companyID := flag.String("company", "", "company id (uuid) the administrator belongs to")
+	companyID := flag.String("company", ids.DefaultCompanyID.String(), "company id (uuid) the administrator belongs to; defaults to the first pharmacy")
 	username := flag.String("username", "", "login name, lowercase")
 	displayName := flag.String("display-name", "Administrator", "name shown in the UI")
 	flag.Parse()
 
-	if *companyID == "" || *username == "" {
-		return errors.New("createadmin: -company and -username are required")
+	if *username == "" {
+		return errors.New("createadmin: -username is required")
 	}
 	parsedCompany, err := uuid.Parse(*companyID)
 	if err != nil {
@@ -71,6 +74,17 @@ func run() error {
 	adminGroupID, err := findAdministratorGroup(ctx, pool)
 	if err != nil {
 		return err
+	}
+
+	// The company is created by masterdata's migration with the same fixed id
+	// used as the flag default. An old database without that row would leave
+	// the new user pointing at nothing, so fail with a repair hint instead.
+	masterdataModule := masterdata.New(masterdataapp.NewService(pool, nil))
+	if _, err := masterdataModule.GetCompany(ctx, parsedCompany); err != nil {
+		if errors.Is(err, masterdata.ErrCompanyNotFound) {
+			return fmt.Errorf("createadmin: company %s does not exist; run migrations first", parsedCompany)
+		}
+		return fmt.Errorf("createadmin: check company %s: %w", parsedCompany, err)
 	}
 
 	service := app.NewService(pool, app.NewPermissionRegistry(), clock.System())

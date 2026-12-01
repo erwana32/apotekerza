@@ -147,3 +147,32 @@ func TestWriteError_ValidationCarriesFieldDetail(t *testing.T) {
 		t.Fatalf("details.field = %v, want username", (*body.Details)["field"])
 	}
 }
+
+// foreignError stands in for another module's domain error. Identity carries
+// its detail without importing that module (ADR-0001).
+type foreignError struct{}
+
+func (foreignError) Error() string            { return "PRODUCT_CODE_TAKEN: product code already exists" }
+func (foreignError) Code() string             { return "PRODUCT_CODE_TAKEN" }
+func (foreignError) StatusCode() int          { return nethttp.StatusConflict }
+func (foreignError) DeveloperMessage() string { return "product code already exists" }
+func (foreignError) Detail() map[string]any   { return map[string]any{"field": "code"} }
+
+func TestWriteError_CarriesDetailFromAnotherModule(t *testing.T) {
+	rec := httptest.NewRecorder()
+	writeError(rec, foreignError{})
+
+	if rec.Code != nethttp.StatusConflict {
+		t.Fatalf("status = %d, want 409", rec.Code)
+	}
+	var body gen.Error
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if body.Code != "PRODUCT_CODE_TAKEN" || body.Details == nil {
+		t.Fatalf("body = %+v, want the foreign code and its detail", body)
+	}
+	if field, _ := (*body.Details)["field"].(string); field != "code" {
+		t.Fatalf("details.field = %v, want code", (*body.Details)["field"])
+	}
+}

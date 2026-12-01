@@ -63,6 +63,48 @@ func (healthOnlyServer) ListPermissions(context.Context, gen.ListPermissionsRequ
 func (healthOnlyServer) ListAuditEvents(context.Context, gen.ListAuditEventsRequestObject) (gen.ListAuditEventsResponseObject, error) {
 	return nil, nil
 }
+func (healthOnlyServer) ListProducts(context.Context, gen.ListProductsRequestObject) (gen.ListProductsResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateProduct(context.Context, gen.CreateProductRequestObject) (gen.CreateProductResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetProduct(context.Context, gen.GetProductRequestObject) (gen.GetProductResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateProduct(context.Context, gen.UpdateProductRequestObject) (gen.UpdateProductResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) ListContacts(context.Context, gen.ListContactsRequestObject) (gen.ListContactsResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateContact(context.Context, gen.CreateContactRequestObject) (gen.CreateContactResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetContact(context.Context, gen.GetContactRequestObject) (gen.GetContactResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateContact(context.Context, gen.UpdateContactRequestObject) (gen.UpdateContactResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) ListTaxRules(context.Context, gen.ListTaxRulesRequestObject) (gen.ListTaxRulesResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateTaxRule(context.Context, gen.CreateTaxRuleRequestObject) (gen.CreateTaxRuleResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetTaxRule(context.Context, gen.GetTaxRuleRequestObject) (gen.GetTaxRuleResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateTaxRule(context.Context, gen.UpdateTaxRuleRequestObject) (gen.UpdateTaxRuleResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetCompany(context.Context, gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateCompany(context.Context, gen.UpdateCompanyRequestObject) (gen.UpdateCompanyResponseObject, error) {
+	return nil, nil
+}
 
 func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	response, err := NewStrictHandler().GetHealth(context.Background(), gen.GetHealthRequestObject{})

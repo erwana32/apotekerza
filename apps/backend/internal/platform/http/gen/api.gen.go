@@ -24,6 +24,39 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for DrugClass.
+const (
+	LimitedOtc   DrugClass = "limited_otc"
+	Narcotic     DrugClass = "narcotic"
+	Oot          DrugClass = "oot"
+	Otc          DrugClass = "otc"
+	Precursor    DrugClass = "precursor"
+	Prescription DrugClass = "prescription"
+	Psychotropic DrugClass = "psychotropic"
+)
+
+// Valid indicates whether the value is a known member of the DrugClass enum.
+func (e DrugClass) Valid() bool {
+	switch e {
+	case LimitedOtc:
+		return true
+	case Narcotic:
+		return true
+	case Oot:
+		return true
+	case Otc:
+		return true
+	case Precursor:
+		return true
+	case Prescription:
+		return true
+	case Psychotropic:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HealthResponseStatus.
 const (
 	Ok HealthResponseStatus = "ok"
@@ -39,15 +72,42 @@ func (e HealthResponseStatus) Valid() bool {
 	}
 }
 
+// Defines values for ProductType.
+const (
+	Drug          ProductType = "drug"
+	GeneralGoods  ProductType = "general_goods"
+	MedicalDevice ProductType = "medical_device"
+)
+
+// Valid indicates whether the value is a known member of the ProductType enum.
+func (e ProductType) Valid() bool {
+	switch e {
+	case Drug:
+		return true
+	case GeneralGoods:
+		return true
+	case MedicalDevice:
+		return true
+	default:
+		return false
+	}
+}
+
 // AccessGroup defines model for AccessGroup.
 type AccessGroup struct {
-	CreatedAt   time.Time          `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy   *UserRef           `json:"createdBy,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 	IsActive    bool               `json:"isActive"`
 	IsBuiltin   bool               `json:"isBuiltin"`
 	Name        string             `json:"name"`
 	Permissions []string           `json:"permissions"`
 	UpdatedAt   time.Time          `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
 }
 
 // AccessGroupList defines model for AccessGroupList.
@@ -79,10 +139,142 @@ type ChangeOwnPasswordRequest struct {
 	NewPassword     *string `json:"newPassword,omitempty"`
 }
 
+// Company defines model for Company.
+type Company struct {
+	Address   *string   `json:"address,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy *UserRef           `json:"createdBy,omitempty"`
+	Email     *string            `json:"email,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+	IsActive  bool               `json:"isActive"`
+
+	// LicenceNumber SIA of the pharmacy
+	LicenceNumber *string `json:"licenceNumber,omitempty"`
+	Name          string  `json:"name"`
+
+	// ParentId Absent for the first pharmacy; a branch (cabang) is a child company
+	ParentId *openapi_types.UUID `json:"parentId,omitempty"`
+
+	// PharmacistInCharge APJ name
+	PharmacistInCharge *string `json:"pharmacistInCharge,omitempty"`
+
+	// PharmacistSipaNumber SIPA of the APJ (Surat Izin Praktik Apoteker)
+	PharmacistSipaNumber *string `json:"pharmacistSipaNumber,omitempty"`
+
+	// PharmacistStraNumber STRA of the APJ (Surat Tanda Registrasi Apoteker)
+	PharmacistStraNumber *string   `json:"pharmacistStraNumber,omitempty"`
+	Phone                *string   `json:"phone,omitempty"`
+	UpdatedAt            time.Time `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// Contact defines model for Contact.
+type Contact struct {
+	Address   *string   `json:"address,omitempty"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy  *UserRef           `json:"createdBy,omitempty"`
+	Email      *string            `json:"email,omitempty"`
+	Id         openapi_types.UUID `json:"id"`
+	IsActive   bool               `json:"isActive"`
+	IsCustomer bool               `json:"isCustomer"`
+
+	// IsPbf A PBF (Pedagang Besar Farmasi); only a supplier can be one
+	IsPbf      bool      `json:"isPbf"`
+	IsSupplier bool      `json:"isSupplier"`
+	Name       string    `json:"name"`
+	Notes      *string   `json:"notes,omitempty"`
+	Phone      *string   `json:"phone,omitempty"`
+	UpdatedAt  time.Time `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// ContactList defines model for ContactList.
+type ContactList struct {
+	Items []Contact `json:"items"`
+
+	// NextCursor Opaque cursor for the next page; absent on the last page
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
 // CreateAccessGroupRequest defines model for CreateAccessGroupRequest.
 type CreateAccessGroupRequest struct {
 	Name        string    `json:"name"`
 	Permissions *[]string `json:"permissions,omitempty"`
+}
+
+// CreateContactRequest A contact must be a supplier, a customer, or both; only a supplier can be a PBF.
+type CreateContactRequest struct {
+	Address    *string `json:"address,omitempty"`
+	Email      *string `json:"email,omitempty"`
+	IsActive   bool    `json:"isActive"`
+	IsCustomer bool    `json:"isCustomer"`
+	IsPbf      bool    `json:"isPbf"`
+	IsSupplier bool    `json:"isSupplier"`
+	Name       string  `json:"name"`
+	Notes      *string `json:"notes,omitempty"`
+	Phone      *string `json:"phone,omitempty"`
+}
+
+// CreateProductRequest Creates the product and its unit set. Absent optional fields mean "not set".
+type CreateProductRequest struct {
+	ActiveIngredient *string `json:"activeIngredient,omitempty"`
+	Barcode          *string `json:"barcode,omitempty"`
+	BuyPeriodDays    *int    `json:"buyPeriodDays,omitempty"`
+	Category         *string `json:"category,omitempty"`
+
+	// Code SKU; trimmed and uppercased by the server, unique across the installation
+	Code       string  `json:"code"`
+	DosageForm *string `json:"dosageForm,omitempty"`
+
+	// DrugClass Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+	DrugClass *DrugClass `json:"drugClass,omitempty"`
+
+	// HetAmount Decimal string for money, at most two decimals
+	HetAmount    *Money  `json:"hetAmount,omitempty"`
+	Indication   *string `json:"indication,omitempty"`
+	IsSold       bool    `json:"isSold"`
+	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// MaxStock Decimal string for item quantities, at most four decimals
+	MaxStock *Quantity `json:"maxStock,omitempty"`
+
+	// MinStock Decimal string for item quantities, at most four decimals
+	MinStock *Quantity `json:"minStock,omitempty"`
+	Name     string    `json:"name"`
+	Notes    *string   `json:"notes,omitempty"`
+
+	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
+	ProductType ProductType `json:"productType"`
+	Rack        *string     `json:"rack,omitempty"`
+
+	// ReferenceCostAmount Decimal string for money, at most two decimals
+	ReferenceCostAmount Money   `json:"referenceCostAmount"`
+	RegistrationNumber  *string `json:"registrationNumber,omitempty"`
+
+	// RequiresPrescription Forced true for a controlled drug class
+	RequiresPrescription *bool               `json:"requiresPrescription,omitempty"`
+	TaxRuleId            *openapi_types.UUID `json:"taxRuleId,omitempty"`
+	TracksBatch          bool                `json:"tracksBatch"`
+	Units                []ProductUnitInput  `json:"units"`
+}
+
+// CreateTaxRuleRequest defines model for CreateTaxRuleRequest.
+type CreateTaxRuleRequest struct {
+	IsActive bool `json:"isActive"`
+
+	// Name Unique case-insensitively
+	Name string `json:"name"`
+
+	// RatePercent Decimal string for a percentage from 0 to 100, at most two decimals
+	RatePercent Percent `json:"ratePercent"`
 }
 
 // CreateUserRequest defines model for CreateUserRequest.
@@ -94,6 +286,9 @@ type CreateUserRequest struct {
 	// Username Lowercase; unique across the installation
 	Username string `json:"username"`
 }
+
+// DrugClass Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+type DrugClass string
 
 // Error Stable error shape. message is English for developers; the frontend maps code to Indonesian text.
 type Error struct {
@@ -125,14 +320,138 @@ type Me struct {
 	User        User     `json:"user"`
 }
 
+// Money Decimal string for money, at most two decimals
+type Money = string
+
+// Percent Decimal string for a percentage from 0 to 100, at most two decimals
+type Percent = string
+
 // PermissionList defines model for PermissionList.
 type PermissionList struct {
 	Items []string `json:"items"`
 }
 
+// Product defines model for Product.
+type Product struct {
+	ActiveIngredient *string `json:"activeIngredient,omitempty"`
+	Barcode          *string `json:"barcode,omitempty"`
+
+	// BuyPeriodDays Stored 0 means the default of 30 days
+	BuyPeriodDays int     `json:"buyPeriodDays"`
+	Category      *string `json:"category,omitempty"`
+
+	// Code SKU, stored trimmed and uppercased
+	Code      string    `json:"code"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy  *UserRef `json:"createdBy,omitempty"`
+	DosageForm *string  `json:"dosageForm,omitempty"`
+
+	// DrugClass Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+	DrugClass *DrugClass `json:"drugClass,omitempty"`
+
+	// HetAmount Decimal string for money, at most two decimals
+	HetAmount    *Money             `json:"hetAmount,omitempty"`
+	Id           openapi_types.UUID `json:"id"`
+	Indication   *string            `json:"indication,omitempty"`
+	IsSold       bool               `json:"isSold"`
+	Manufacturer *string            `json:"manufacturer,omitempty"`
+
+	// MaxStock Decimal string for item quantities, at most four decimals
+	MaxStock *Quantity `json:"maxStock,omitempty"`
+
+	// MinStock Decimal string for item quantities, at most four decimals
+	MinStock *Quantity `json:"minStock,omitempty"`
+	Name     string    `json:"name"`
+	Notes    *string   `json:"notes,omitempty"`
+
+	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
+	ProductType ProductType `json:"productType"`
+	Rack        *string     `json:"rack,omitempty"`
+
+	// ReferenceCostAmount Decimal string for money, at most two decimals
+	ReferenceCostAmount Money `json:"referenceCostAmount"`
+
+	// RegistrationNumber NIE (nomor izin edar)
+	RegistrationNumber   *string `json:"registrationNumber,omitempty"`
+	RequiresPrescription bool    `json:"requiresPrescription"`
+
+	// TaxRuleId Absent when the product is not taxable
+	TaxRuleId   *openapi_types.UUID `json:"taxRuleId,omitempty"`
+	TracksBatch bool                `json:"tracksBatch"`
+	Units       []ProductUnit       `json:"units"`
+	UpdatedAt   time.Time           `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// ProductList defines model for ProductList.
+type ProductList struct {
+	Items []Product `json:"items"`
+
+	// NextCursor Opaque cursor for the next page; absent on the last page
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
+type ProductType string
+
+// ProductUnit defines model for ProductUnit.
+type ProductUnit struct {
+	ConversionFactor int                `json:"conversionFactor"`
+	Id               openapi_types.UUID `json:"id"`
+
+	// SellingPriceAmount Decimal string for money, at most two decimals
+	SellingPriceAmount Money  `json:"sellingPriceAmount"`
+	UnitName           string `json:"unitName"`
+}
+
+// ProductUnitInput defines model for ProductUnitInput.
+type ProductUnitInput struct {
+	// ConversionFactor Whole number of smallest units in this unit; exactly one unit has 1
+	ConversionFactor int `json:"conversionFactor"`
+
+	// Id Present on update to keep an existing unit row; ignored on create
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// SellingPriceAmount Decimal string for money, at most two decimals
+	SellingPriceAmount Money `json:"sellingPriceAmount"`
+
+	// UnitName Unique per product, case-insensitively
+	UnitName string `json:"unitName"`
+}
+
+// Quantity Decimal string for item quantities, at most four decimals
+type Quantity = string
+
 // ResetUserPasswordRequest defines model for ResetUserPasswordRequest.
 type ResetUserPasswordRequest struct {
 	NewPassword *string `json:"newPassword,omitempty"`
+}
+
+// TaxRule defines model for TaxRule.
+type TaxRule struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy *UserRef           `json:"createdBy,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+	IsActive  bool               `json:"isActive"`
+	Name      string             `json:"name"`
+
+	// RatePercent Decimal string for a percentage from 0 to 100, at most two decimals
+	RatePercent Percent   `json:"ratePercent"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// TaxRuleList defines model for TaxRuleList.
+type TaxRuleList struct {
+	Items []TaxRule `json:"items"`
 }
 
 // UpdateAccessGroupRequest defines model for UpdateAccessGroupRequest.
@@ -142,6 +461,84 @@ type UpdateAccessGroupRequest struct {
 
 	// Permissions Replaces the group's permission set when present
 	Permissions *[]string `json:"permissions,omitempty"`
+}
+
+// UpdateCompanyRequest Full replace; an absent optional field clears it. parentId is not editable because branch management is deferred.
+type UpdateCompanyRequest struct {
+	Address              *string `json:"address,omitempty"`
+	Email                *string `json:"email,omitempty"`
+	IsActive             bool    `json:"isActive"`
+	LicenceNumber        *string `json:"licenceNumber,omitempty"`
+	Name                 string  `json:"name"`
+	PharmacistInCharge   *string `json:"pharmacistInCharge,omitempty"`
+	PharmacistSipaNumber *string `json:"pharmacistSipaNumber,omitempty"`
+	PharmacistStraNumber *string `json:"pharmacistStraNumber,omitempty"`
+	Phone                *string `json:"phone,omitempty"`
+}
+
+// UpdateContactRequest Full replace; an absent optional field clears it. A contact is deactivated through isActive, never deleted.
+type UpdateContactRequest struct {
+	Address    *string `json:"address,omitempty"`
+	Email      *string `json:"email,omitempty"`
+	IsActive   bool    `json:"isActive"`
+	IsCustomer bool    `json:"isCustomer"`
+	IsPbf      bool    `json:"isPbf"`
+	IsSupplier bool    `json:"isSupplier"`
+	Name       string  `json:"name"`
+	Notes      *string `json:"notes,omitempty"`
+	Phone      *string `json:"phone,omitempty"`
+}
+
+// UpdateProductRequest Full replace of the editable fields and the unit set; an absent optional field clears it. A product is deactivated through isSold, never deleted.
+type UpdateProductRequest struct {
+	ActiveIngredient *string `json:"activeIngredient,omitempty"`
+	Barcode          *string `json:"barcode,omitempty"`
+	BuyPeriodDays    *int    `json:"buyPeriodDays,omitempty"`
+	Category         *string `json:"category,omitempty"`
+
+	// Code SKU; trimmed and uppercased by the server, unique across the installation
+	Code       string  `json:"code"`
+	DosageForm *string `json:"dosageForm,omitempty"`
+
+	// DrugClass Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+	DrugClass *DrugClass `json:"drugClass,omitempty"`
+
+	// HetAmount Decimal string for money, at most two decimals
+	HetAmount    *Money  `json:"hetAmount,omitempty"`
+	Indication   *string `json:"indication,omitempty"`
+	IsSold       bool    `json:"isSold"`
+	Manufacturer *string `json:"manufacturer,omitempty"`
+
+	// MaxStock Decimal string for item quantities, at most four decimals
+	MaxStock *Quantity `json:"maxStock,omitempty"`
+
+	// MinStock Decimal string for item quantities, at most four decimals
+	MinStock *Quantity `json:"minStock,omitempty"`
+	Name     string    `json:"name"`
+	Notes    *string   `json:"notes,omitempty"`
+
+	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
+	ProductType ProductType `json:"productType"`
+	Rack        *string     `json:"rack,omitempty"`
+
+	// ReferenceCostAmount Decimal string for money, at most two decimals
+	ReferenceCostAmount Money   `json:"referenceCostAmount"`
+	RegistrationNumber  *string `json:"registrationNumber,omitempty"`
+
+	// RequiresPrescription Forced true for a controlled drug class
+	RequiresPrescription *bool               `json:"requiresPrescription,omitempty"`
+	TaxRuleId            *openapi_types.UUID `json:"taxRuleId,omitempty"`
+	TracksBatch          bool                `json:"tracksBatch"`
+	Units                []ProductUnitInput  `json:"units"`
+}
+
+// UpdateTaxRuleRequest defines model for UpdateTaxRuleRequest.
+type UpdateTaxRuleRequest struct {
+	IsActive bool   `json:"isActive"`
+	Name     string `json:"name"`
+
+	// RatePercent Decimal string for a percentage from 0 to 100, at most two decimals
+	RatePercent Percent `json:"ratePercent"`
 }
 
 // UpdateUserRequest defines model for UpdateUserRequest.
@@ -155,14 +552,20 @@ type UpdateUserRequest struct {
 
 // User defines model for User.
 type User struct {
-	CompanyId   openapi_types.UUID   `json:"companyId"`
-	CreatedAt   time.Time            `json:"createdAt"`
+	CompanyId openapi_types.UUID `json:"companyId"`
+	CreatedAt time.Time          `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy   *UserRef             `json:"createdBy,omitempty"`
 	DisplayName string               `json:"displayName"`
 	GroupIds    []openapi_types.UUID `json:"groupIds"`
 	Id          openapi_types.UUID   `json:"id"`
 	IsActive    bool                 `json:"isActive"`
 	UpdatedAt   time.Time            `json:"updatedAt"`
-	Username    string               `json:"username"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+	Username  string   `json:"username"`
 }
 
 // UserList defines model for UserList.
@@ -173,14 +576,32 @@ type UserList struct {
 	NextCursor *string `json:"nextCursor,omitempty"`
 }
 
+// UserRef Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+type UserRef struct {
+	DisplayName string             `json:"displayName"`
+	Id          openapi_types.UUID `json:"id"`
+}
+
 // AccessGroupId defines model for AccessGroupId.
 type AccessGroupId = openapi_types.UUID
+
+// CompanyId defines model for CompanyId.
+type CompanyId = openapi_types.UUID
+
+// ContactId defines model for ContactId.
+type ContactId = openapi_types.UUID
 
 // Cursor defines model for Cursor.
 type Cursor = string
 
 // Limit defines model for Limit.
 type Limit = int
+
+// ProductId defines model for ProductId.
+type ProductId = openapi_types.UUID
+
+// TaxRuleId defines model for TaxRuleId.
+type TaxRuleId = openapi_types.UUID
 
 // UserId defines model for UserId.
 type UserId = openapi_types.UUID
@@ -216,6 +637,34 @@ type ListUsersParams struct {
 	Search *string `form:"search,omitempty" json:"search,omitempty"`
 }
 
+// ListContactsParams defines parameters for ListContacts.
+type ListContactsParams struct {
+	// Limit Maximum number of items in a page
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque cursor returned by the previous page
+	Cursor     *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Search     *string `form:"search,omitempty" json:"search,omitempty"`
+	IsSupplier *bool   `form:"isSupplier,omitempty" json:"isSupplier,omitempty"`
+	IsCustomer *bool   `form:"isCustomer,omitempty" json:"isCustomer,omitempty"`
+	IsActive   *bool   `form:"isActive,omitempty" json:"isActive,omitempty"`
+}
+
+// ListProductsParams defines parameters for ListProducts.
+type ListProductsParams struct {
+	// Limit Maximum number of items in a page
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque cursor returned by the previous page
+	Cursor      *Cursor      `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Search      *string      `form:"search,omitempty" json:"search,omitempty"`
+	ProductType *ProductType `form:"productType,omitempty" json:"productType,omitempty"`
+	DrugClass   *DrugClass   `form:"drugClass,omitempty" json:"drugClass,omitempty"`
+
+	// IsSold true for products that are sold (Dijual), false for those that are not
+	IsSold *bool `form:"isSold,omitempty" json:"isSold,omitempty"`
+}
+
 // CreateAccessGroupJSONRequestBody defines body for CreateAccessGroup for application/json ContentType.
 type CreateAccessGroupJSONRequestBody = CreateAccessGroupRequest
 
@@ -236,6 +685,27 @@ type UpdateUserJSONRequestBody = UpdateUserRequest
 
 // ResetUserPasswordJSONRequestBody defines body for ResetUserPassword for application/json ContentType.
 type ResetUserPasswordJSONRequestBody = ResetUserPasswordRequest
+
+// UpdateCompanyJSONRequestBody defines body for UpdateCompany for application/json ContentType.
+type UpdateCompanyJSONRequestBody = UpdateCompanyRequest
+
+// CreateContactJSONRequestBody defines body for CreateContact for application/json ContentType.
+type CreateContactJSONRequestBody = CreateContactRequest
+
+// UpdateContactJSONRequestBody defines body for UpdateContact for application/json ContentType.
+type UpdateContactJSONRequestBody = UpdateContactRequest
+
+// CreateProductJSONRequestBody defines body for CreateProduct for application/json ContentType.
+type CreateProductJSONRequestBody = CreateProductRequest
+
+// UpdateProductJSONRequestBody defines body for UpdateProduct for application/json ContentType.
+type UpdateProductJSONRequestBody = UpdateProductRequest
+
+// CreateTaxRuleJSONRequestBody defines body for CreateTaxRule for application/json ContentType.
+type CreateTaxRuleJSONRequestBody = CreateTaxRuleRequest
+
+// UpdateTaxRuleJSONRequestBody defines body for UpdateTaxRule for application/json ContentType.
+type UpdateTaxRuleJSONRequestBody = UpdateTaxRuleRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -287,6 +757,48 @@ type ServerInterface interface {
 	// ResetUserPassword Reset a user's password
 	// (POST /api/v1/identity/users/{userId}/password)
 	ResetUserPassword(w http.ResponseWriter, r *http.Request, userId UserId)
+	// GetCompany Read one company
+	// (GET /api/v1/masterdata/companies/{companyId})
+	GetCompany(w http.ResponseWriter, r *http.Request, companyId CompanyId)
+	// UpdateCompany Update a company
+	// (PUT /api/v1/masterdata/companies/{companyId})
+	UpdateCompany(w http.ResponseWriter, r *http.Request, companyId CompanyId)
+	// ListContacts List contacts
+	// (GET /api/v1/masterdata/contacts)
+	ListContacts(w http.ResponseWriter, r *http.Request, params ListContactsParams)
+	// CreateContact Create a contact
+	// (POST /api/v1/masterdata/contacts)
+	CreateContact(w http.ResponseWriter, r *http.Request)
+	// GetContact Read one contact
+	// (GET /api/v1/masterdata/contacts/{contactId})
+	GetContact(w http.ResponseWriter, r *http.Request, contactId ContactId)
+	// UpdateContact Update a contact
+	// (PUT /api/v1/masterdata/contacts/{contactId})
+	UpdateContact(w http.ResponseWriter, r *http.Request, contactId ContactId)
+	// ListProducts List products
+	// (GET /api/v1/masterdata/products)
+	ListProducts(w http.ResponseWriter, r *http.Request, params ListProductsParams)
+	// CreateProduct Create a product with its units
+	// (POST /api/v1/masterdata/products)
+	CreateProduct(w http.ResponseWriter, r *http.Request)
+	// GetProduct Read one product with its units
+	// (GET /api/v1/masterdata/products/{productId})
+	GetProduct(w http.ResponseWriter, r *http.Request, productId ProductId)
+	// UpdateProduct Update a product and replace its unit set
+	// (PUT /api/v1/masterdata/products/{productId})
+	UpdateProduct(w http.ResponseWriter, r *http.Request, productId ProductId)
+	// ListTaxRules List every tax rule
+	// (GET /api/v1/masterdata/tax-rules)
+	ListTaxRules(w http.ResponseWriter, r *http.Request)
+	// CreateTaxRule Create a tax rule
+	// (POST /api/v1/masterdata/tax-rules)
+	CreateTaxRule(w http.ResponseWriter, r *http.Request)
+	// GetTaxRule Read one tax rule
+	// (GET /api/v1/masterdata/tax-rules/{taxRuleId})
+	GetTaxRule(w http.ResponseWriter, r *http.Request, taxRuleId TaxRuleId)
+	// UpdateTaxRule Update a tax rule
+	// (PUT /api/v1/masterdata/tax-rules/{taxRuleId})
+	UpdateTaxRule(w http.ResponseWriter, r *http.Request, taxRuleId TaxRuleId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -730,6 +1242,466 @@ func (siw *ServerInterfaceWrapper) ResetUserPassword(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// GetCompany operation middleware
+func (siw *ServerInterfaceWrapper) GetCompany(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "companyId" -------------
+	var companyId CompanyId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "companyId", r.PathValue("companyId"), &companyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "companyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCompany(w, r, companyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateCompany operation middleware
+func (siw *ServerInterfaceWrapper) UpdateCompany(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "companyId" -------------
+	var companyId CompanyId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "companyId", r.PathValue("companyId"), &companyId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "companyId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateCompany(w, r, companyId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListContacts operation middleware
+func (siw *ServerInterfaceWrapper) ListContacts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListContactsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isSupplier" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isSupplier", r.URL.Query(), &params.IsSupplier, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isSupplier"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isSupplier", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isCustomer" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isCustomer", r.URL.Query(), &params.IsCustomer, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isCustomer"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isCustomer", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isActive" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isActive", r.URL.Query(), &params.IsActive, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isActive"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isActive", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListContacts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateContact operation middleware
+func (siw *ServerInterfaceWrapper) CreateContact(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateContact(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetContact operation middleware
+func (siw *ServerInterfaceWrapper) GetContact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "contactId" -------------
+	var contactId ContactId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contactId", r.PathValue("contactId"), &contactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contactId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetContact(w, r, contactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateContact operation middleware
+func (siw *ServerInterfaceWrapper) UpdateContact(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "contactId" -------------
+	var contactId ContactId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "contactId", r.PathValue("contactId"), &contactId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "contactId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateContact(w, r, contactId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListProducts operation middleware
+func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListProductsParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "productType" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "productType", r.URL.Query(), &params.ProductType, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "productType"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "productType", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "drugClass" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "drugClass", r.URL.Query(), &params.DrugClass, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "drugClass"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "drugClass", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isSold" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isSold", r.URL.Query(), &params.IsSold, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isSold"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isSold", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProducts(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateProduct operation middleware
+func (siw *ServerInterfaceWrapper) CreateProduct(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateProduct(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetProduct operation middleware
+func (siw *ServerInterfaceWrapper) GetProduct(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "productId" -------------
+	var productId ProductId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", r.PathValue("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "productId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetProduct(w, r, productId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateProduct operation middleware
+func (siw *ServerInterfaceWrapper) UpdateProduct(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "productId" -------------
+	var productId ProductId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "productId", r.PathValue("productId"), &productId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "productId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateProduct(w, r, productId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTaxRules operation middleware
+func (siw *ServerInterfaceWrapper) ListTaxRules(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTaxRules(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateTaxRule operation middleware
+func (siw *ServerInterfaceWrapper) CreateTaxRule(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTaxRule(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetTaxRule operation middleware
+func (siw *ServerInterfaceWrapper) GetTaxRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taxRuleId" -------------
+	var taxRuleId TaxRuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taxRuleId", r.PathValue("taxRuleId"), &taxRuleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taxRuleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetTaxRule(w, r, taxRuleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateTaxRule operation middleware
+func (siw *ServerInterfaceWrapper) UpdateTaxRule(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "taxRuleId" -------------
+	var taxRuleId TaxRuleId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "taxRuleId", r.PathValue("taxRuleId"), &taxRuleId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "taxRuleId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateTaxRule(w, r, taxRuleId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -866,6 +1838,20 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/identity/access-groups/{accessGroupId}", wrapper.UpdateAccessGroup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/permissions", wrapper.ListPermissions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/audit-events", wrapper.ListAuditEvents)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/products", wrapper.ListProducts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/masterdata/products", wrapper.CreateProduct)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/products/{productId}", wrapper.GetProduct)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/masterdata/products/{productId}", wrapper.UpdateProduct)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/contacts", wrapper.ListContacts)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/masterdata/contacts", wrapper.CreateContact)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/contacts/{contactId}", wrapper.GetContact)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/masterdata/contacts/{contactId}", wrapper.UpdateContact)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/tax-rules", wrapper.ListTaxRules)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/masterdata/tax-rules", wrapper.CreateTaxRule)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/tax-rules/{taxRuleId}", wrapper.GetTaxRule)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/masterdata/tax-rules/{taxRuleId}", wrapper.UpdateTaxRule)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/masterdata/companies/{companyId}", wrapper.GetCompany)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/masterdata/companies/{companyId}", wrapper.UpdateCompany)
 
 	return m
 }
@@ -1519,6 +2505,555 @@ func (response ResetUserPassworddefaultJSONResponse) VisitResetUserPasswordRespo
 	return err
 }
 
+type GetCompanyRequestObject struct {
+	CompanyId CompanyId `json:"companyId"`
+}
+
+type GetCompanyResponseObject interface {
+	VisitGetCompanyResponse(w http.ResponseWriter) error
+}
+
+type GetCompany200JSONResponse Company
+
+func (response GetCompany200JSONResponse) VisitGetCompanyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCompanydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetCompanydefaultJSONResponse) VisitGetCompanyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCompanyRequestObject struct {
+	CompanyId CompanyId `json:"companyId"`
+	Body      *UpdateCompanyJSONRequestBody
+}
+
+type UpdateCompanyResponseObject interface {
+	VisitUpdateCompanyResponse(w http.ResponseWriter) error
+}
+
+type UpdateCompany200JSONResponse Company
+
+func (response UpdateCompany200JSONResponse) VisitUpdateCompanyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateCompanydefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateCompanydefaultJSONResponse) VisitUpdateCompanyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListContactsRequestObject struct {
+	Params ListContactsParams
+}
+
+type ListContactsResponseObject interface {
+	VisitListContactsResponse(w http.ResponseWriter) error
+}
+
+type ListContacts200JSONResponse ContactList
+
+func (response ListContacts200JSONResponse) VisitListContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListContactsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListContactsdefaultJSONResponse) VisitListContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateContactRequestObject struct {
+	Body *CreateContactJSONRequestBody
+}
+
+type CreateContactResponseObject interface {
+	VisitCreateContactResponse(w http.ResponseWriter) error
+}
+
+type CreateContact201JSONResponse Contact
+
+func (response CreateContact201JSONResponse) VisitCreateContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateContactdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateContactdefaultJSONResponse) VisitCreateContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactRequestObject struct {
+	ContactId ContactId `json:"contactId"`
+}
+
+type GetContactResponseObject interface {
+	VisitGetContactResponse(w http.ResponseWriter) error
+}
+
+type GetContact200JSONResponse Contact
+
+func (response GetContact200JSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetContactdefaultJSONResponse) VisitGetContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateContactRequestObject struct {
+	ContactId ContactId `json:"contactId"`
+	Body      *UpdateContactJSONRequestBody
+}
+
+type UpdateContactResponseObject interface {
+	VisitUpdateContactResponse(w http.ResponseWriter) error
+}
+
+type UpdateContact200JSONResponse Contact
+
+func (response UpdateContact200JSONResponse) VisitUpdateContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateContactdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateContactdefaultJSONResponse) VisitUpdateContactResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProductsRequestObject struct {
+	Params ListProductsParams
+}
+
+type ListProductsResponseObject interface {
+	VisitListProductsResponse(w http.ResponseWriter) error
+}
+
+type ListProducts200JSONResponse ProductList
+
+func (response ListProducts200JSONResponse) VisitListProductsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProductsdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListProductsdefaultJSONResponse) VisitListProductsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProductRequestObject struct {
+	Body *CreateProductJSONRequestBody
+}
+
+type CreateProductResponseObject interface {
+	VisitCreateProductResponse(w http.ResponseWriter) error
+}
+
+type CreateProduct201JSONResponse Product
+
+func (response CreateProduct201JSONResponse) VisitCreateProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateProductdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateProductdefaultJSONResponse) VisitCreateProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductRequestObject struct {
+	ProductId ProductId `json:"productId"`
+}
+
+type GetProductResponseObject interface {
+	VisitGetProductResponse(w http.ResponseWriter) error
+}
+
+type GetProduct200JSONResponse Product
+
+func (response GetProduct200JSONResponse) VisitGetProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProductdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetProductdefaultJSONResponse) VisitGetProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProductRequestObject struct {
+	ProductId ProductId `json:"productId"`
+	Body      *UpdateProductJSONRequestBody
+}
+
+type UpdateProductResponseObject interface {
+	VisitUpdateProductResponse(w http.ResponseWriter) error
+}
+
+type UpdateProduct200JSONResponse Product
+
+func (response UpdateProduct200JSONResponse) VisitUpdateProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateProductdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateProductdefaultJSONResponse) VisitUpdateProductResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxRulesRequestObject struct {
+}
+
+type ListTaxRulesResponseObject interface {
+	VisitListTaxRulesResponse(w http.ResponseWriter) error
+}
+
+type ListTaxRules200JSONResponse TaxRuleList
+
+func (response ListTaxRules200JSONResponse) VisitListTaxRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTaxRulesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListTaxRulesdefaultJSONResponse) VisitListTaxRulesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaxRuleRequestObject struct {
+	Body *CreateTaxRuleJSONRequestBody
+}
+
+type CreateTaxRuleResponseObject interface {
+	VisitCreateTaxRuleResponse(w http.ResponseWriter) error
+}
+
+type CreateTaxRule201JSONResponse TaxRule
+
+func (response CreateTaxRule201JSONResponse) VisitCreateTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTaxRuledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateTaxRuledefaultJSONResponse) VisitCreateTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxRuleRequestObject struct {
+	TaxRuleId TaxRuleId `json:"taxRuleId"`
+}
+
+type GetTaxRuleResponseObject interface {
+	VisitGetTaxRuleResponse(w http.ResponseWriter) error
+}
+
+type GetTaxRule200JSONResponse TaxRule
+
+func (response GetTaxRule200JSONResponse) VisitGetTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTaxRuledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetTaxRuledefaultJSONResponse) VisitGetTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTaxRuleRequestObject struct {
+	TaxRuleId TaxRuleId `json:"taxRuleId"`
+	Body      *UpdateTaxRuleJSONRequestBody
+}
+
+type UpdateTaxRuleResponseObject interface {
+	VisitUpdateTaxRuleResponse(w http.ResponseWriter) error
+}
+
+type UpdateTaxRule200JSONResponse TaxRule
+
+func (response UpdateTaxRule200JSONResponse) VisitUpdateTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateTaxRuledefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateTaxRuledefaultJSONResponse) VisitUpdateTaxRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealth Report that the API process is serving requests
@@ -1569,6 +3104,48 @@ type StrictServerInterface interface {
 	// ResetUserPassword Reset a user's password
 	// (POST /api/v1/identity/users/{userId}/password)
 	ResetUserPassword(ctx context.Context, request ResetUserPasswordRequestObject) (ResetUserPasswordResponseObject, error)
+	// GetCompany Read one company
+	// (GET /api/v1/masterdata/companies/{companyId})
+	GetCompany(ctx context.Context, request GetCompanyRequestObject) (GetCompanyResponseObject, error)
+	// UpdateCompany Update a company
+	// (PUT /api/v1/masterdata/companies/{companyId})
+	UpdateCompany(ctx context.Context, request UpdateCompanyRequestObject) (UpdateCompanyResponseObject, error)
+	// ListContacts List contacts
+	// (GET /api/v1/masterdata/contacts)
+	ListContacts(ctx context.Context, request ListContactsRequestObject) (ListContactsResponseObject, error)
+	// CreateContact Create a contact
+	// (POST /api/v1/masterdata/contacts)
+	CreateContact(ctx context.Context, request CreateContactRequestObject) (CreateContactResponseObject, error)
+	// GetContact Read one contact
+	// (GET /api/v1/masterdata/contacts/{contactId})
+	GetContact(ctx context.Context, request GetContactRequestObject) (GetContactResponseObject, error)
+	// UpdateContact Update a contact
+	// (PUT /api/v1/masterdata/contacts/{contactId})
+	UpdateContact(ctx context.Context, request UpdateContactRequestObject) (UpdateContactResponseObject, error)
+	// ListProducts List products
+	// (GET /api/v1/masterdata/products)
+	ListProducts(ctx context.Context, request ListProductsRequestObject) (ListProductsResponseObject, error)
+	// CreateProduct Create a product with its units
+	// (POST /api/v1/masterdata/products)
+	CreateProduct(ctx context.Context, request CreateProductRequestObject) (CreateProductResponseObject, error)
+	// GetProduct Read one product with its units
+	// (GET /api/v1/masterdata/products/{productId})
+	GetProduct(ctx context.Context, request GetProductRequestObject) (GetProductResponseObject, error)
+	// UpdateProduct Update a product and replace its unit set
+	// (PUT /api/v1/masterdata/products/{productId})
+	UpdateProduct(ctx context.Context, request UpdateProductRequestObject) (UpdateProductResponseObject, error)
+	// ListTaxRules List every tax rule
+	// (GET /api/v1/masterdata/tax-rules)
+	ListTaxRules(ctx context.Context, request ListTaxRulesRequestObject) (ListTaxRulesResponseObject, error)
+	// CreateTaxRule Create a tax rule
+	// (POST /api/v1/masterdata/tax-rules)
+	CreateTaxRule(ctx context.Context, request CreateTaxRuleRequestObject) (CreateTaxRuleResponseObject, error)
+	// GetTaxRule Read one tax rule
+	// (GET /api/v1/masterdata/tax-rules/{taxRuleId})
+	GetTaxRule(ctx context.Context, request GetTaxRuleRequestObject) (GetTaxRuleResponseObject, error)
+	// UpdateTaxRule Update a tax rule
+	// (PUT /api/v1/masterdata/tax-rules/{taxRuleId})
+	UpdateTaxRule(ctx context.Context, request UpdateTaxRuleRequestObject) (UpdateTaxRuleResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -2059,53 +3636,506 @@ func (sh *strictHandler) ResetUserPassword(w http.ResponseWriter, r *http.Reques
 	}
 }
 
+// GetCompany operation middleware
+func (sh *strictHandler) GetCompany(w http.ResponseWriter, r *http.Request, companyId CompanyId) {
+	var request GetCompanyRequestObject
+
+	request.CompanyId = companyId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetCompany(ctx, request.(GetCompanyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCompany")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCompanyResponseObject); ok {
+		if err := validResponse.VisitGetCompanyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateCompany operation middleware
+func (sh *strictHandler) UpdateCompany(w http.ResponseWriter, r *http.Request, companyId CompanyId) {
+	var request UpdateCompanyRequestObject
+
+	request.CompanyId = companyId
+
+	var body UpdateCompanyJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateCompany(ctx, request.(UpdateCompanyRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateCompany")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateCompanyResponseObject); ok {
+		if err := validResponse.VisitUpdateCompanyResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListContacts operation middleware
+func (sh *strictHandler) ListContacts(w http.ResponseWriter, r *http.Request, params ListContactsParams) {
+	var request ListContactsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListContacts(ctx, request.(ListContactsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListContacts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListContactsResponseObject); ok {
+		if err := validResponse.VisitListContactsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateContact operation middleware
+func (sh *strictHandler) CreateContact(w http.ResponseWriter, r *http.Request) {
+	var request CreateContactRequestObject
+
+	var body CreateContactJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateContact(ctx, request.(CreateContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateContactResponseObject); ok {
+		if err := validResponse.VisitCreateContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetContact operation middleware
+func (sh *strictHandler) GetContact(w http.ResponseWriter, r *http.Request, contactId ContactId) {
+	var request GetContactRequestObject
+
+	request.ContactId = contactId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetContact(ctx, request.(GetContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetContactResponseObject); ok {
+		if err := validResponse.VisitGetContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateContact operation middleware
+func (sh *strictHandler) UpdateContact(w http.ResponseWriter, r *http.Request, contactId ContactId) {
+	var request UpdateContactRequestObject
+
+	request.ContactId = contactId
+
+	var body UpdateContactJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateContact(ctx, request.(UpdateContactRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateContact")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateContactResponseObject); ok {
+		if err := validResponse.VisitUpdateContactResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListProducts operation middleware
+func (sh *strictHandler) ListProducts(w http.ResponseWriter, r *http.Request, params ListProductsParams) {
+	var request ListProductsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListProducts(ctx, request.(ListProductsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProducts")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProductsResponseObject); ok {
+		if err := validResponse.VisitListProductsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateProduct operation middleware
+func (sh *strictHandler) CreateProduct(w http.ResponseWriter, r *http.Request) {
+	var request CreateProductRequestObject
+
+	var body CreateProductJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateProduct(ctx, request.(CreateProductRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateProduct")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateProductResponseObject); ok {
+		if err := validResponse.VisitCreateProductResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProduct operation middleware
+func (sh *strictHandler) GetProduct(w http.ResponseWriter, r *http.Request, productId ProductId) {
+	var request GetProductRequestObject
+
+	request.ProductId = productId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProduct(ctx, request.(GetProductRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProduct")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetProductResponseObject); ok {
+		if err := validResponse.VisitGetProductResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateProduct operation middleware
+func (sh *strictHandler) UpdateProduct(w http.ResponseWriter, r *http.Request, productId ProductId) {
+	var request UpdateProductRequestObject
+
+	request.ProductId = productId
+
+	var body UpdateProductJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateProduct(ctx, request.(UpdateProductRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateProduct")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateProductResponseObject); ok {
+		if err := validResponse.VisitUpdateProductResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListTaxRules operation middleware
+func (sh *strictHandler) ListTaxRules(w http.ResponseWriter, r *http.Request) {
+	var request ListTaxRulesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListTaxRules(ctx, request.(ListTaxRulesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTaxRules")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTaxRulesResponseObject); ok {
+		if err := validResponse.VisitListTaxRulesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTaxRule operation middleware
+func (sh *strictHandler) CreateTaxRule(w http.ResponseWriter, r *http.Request) {
+	var request CreateTaxRuleRequestObject
+
+	var body CreateTaxRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateTaxRule(ctx, request.(CreateTaxRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTaxRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTaxRuleResponseObject); ok {
+		if err := validResponse.VisitCreateTaxRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetTaxRule operation middleware
+func (sh *strictHandler) GetTaxRule(w http.ResponseWriter, r *http.Request, taxRuleId TaxRuleId) {
+	var request GetTaxRuleRequestObject
+
+	request.TaxRuleId = taxRuleId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetTaxRule(ctx, request.(GetTaxRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetTaxRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetTaxRuleResponseObject); ok {
+		if err := validResponse.VisitGetTaxRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateTaxRule operation middleware
+func (sh *strictHandler) UpdateTaxRule(w http.ResponseWriter, r *http.Request, taxRuleId TaxRuleId) {
+	var request UpdateTaxRuleRequestObject
+
+	request.TaxRuleId = taxRuleId
+
+	var body UpdateTaxRuleJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateTaxRule(ctx, request.(UpdateTaxRuleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateTaxRule")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateTaxRuleResponseObject); ok {
+		if err := validResponse.VisitUpdateTaxRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"7F3rc+M2kv9Xunh7FbuOluVs9iprf9jyeDyJMzMenR97H5K5WZhsSciQAAOAthWX//crPPiSQFKyKWeS",
+	"zTdbwruf+KG79RBEPM04Q6ZkcPgQZESQFBUK899xFKGU3wmeZ2ex/oCy4DDIiJoHYcBIisFhQBptwkDg",
+	"LzkVGAeHSuQYBjKaY0p05ykXKVHBYZDnVLdUi0wPIJWgbBY8PobBCU8zwhatc0Xl98+dhykSqY55iu+f",
+	"OU8uJBe6bYwyEjRTlOvZPmTklxwhMl+DQJULhjHcLEDNETKBt5TnEjIywyC0C/wlR7GordCOXF/O6vTv",
+	"aErV6uzvyT1N8xRYnt6gAD4FqjCVQBmQrjkTM1x9yhinJE9UcPj1OAxSO2xweDDW/1Hm/isPhjKFMxRm",
+	"aRPB47yDAln5/fMocEXuL/IEW+dR5ffPm+daomidJLdfPmeGR91ZZpxJNJJ5KoRlLM2qyAyVSZYlNCKa",
+	"yvs/S03qh9oMfxE4DQ6D/9ivBH7ffiv37WhmliarXM0R9KJRKpgSmmBsduv6LakI/W8meIZCUbvKSCBR",
+	"GB+rxhZjonBP0RRX9xkWXV4t+tasT/wCp7oPjdc4wjCg8jhS9BZrwnLDeYKE2W9f5TRRlPm/tqR8WB01",
+	"Q5FSKSlnZstGlLwN3QdECLLQ/+dZvOnhuC4bHM5jnel+DMzBmK3UN1w7mrBGs/oSm/v8WK6N3/yMkdJr",
+	"qzHCOyrVKjOUJ1P+0bWD2nC+w2N4ryrtuiqPjU2b+bxrzmOqTm+ReZZLIisDHkqSSHFRSXwv40VzwmZu",
+	"1DimelySTGqzWW2wsrwniA8yRdXCu2r71ZpLXkukfMzljq1cSbX7+n66iTEI/1Sk3Rr7nJidfbhjEyLl",
+	"HRfxhVWVHkWYC4FMFe30Ryll75DN1LxuIt0SwuBOUIUfWLKwzGGWfNfS/dv+7ktbWl5Oc3TvVq3n5RGT",
+	"OBYo/RrvhdQ/poQm3gUMYhgSGiGL8Nx4S6ve1OXZsXahjOM2JyIl0cI3R7v9IJoUZ/HqyMc3EpmCKRdm",
+	"9CkVUpVzHAGBG0FYNIediNwQNtsFKoFANKdJDM5TDsL+3bsRqVRn7GROxAw9S5n8AM5sdPS/pBlpP6ZJ",
+	"eU56tJ3LXBAFZ79SBhNBPiv6GY4zrvAzit2eaZRon+bqwjfNFWExgQucUakEkbRvKs78xPrtbXaPnfbL",
+	"rrnN/DvKLpUnuVQ8RdH2/eRm6mF3mLx6AzsTjMmMsBm8QkkEvNEMKOnuEXCWLICAzLXHjQIiwuAGgbPa",
+	"uTRmuXQtN/QtGVfoJ88XyKK1XTYOvjjlQZh4CNfADdXvF3Rd2gutrHuYS/MREKuvOTNfJESq4jb9ZAfD",
+	"HE/NFW51MAoW6vIqnn5ZWVqwmax9ve58a2tdli6Hr0CaS6UFpxKlUFswxzkhcAE3XM1bBY5oOR0F4QZ6",
+	"rUPhDKNJni7+PbTbXBks89nGAtpOY4fftNLYtpIOzzJtgbAYqJKQM6pAohqB83B4Zq9EMKWYxBJSJAx+",
+	"0hvWzX4KPBQ26ztjM4Exdde3lWO5ISLisV9L3uSLCQrK49dkId3hW7xqvIpXhUFEFM648F+sikmWPJG3",
+	"10egBE1TjM3W8yxDERFZAX0Sxa1m85xRrVlIJLi0R0aZVCRJiLtL9XBGzCWZ4RsuUu/6YpHPThIiexXj",
+	"67LhYxjMUR2nPGeqr9d7ztAoT8piBz+1yNclT2K/CKSE5VMSqVyg8HZOyf2l4tHnvsX8T07svfPRnNrG",
+	"fZ4vi5bZr8zn3fNOak21qJLos3dIgVMUyCI84XJTmgjn8mqqVD6zZwqjJuRE1Hl4maXfcBFhDErkaOwf",
+	"MYpc8CTBGDSXQWS4x+cDqToQ2+vVKX0Y8hVR0dzPMFqHrG/x3UlfM6rOWJYrxx1ntu9Bj7kz8l0qxzqB",
+	"mwstWdxPsmLR7UrVgdWtRr7bQhWs26TZtdUtWu/sUSaRSaqHSBb9akVoPY8iwn5+K5p5PYXmSGuZF+to",
+	"thxDTGWWkMX5eqI6sy9TTWbpZ8AlxzB7MvQSGvjfT5x3/M6ahKN+G5ARpVDoXv/3I9n7dbz399GnvY8P",
+	"fw3/+5vHv/T6mOUawsbx1TbmI8bruuVoLv2MxZyhpITBjCeczQgDfkPUCPSbQU0vGJWAEnaymm4JgXMV",
+	"QiYX0ZwrwTMahcC0vVb6r0ygdbN3gSR3ZCHB7UU/UNWGGcE5YizNTT/ibEo1VfXnQRgg09b8x4CrKAjt",
+	"2xXGn+x/9TGCMODcANy1xRhxt6uxze1ygo8r5xxWTzFL9l+RmwQB9bcg5yTDEaQotaXWQM0pmyVUzo0e",
+	"jfEWE83h8sgiPcI86sSQkkyCVj+gONROXOG9WnWKWvwQu47ryeT04tPl+fHbU7cmp9bwnqRZord0dn55",
+	"/ebN2cnZ6fnVp8urDydvfZIRoyI02RzMdntfXWBxEsXhNE+kl7PdNorhfWz8PZJEzS/c+9mqQpGKqNz8",
+	"VTLN5+Bj38Sul2/Cd3xGWav+yp6BAtd1Safia5f/Tol/7zmep79wSRR9lkNreu9q13hysl7OCkO9xoim",
+	"JAG7MMNPqW4ZAlGQcqlA3XGIbSvZEIGDr/82Ho/G46a+3fvHj+O9v3/8r52ffhqZvx4Owq8fd//xF598",
+	"1Cxm77IIZLa14XvBUxhrSdcP6Gus9WBloZst053tupDKZhhBO6jhnDH/i9uwl7plTcgFxjA290trY10A",
+	"g0aM/zqGWHcb7voXgrQz+m+BHRDqtlHXL+XCuCbE+we6V/7RbpJNpj8/O4UdxlMugOqHHYyJ/4Wl7b7Z",
+	"c2/0vo/dzZE1cCYqgXEFitxrz2edJ7DtXTe/qMCProuslyLL91v/tbapdmu3YHtqm6D87uSGQPndUL8D",
+	"lH/SFPTmet5SFhchevZuFWsiaLPyL40f0gj/BTs/EEl2QY9ccD+JIswUxvWrkNbrxlXW+jT5FKPuHYTB",
+	"DBkKknyacR5L7x2nztErdIk4u0WhXYk3JjKmJkI1G7qmspeYJJTNJoJGuKGG0ux27tezPmkom4erO/Cu",
+	"o4N2FbK01uk0Sfy/c55gLRpTpiRJUCoDlJuwTDWnFjY/ArwnkUoWwBmaT2BOJBwE3QGXxek359Wi7ljZ",
+	"SqX2PT8jZkAY4D2VSvupZhLB746AzphxZzgDK9HrqNaB6OkFtTIUhdIPn4BwLV86huCH0uav4/5rmYZf",
+	"bA+KsvL5pzwXbReU0d/G69xPvmlz/C9QotJmojdoaciIo774Igd9/r5DSFudvKcgqb99sEkLaruJPXdk",
+	"HcKeu6GecfG8zuI1X9PXI/Nmb+1NbXCBWUIi90BqIOqvJFQ9QKJzbDOrpIPQbexpj/U9oLs9GRfj1/qm",
+	"+yZPEhB24UfaRhDf8y1ECRIhgaoRFLFthVOCMbVo5A1GJJdYRLClhJEZpnowKksH52Ue9lfC+1pD9/ro",
+	"7Y2jWztcbu2At6c+/2/CCN0BHJszQhXyYehrkB6tNkDNBc9ncyhWFQLDW9TGL0H1UizwZ2xHg/x9sR11",
+	"8hexlqVkuxAODXXpz4tYj3XZpHaH97OJvlr2M8mf4SF/hof8GR7yZ3jIHyQ8xOrlYcJDvsSgD7u/LQV9",
+	"dDjeuUTxlbT+N6So+V/OadbqeW8cNtJFkqVTa4ZldB+Xe1ddBppqydO9K32pl6Ym2bYUnTPI7f1FrtvN",
+	"F/w1UMp6yntrEM8a6ZvlQbcx1BB3dPuY/8UD7gU1fEisgzZj4MLOZdMXYyAaBC1DlstHJ/s1RCR1L/gE",
+	"5EIqTMFmQuqAdokYm2B2MwbwJEa9S+JG4EmeMhf6Q3TaIiR8ZoBYq6Wm2t+eU6m4WMDO8euLvfH4YLy7",
+	"6vb2CduTkzrrA68eqO5C2ZT70sbOrA+gb34FaYlLvfqVlMlscHoxGYHxSowvXGGiQARC3IBOZeH+/3D5",
+	"4dzB5lIfhqLKYKTH1QTHk7MgDByWGxwG49HBaKyPgmfISEaDw+Cv5iODp87NKe6TjO7fHuzPTdSQ/mSG",
+	"nlvQJL9JaAQJvUWGUgKyOOOUqSOgqghXk8A4SDSQjn28caP+Cno6m7AnMSOCKARNSuKuRpngOqEoV5LG",
+	"aPH/4iD1VsumWtsH36GyIU7BUpWAr8fjwWoELAVRtRQL0BTPBI/0iVAJdrdGB5S1IvzTlOsuixGEgczT",
+	"lIiFtdpcKC0zCtTqNOYhjM2KUgUyCIP7vQpNCw6DLCFKM/7IrmgkkMS2lSFjBVoX1KexTWDet/VN9oz+",
+	"lDVuaJJAa88asiiDsFFK5Uf/pqsm+7ZWx2PY29DpUd3SV6RDIhHG2WwvDPJxi1yyXAXAwyYfGBoFrqED",
+	"e7jgDve5XKJnXBpyhREKuo5MA8sH+l7GpYeqK/lX7qEcpXrF48Vgp9aa5/XYVMcuCHCJegfboJ6PcifO",
+	"NNaP+NlEs4MaeKg+bB/hzHtT0C+x+w+NAkWPrRL8HaomoTeT32appJeSsTY1PCiFLpDE5r15IwKVklXc",
+	"0jvuYc2HD2spb2xxEjiONfZmQAou7NwQEca4yRwUqPWe8dZqeOGqiVx5+xmEwMNrgtY3qrU0wYvxmF3m",
+	"wJrADrqsCcq0wfp72nO0g/aw9/C2qHjmde6OswxZvGfTTnUHUILQpIS1Jc+FBb8zFHsxj3LzeOV30j2e",
+	"Qlmc5LdzFMr6LB0VxLp6nsWNvn23iq0qxGblmD6fw9DTMcAgurG6uBku6eBO08qpRh9zJjpxwNzCuWy9",
+	"c4zgAwOZWxmRqKQWme+VynT4RXHdgIjzzxQNx9oCc1bVutIvBvryMKeZfzuqrZEU8cLq7L33wnJJZwxj",
+	"oAb++WZ80DbKCgs8k2n0vKbaHotBKiIUkIJsHbxT3COtblvr7pLwGc9VOz9d4C3/7Gxwk29GcBZjmnF9",
+	"9F420eOuEOwbzzuXPWOeq2cf2ymLGyy86ZF5jyjFmhFY8QjfY/DiXHm1JKUvzJylRpOGcnuUgUvHaTtl",
+	"o0radVqK+/WMJz8n/hMFnVJs6qiim0uksF8yvAPOMHSarWJgB+ZzNUdR8IZD1dx/Fj9IiUFUqsKGUukM",
+	"w1uSUI/juFLja1tXwLZaYmtpSo/gFeMUAOYLs5HdDyx0JCO/YyUtnyetSzFVXt/N1qw075oL0GzpcNmM",
+	"7jvUb7QgaQI79XVo8ucoW/y1ScP13Jo+WMrJatENtUUX2xwGOcFbFIv68MuhBvCZ8bt1MRUf+bSIdmNo",
+	"16bFvyl4Vj7D9Hiw9hgHoXnuznsN3d4Nkl1bG7E9dKz+OvzCsJjLUW3FwworPQgOtpa17VCRhqL7D7bm",
+	"cCfc5Ui2mai5sqdbl4M27TfIWZeI1vqeTSuQZQ2dSye172SmVGJoPrGRaDBNyMx6LEXwW7KoQn9roQc6",
+	"Bk7PuhQAtxzxBsdVzob2ae54nsSQILlF/eTkZm1CZ1SCwGkuMYY7qubw7vjy6tPx6/dn52e6auLVh4s2",
+	"2Oz5jLItoGxjpbB9Ji2gsUEYtYDEhlUKa/jjx8vAq8UZjPdd9G544NZ5KBxtExVK2lCGlRSUL425WnNk",
+	"nu2MCz3yAPpLonJcofMG+n3rFgZJiVQoYqLIvg00oSj3H8qYk8dWJ/uf9kkdDkz+mValrlPYyKt3HxZR",
+	"wnVn0qL8d3gDJMvMForbn+tDneNeu8B5n75PylK3m/FQ9WMTWzVmxfLabvrF10OZtKg8jiVeqGg9cm0q",
+	"05Y/Lczb0tBlUBQZjDuXZ8e7JVKuS/O4kjGwY+2iLgUcgrY5uya8o146+SsJBc8CZ5AJyrQyLRB2eVT9",
+	"CZKRTM65iQhIbUSOKwKkDabkQCAhCkURo2NNqEAjBgY05Uk1dB20h1c2L8XEAmk2r2WlmJFbE1vmKLDN",
+	"jA7FqNsypkv5Py9sTzvkpDCpQ8lKaVU3kZUe5WmyW9pBier6JmIUNsbfSsNq3qr2Aac0UTZIzORCuBg4",
+	"W7iEcfe1H6w4KdbyBd+iW3o2slhWetciZ9u61/JentK9jKLs6LxdW1EVOe7BAEqOGwQGiCqe6ZIE02gF",
+	"Dmir7muj27oK++qXrI7CvjAhihpVr61JzCPFhY0I1Dq3WLMHs62XId4qKLGUKffCuESxww5oIiqaDIVO",
+	"ROWp9jPKWipz/8H91YNWVOTc1Hq60YOXEN12N28YOtTcvPXpsLabN4LXBeagwylLatvbX6EfYUoSXbKS",
+	"1CV9JSPP7wENQ8PteUCbi/OLsFDlAQ3DRjUPaCBxdnlPm3lAl2+vR2DdBUg1vFa88dl7gi6h5rI0Q6jn",
+	"ANpgesuMtMzyfKbfNCl28Pvzm5pJZ2s+NtX6tA5c5YauO2wtSfQxXOaBMjWw4BZLKG3Rpb6L7bymP+ck",
+	"2Q2tinEpA1xi1Y5x1fLzhGV23W/kvNVrV/U4b6WwDOK8ZRXjtguxa9TjvK1Tth8oMxZICcKkTXKxOMDl",
+	"22stcy1Jzfrf4vceujOa7Wi2+JHpYRQQZY3aR40iSbBTVeyBqSnZAwe7Fua+09WVQpM7YjpTFgkk0tTg",
+	"Ic6jZLFRORLylcJCRe2ClTRWzZwRSvDlxo7g1MChem1fSXC1gzSaEaHdkgEN7iPEGL4/vQJF9ex6wysb",
+	"aXNvHbtt1b1dqgTwwu5tscMO9zYrmgzl3hZMb1in4Pr1JGst87j/UP6yaae3W1F3M1tU/a7qS+i61hCF",
+	"gchServPIMtzMc6VUhYrTnKxOOckaytUucj1opTNJ7yr+bIWc2HtDq7Ud2QEgSm/NUXXImyoZY27S12/",
+	"AHQDi4juXL4/fvfu9PLq0/X52dWndx9O3p6+3m3zxofisW1540/RPi/C4oU3PhSbl9543eQWXFk3vc/X",
+	"Q4rc74k8wXY//Zzb/NrYhs4pcg+6g7X80nKsxdlnuWUpMNN7fWpXsmCrUVP1GmMeYllLXGwjXAZghwyd",
+	"KibpJJMi9z1O2JW7AQEtHRIfSKybmbxRWibRRMhUGQtpyoFK2DF1wo0rfXDwn7tt7oQ7xa26E0sFLF7Y",
+	"nSh22OFOlAQczJ9YmyXWk9r9h7JQSqf7UFFzM9Ve/Vz6Vt2HDlJczXE4MpT+w+aS2Q+VTRp3WJP7DS49",
+	"2SjMXGIZsKzl1OrTQmKtMxDxjBrjrjiQ+pWjVLvdcUAtln0o8m/Lsj9FEbwI9xWWfTAOLE37xopAD2MK",
+	"gFnKLf9wUESS4ldSUlulJhdJcBjMlcoO9/cT3WDOpTr8dvztOHj8+Pj/AwA=",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,
