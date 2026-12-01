@@ -8,7 +8,7 @@ Users, sessions, access groups, permissions, and the audit trail.
 
 ## Responsibilities
 
-- Authentication: password login, cookie sessions (`HttpOnly`, `Secure`, `SameSite`), argon2id password hashing, logout, session expiry.
+- Authentication: password login, cookie sessions (`HttpOnly`, `Secure`, `SameSite`), argon2id password hashing, password change (own) and reset (Administrator), logout, session expiry.
 - Authorisation: permissions `<module>.<resource>.<action>`; access groups = named sets of permissions; a user can hold several groups, permissions are the union.
 - Audit trail: append-only record of who did what and when for patient-data access, stock movements and corrections, journal posting, and Administrator actions. Never stores personal data contents, only references. It also feeds the per-document history shown on every document page (ADR-0010).
 
@@ -75,9 +75,11 @@ Every operation declares `x-permission` in `api/openapi.yaml`; `Login` and the h
 | `Login` | `POST /api/v1/identity/login` | public, sets the session cookie |
 | `Logout` | `POST /api/v1/identity/logout` | `identity.session.write` |
 | `GetMe` | `GET /api/v1/identity/me` | `identity.user.read` |
+| `ChangeOwnPassword` | `POST /api/v1/identity/me/password` | `identity.session.write` |
 | `ListUsers`, `GetUser` | `GET /api/v1/identity/users[/{userId}]` | `identity.user.read` |
 | `CreateUser` | `POST /api/v1/identity/users` | `identity.user.write` |
 | `UpdateUser` | `PATCH /api/v1/identity/users/{userId}` | `identity.user.write` |
+| `ResetUserPassword` | `POST /api/v1/identity/users/{userId}/password` | `identity.user.write` |
 | `ListAccessGroups`, `GetAccessGroup` | `GET /api/v1/identity/access-groups[/{accessGroupId}]` | `identity.group.read` |
 | `CreateAccessGroup` | `POST /api/v1/identity/access-groups` | `identity.group.write` |
 | `UpdateAccessGroup` | `PATCH /api/v1/identity/access-groups/{accessGroupId}` | `identity.group.write` |
@@ -89,6 +91,8 @@ List endpoints are keyset-paginated: the response carries an opaque base64url `n
 **The last Administrator is protected.** An `UpdateUser` that would leave no *active* user in an *active* builtin group (deactivating the only Administrator, or removing the group from them) is refused with `LAST_ADMINISTRATOR` and rolled back, because nobody could repair the installation through the UI. The check locks the builtin group rows for the transaction, so two concurrent updates cannot each remove a different Administrator. When no Administrator exists yet (before `createadmin` has run) there is nothing to protect and updates are not blocked.
 
 **Login timing.** An unknown username runs the same argon2id work as a known one (`domain.BurnPasswordCheck` against a throwaway hash made with the current parameters), so response time does not reveal which usernames exist. Together with the single `INVALID_CREDENTIALS` code, the endpoint does not enumerate users. `CurrentSession` separates an unknown, revoked, or expired token (`SESSION_EXPIRED`, 401) from an infrastructure failure (`INTERNAL_ERROR`, 500), so a database outage is not shown to every user as "logged out".
+
+**Password change and reset.** `ChangeOwnPassword` verifies the current password with the same argon2id work and the same `INVALID_CREDENTIALS` answer as login, so a wrong current password cannot be told apart from a wrong login. It stores the new hash, revokes every *other* session of the user, and keeps the session that made the change, so the browser stays signed in while other devices are signed out. `ResetUserPassword` is an Administrator action: it stores a new password and revokes *every* session of the target user, including a session the Administrator holds for that same account. Both enforce the 8-character minimum (`VALIDATION_FAILED` names `newPassword`), hash with argon2id, and record an audit event (`action = update`, `entity = user`) whose `changes` names the field only — never the password or its hash.
 
 A user is **deactivated**, never deleted. Deactivating a user also revokes every live session, so an old cookie stops working immediately. The built-in `Administrator` group cannot be renamed, deactivated, or stripped of permissions (`BUILTIN_GROUP_IMMUTABLE`): renaming it silently would weaken the only account that can repair the installation.
 
@@ -132,7 +136,7 @@ Per-company role assignment (a user's allowed companies), external identity prov
 
 Recorded after the Phase 1.2 review so they are decisions, not surprises:
 
-- **No password change or reset operation yet.** Users are created with a password and it cannot be changed through the API. Planned as Prompt 1.2b in `source/start-setup.md` (`ChangeOwnPassword`, `ResetUserPassword`), to be built before the identity screens.
+- **No password history or complexity policy.** Passwords are checked only for the 8-character minimum: no reuse history, dictionary check, or forced rotation. There is also no self-service "forgot password"; a user who cannot sign in asks an Administrator to reset the password.
 - **No login rate limit or lockout.** Brute force is limited only by argon2id cost. Add throttling (per username and per address) in the hardening phase, or earlier if the installation is exposed to the internet.
 - **Cookie `Secure` is always on.** Chrome accepts it on `http://localhost`, Safari does not; develop in Chrome (the local Caddy serves plain `http://localhost`). A config switch is added only if it becomes a real problem.
 - **Read endpoints are not filtered by `company_id` yet.** `ListUsers`, `GetUser`, and `ListAuditEvents` return the whole installation, which is correct while there is one company. Add the `company_id` filter when the multi-company UI is built (hard rule 13).

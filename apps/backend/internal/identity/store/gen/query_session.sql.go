@@ -91,6 +91,24 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (I
 	return i, err
 }
 
+const revokeOtherSessionsForUser = `-- name: RevokeOtherSessionsForUser :exec
+UPDATE identity_sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL
+`
+
+type RevokeOtherSessionsForUserParams struct {
+	UserID uuid.UUID
+	ID     uuid.UUID
+}
+
+// Used after a user changes their own password: keep the current session so the
+// browser that made the change stays signed in, and end every other one.
+func (q *Queries) RevokeOtherSessionsForUser(ctx context.Context, arg RevokeOtherSessionsForUserParams) error {
+	_, err := q.db.Exec(ctx, revokeOtherSessionsForUser, arg.UserID, arg.ID)
+	return err
+}
+
 const revokeSession = `-- name: RevokeSession :exec
 UPDATE identity_sessions
 SET revoked_at = now()

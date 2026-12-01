@@ -80,6 +80,19 @@ func (q *Queries) InsertUser(ctx context.Context, params gen.InsertUserParams) (
 	return user, nil
 }
 
+// UpdateUserPasswordHash replaces a user's argon2id hash. The caller has already
+// hashed the new password; the plain password never reaches the store.
+func (q *Queries) UpdateUserPasswordHash(ctx context.Context, params gen.UpdateUserPasswordHashParams) (gen.IdentityUser, error) {
+	user, err := q.Queries.UpdateUserPasswordHash(ctx, params)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return gen.IdentityUser{}, fmt.Errorf("store: user %s: %w", params.ID, ErrUserNotFound)
+	}
+	if err != nil {
+		return gen.IdentityUser{}, fmt.Errorf("store: update user password: %w", err)
+	}
+	return user, nil
+}
+
 // ListUsers returns one page of users ordered by username. The caller passes
 // PageSize one larger than the page it shows, to learn whether another page
 // exists, and AfterUsername (the last username of the previous page) for the

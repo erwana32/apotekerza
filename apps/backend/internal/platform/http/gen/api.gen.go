@@ -73,6 +73,12 @@ type AuditEventList struct {
 	NextCursor *string      `json:"nextCursor,omitempty"`
 }
 
+// ChangeOwnPasswordRequest defines model for ChangeOwnPasswordRequest.
+type ChangeOwnPasswordRequest struct {
+	CurrentPassword *string `json:"currentPassword,omitempty"`
+	NewPassword     *string `json:"newPassword,omitempty"`
+}
+
 // CreateAccessGroupRequest defines model for CreateAccessGroupRequest.
 type CreateAccessGroupRequest struct {
 	Name        string    `json:"name"`
@@ -122,6 +128,11 @@ type Me struct {
 // PermissionList defines model for PermissionList.
 type PermissionList struct {
 	Items []string `json:"items"`
+}
+
+// ResetUserPasswordRequest defines model for ResetUserPasswordRequest.
+type ResetUserPasswordRequest struct {
+	NewPassword *string `json:"newPassword,omitempty"`
 }
 
 // UpdateAccessGroupRequest defines model for UpdateAccessGroupRequest.
@@ -214,11 +225,17 @@ type UpdateAccessGroupJSONRequestBody = UpdateAccessGroupRequest
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
+// ChangeOwnPasswordJSONRequestBody defines body for ChangeOwnPassword for application/json ContentType.
+type ChangeOwnPasswordJSONRequestBody = ChangeOwnPasswordRequest
+
 // CreateUserJSONRequestBody defines body for CreateUser for application/json ContentType.
 type CreateUserJSONRequestBody = CreateUserRequest
 
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = UpdateUserRequest
+
+// ResetUserPasswordJSONRequestBody defines body for ResetUserPassword for application/json ContentType.
+type ResetUserPasswordJSONRequestBody = ResetUserPasswordRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -249,6 +266,9 @@ type ServerInterface interface {
 	// GetMe Read the signed-in user
 	// (GET /api/v1/identity/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ChangeOwnPassword Change your own password
+	// (POST /api/v1/identity/me/password)
+	ChangeOwnPassword(w http.ResponseWriter, r *http.Request)
 	// ListPermissions List every permission the installation knows
 	// (GET /api/v1/identity/permissions)
 	ListPermissions(w http.ResponseWriter, r *http.Request)
@@ -264,6 +284,9 @@ type ServerInterface interface {
 	// UpdateUser Update a user
 	// (PATCH /api/v1/identity/users/{userId})
 	UpdateUser(w http.ResponseWriter, r *http.Request, userId UserId)
+	// ResetUserPassword Reset a user's password
+	// (POST /api/v1/identity/users/{userId}/password)
+	ResetUserPassword(w http.ResponseWriter, r *http.Request, userId UserId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -528,6 +551,20 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ChangeOwnPassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangeOwnPassword(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListPermissions operation middleware
 func (siw *ServerInterfaceWrapper) ListPermissions(w http.ResponseWriter, r *http.Request) {
 
@@ -667,6 +704,32 @@ func (siw *ServerInterfaceWrapper) UpdateUser(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ResetUserPassword operation middleware
+func (siw *ServerInterfaceWrapper) ResetUserPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "userId" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "userId", r.PathValue("userId"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "userId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ResetUserPassword(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -791,10 +854,12 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/login", wrapper.Login)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/logout", wrapper.Logout)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/me", wrapper.GetMe)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/me/password", wrapper.ChangeOwnPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/users", wrapper.ListUsers)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/users", wrapper.CreateUser)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/users/{userId}", wrapper.GetUser)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/api/v1/identity/users/{userId}", wrapper.UpdateUser)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/users/{userId}/password", wrapper.ResetUserPassword)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/access-groups", wrapper.ListAccessGroups)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/identity/access-groups", wrapper.CreateAccessGroup)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/identity/access-groups/{accessGroupId}", wrapper.GetAccessGroup)
@@ -1178,6 +1243,53 @@ func (response GetMedefaultJSONResponse) VisitGetMeResponse(w http.ResponseWrite
 	return err
 }
 
+type ChangeOwnPasswordRequestObject struct {
+	Body *ChangeOwnPasswordJSONRequestBody
+}
+
+type ChangeOwnPasswordResponseObject interface {
+	VisitChangeOwnPasswordResponse(w http.ResponseWriter) error
+}
+
+type ChangeOwnPassword204Response struct {
+}
+
+func (response ChangeOwnPassword204Response) VisitChangeOwnPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ChangeOwnPassword401JSONResponse struct{ ErrorJSONResponse }
+
+func (response ChangeOwnPassword401JSONResponse) VisitChangeOwnPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangeOwnPassworddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ChangeOwnPassworddefaultJSONResponse) VisitChangeOwnPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListPermissionsRequestObject struct {
 }
 
@@ -1373,6 +1485,40 @@ func (response UpdateUserdefaultJSONResponse) VisitUpdateUserResponse(w http.Res
 	return err
 }
 
+type ResetUserPasswordRequestObject struct {
+	UserId UserId `json:"userId"`
+	Body   *ResetUserPasswordJSONRequestBody
+}
+
+type ResetUserPasswordResponseObject interface {
+	VisitResetUserPasswordResponse(w http.ResponseWriter) error
+}
+
+type ResetUserPassword204Response struct {
+}
+
+func (response ResetUserPassword204Response) VisitResetUserPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ResetUserPassworddefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ResetUserPassworddefaultJSONResponse) VisitResetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealth Report that the API process is serving requests
@@ -1402,6 +1548,9 @@ type StrictServerInterface interface {
 	// GetMe Read the signed-in user
 	// (GET /api/v1/identity/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ChangeOwnPassword Change your own password
+	// (POST /api/v1/identity/me/password)
+	ChangeOwnPassword(ctx context.Context, request ChangeOwnPasswordRequestObject) (ChangeOwnPasswordResponseObject, error)
 	// ListPermissions List every permission the installation knows
 	// (GET /api/v1/identity/permissions)
 	ListPermissions(ctx context.Context, request ListPermissionsRequestObject) (ListPermissionsResponseObject, error)
@@ -1417,6 +1566,9 @@ type StrictServerInterface interface {
 	// UpdateUser Update a user
 	// (PATCH /api/v1/identity/users/{userId})
 	UpdateUser(ctx context.Context, request UpdateUserRequestObject) (UpdateUserResponseObject, error)
+	// ResetUserPassword Reset a user's password
+	// (POST /api/v1/identity/users/{userId}/password)
+	ResetUserPassword(ctx context.Context, request ResetUserPasswordRequestObject) (ResetUserPasswordResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -1703,6 +1855,37 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ChangeOwnPassword operation middleware
+func (sh *strictHandler) ChangeOwnPassword(w http.ResponseWriter, r *http.Request) {
+	var request ChangeOwnPasswordRequestObject
+
+	var body ChangeOwnPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ChangeOwnPassword(ctx, request.(ChangeOwnPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangeOwnPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangeOwnPasswordResponseObject); ok {
+		if err := validResponse.VisitChangeOwnPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListPermissions operation middleware
 func (sh *strictHandler) ListPermissions(w http.ResponseWriter, r *http.Request) {
 	var request ListPermissionsRequestObject
@@ -1843,50 +2026,86 @@ func (sh *strictHandler) UpdateUser(w http.ResponseWriter, r *http.Request, user
 	}
 }
 
+// ResetUserPassword operation middleware
+func (sh *strictHandler) ResetUserPassword(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request ResetUserPasswordRequestObject
+
+	request.UserId = userId
+
+	var body ResetUserPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ResetUserPassword(ctx, request.(ResetUserPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ResetUserPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ResetUserPasswordResponseObject); ok {
+		if err := validResponse.VisitResetUserPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"2IClRHrQ62WuQaosDd723/bZ7NPsfwMA",
+	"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",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

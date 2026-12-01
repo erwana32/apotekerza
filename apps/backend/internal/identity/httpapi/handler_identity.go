@@ -57,6 +57,25 @@ func (h *Handler) Logout(ctx context.Context, _ gen.LogoutRequestObject) (gen.Lo
 	return gen.Logout204Response{}, nil
 }
 
+// ChangeOwnPassword replaces the signed-in user's password and revokes the
+// user's other sessions.
+func (h *Handler) ChangeOwnPassword(ctx context.Context, request gen.ChangeOwnPasswordRequestObject) (gen.ChangeOwnPasswordResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	actor, ok := SessionFrom(ctx)
+	if !ok {
+		return nil, domain.ErrSessionExpired
+	}
+	if err := h.module.Service().ChangeOwnPassword(ctx, &actor,
+		stringOrEmpty(request.Body.CurrentPassword),
+		stringOrEmpty(request.Body.NewPassword),
+	); err != nil {
+		return nil, err
+	}
+	return gen.ChangeOwnPassword204Response{}, nil
+}
+
 // GetMe returns the signed-in user and its permissions.
 func (h *Handler) GetMe(ctx context.Context, _ gen.GetMeRequestObject) (gen.GetMeResponseObject, error) {
 	session, ok := SessionFrom(ctx)
@@ -142,6 +161,25 @@ func (h *Handler) UpdateUser(ctx context.Context, request gen.UpdateUserRequestO
 		return nil, err
 	}
 	return gen.UpdateUser200JSONResponse(toAPIUser(user)), nil
+}
+
+// ResetUserPassword sets a new password for a user and revokes every session of
+// that user. The guard enforces identity.user.write.
+func (h *Handler) ResetUserPassword(ctx context.Context, request gen.ResetUserPasswordRequestObject) (gen.ResetUserPasswordResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	actor, ok := SessionFrom(ctx)
+	if !ok {
+		return nil, domain.ErrSessionExpired
+	}
+	if err := h.module.Service().ResetUserPassword(ctx, &actor,
+		uuidOf(request.UserId),
+		stringOrEmpty(request.Body.NewPassword),
+	); err != nil {
+		return nil, err
+	}
+	return gen.ResetUserPassword204Response{}, nil
 }
 
 // ListAccessGroups returns one page of access groups.
