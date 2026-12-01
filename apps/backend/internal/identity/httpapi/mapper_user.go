@@ -20,7 +20,21 @@ func toAPIUser(user domain.User) gen.User {
 		IsActive:    user.IsActive,
 		GroupIds:    groupIDs,
 		CreatedAt:   user.CreatedAt,
+		CreatedBy:   toAPIUserRef(user.CreatedBy),
 		UpdatedAt:   user.UpdatedAt,
+		UpdatedBy:   toAPIUserRef(user.UpdatedBy),
+	}
+}
+
+// toAPIUserRef maps "who touched the row" to the API shape. nil means a system
+// action or a row older than the columns, so the property is absent.
+func toAPIUserRef(ref *domain.UserRef) *gen.UserRef {
+	if ref == nil {
+		return nil
+	}
+	return &gen.UserRef{
+		Id:          openapi_types.UUID(ref.ID),
+		DisplayName: ref.DisplayName,
 	}
 }
 
@@ -37,7 +51,9 @@ func toAPIGroup(group domain.AccessGroup) gen.AccessGroup {
 		IsActive:    group.IsActive,
 		Permissions: permissions,
 		CreatedAt:   group.CreatedAt,
+		CreatedBy:   toAPIUserRef(group.CreatedBy),
 		UpdatedAt:   group.UpdatedAt,
+		UpdatedBy:   toAPIUserRef(group.UpdatedBy),
 	}
 }
 

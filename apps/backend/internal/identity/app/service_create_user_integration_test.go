@@ -14,6 +14,7 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/identity/domain"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 )
 
 // sortedIDs returns the ids in the order the store returns them
@@ -44,7 +45,7 @@ func TestUpdateUser_RecordsGroupMembershipChangesInAudit(t *testing.T) {
 	ctx := context.Background()
 	service, pool := newService(t)
 
-	companyID := newID(t)
+	companyID := ids.DefaultCompanyID
 	user, err := service.CreateUser(ctx, nil, app.CreateUserInput{
 		CompanyID:   companyID,
 		Username:    "anggota.uji",
@@ -144,7 +145,7 @@ func TestUpdateUser_UnchangedAndOmittedGroupsRecordNoAuditKey(t *testing.T) {
 	first := newGroup(t, service, "Kasir", "identity.user.read")
 	second := newGroup(t, service, "Gudang", "identity.group.read")
 
-	companyID := newID(t)
+	companyID := ids.DefaultCompanyID
 	user, err := service.CreateUser(ctx, nil, app.CreateUserInput{
 		CompanyID:   companyID,
 		Username:    "anggota.tetap",
@@ -185,5 +186,100 @@ func TestUpdateUser_UnchangedAndOmittedGroupsRecordNoAuditKey(t *testing.T) {
 	}
 	if _, ok := row.Changes["displayName"]; !ok {
 		t.Fatalf("changes = %s, want the displayName key", row.RawChanges)
+	}
+}
+
+func TestCreateUser_RecordsSessionActorOnRowAndAudit(t *testing.T) {
+	ctx := context.Background()
+	service, pool := newService(t)
+	actor := newActorUser(t, service, "audit.pencipta", "Uji Pencipta")
+	session := app.SessionContext{
+		UserID:      actor.ID,
+		CompanyID:   actor.CompanyID,
+		DisplayName: actor.DisplayName,
+	}
+
+	created, err := service.CreateUser(ctx, &session, app.CreateUserInput{
+		CompanyID:   ids.DefaultCompanyID,
+		Username:    "pengguna.uji",
+		DisplayName: "Pengguna Uji",
+		Password:    testPassword,
+	})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+	if created.CreatedBy == nil || created.CreatedBy.ID != session.UserID ||
+		created.CreatedBy.DisplayName != session.DisplayName {
+		t.Fatalf("createdBy on result = %+v, want %+v", created.CreatedBy, session)
+	}
+	if created.UpdatedBy == nil || created.UpdatedBy.ID != session.UserID {
+		t.Fatalf("updatedBy on result = %+v, want the creator", created.UpdatedBy)
+	}
+
+	createdBy, updatedBy, createdName, updatedName := userRowActors(t, pool, created.ID)
+	if createdBy != session.UserID.String() || updatedBy != session.UserID.String() ||
+		createdName != session.DisplayName || updatedName != session.DisplayName {
+		t.Fatalf("stored actors = %s/%s (%q/%q), want %s", createdBy, updatedBy,
+			createdName, updatedName, session.UserID)
+	}
+
+	row := latestAuditRow(t, pool, domain.EntityUser, created.ID)
+	if row.Action != domain.ActionCreate || row.ActorID == nil || *row.ActorID != session.UserID {
+		t.Fatalf("audit row = %+v, want create by %s", row, session.UserID)
+	}
+	if createdBy != row.ActorID.String() || updatedBy != row.ActorID.String() {
+		t.Fatalf("actor columns %s/%s do not match audit actor %s", createdBy, updatedBy, row.ActorID)
+	}
+}
+
+func TestUpdateUser_KeepsCreatorAndChangesUpdater(t *testing.T) {
+	ctx := context.Background()
+	service, pool := newService(t)
+	creator := newActorUser(t, service, "audit.creator", "Uji Pencipta")
+	creatorSession := app.SessionContext{
+		UserID: creator.ID, CompanyID: creator.CompanyID, DisplayName: creator.DisplayName,
+	}
+	user, err := service.CreateUser(ctx, &creatorSession, app.CreateUserInput{
+		CompanyID:   ids.DefaultCompanyID,
+		Username:    "anggota.aktor",
+		DisplayName: "Anggota Awal",
+		Password:    testPassword,
+	})
+	if err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	updater := newActorUser(t, service, "audit.updater", "Uji Pengubah")
+	updaterSession := app.SessionContext{
+		UserID: updater.ID, CompanyID: updater.CompanyID, DisplayName: updater.DisplayName,
+	}
+	updated, err := service.UpdateUser(ctx, &updaterSession, app.UpdateUserInput{
+		ID: user.ID, DisplayName: "Anggota Diubah", IsActive: true,
+	})
+	if err != nil {
+		t.Fatalf("update user: %v", err)
+	}
+	if updated.CreatedBy == nil || updated.CreatedBy.ID != creatorSession.UserID ||
+		updated.CreatedBy.DisplayName != creatorSession.DisplayName {
+		t.Fatalf("createdBy changed on update: %+v", updated.CreatedBy)
+	}
+	if updated.UpdatedBy == nil || updated.UpdatedBy.ID != updaterSession.UserID ||
+		updated.UpdatedBy.DisplayName != updaterSession.DisplayName {
+		t.Fatalf("updatedBy = %+v, want %+v", updated.UpdatedBy, updaterSession)
+	}
+
+	createdBy, updatedBy, _, updatedName := userRowActors(t, pool, user.ID)
+	if createdBy != creatorSession.UserID.String() || updatedBy != updaterSession.UserID.String() ||
+		updatedName != updaterSession.DisplayName {
+		t.Fatalf("stored actors = %s/%s (%q), want %s/%s", createdBy, updatedBy,
+			updatedName, creatorSession.UserID, updaterSession.UserID)
+	}
+
+	row := latestAuditRow(t, pool, domain.EntityUser, user.ID)
+	if row.Action != domain.ActionUpdate || row.ActorID == nil || *row.ActorID != updaterSession.UserID {
+		t.Fatalf("audit row = %+v, want update by %s", row, updaterSession.UserID)
+	}
+	if createdBy != creatorSession.UserID.String() || updatedBy != row.ActorID.String() {
+		t.Fatalf("actor columns %s/%s disagree with audit actor %s", createdBy, updatedBy, row.ActorID)
 	}
 }

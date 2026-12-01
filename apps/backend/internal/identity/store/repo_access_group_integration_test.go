@@ -32,11 +32,11 @@ func TestListAccessGroups_KeysetPaginationAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list page 1: %v", err)
 	}
-	if len(first) != 2 || first[0].Name != "Administrator" || first[1].Name != "Gudang" {
+	if len(first) != 2 || first[0].IdentityAccessGroup.Name != "Administrator" || first[1].IdentityAccessGroup.Name != "Gudang" {
 		t.Fatalf("page 1 = %v", groupNames(first))
 	}
 
-	after := first[1].Name
+	after := first[1].IdentityAccessGroup.Name
 	second, err := queries.ListAccessGroups(ctx, gen.ListAccessGroupsParams{AfterName: &after, PageSize: 5})
 	if err != nil {
 		t.Fatalf("list page 2: %v", err)
@@ -117,10 +117,10 @@ func TestAdministrator_HoldsEveryDeclaredPermission(t *testing.T) {
 	}
 }
 
-func groupNames(groups []gen.IdentityAccessGroup) []string {
+func groupNames(groups []gen.ListAccessGroupsRow) []string {
 	names := make([]string, 0, len(groups))
 	for _, g := range groups {
-		names = append(names, g.Name)
+		names = append(names, g.IdentityAccessGroup.Name)
 	}
 	return names
 }

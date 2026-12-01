@@ -20,3 +20,43 @@ sql:
               type: UUID
           - db_type: timestamptz
             go_type: time.Time
+  - engine: postgresql
+    schema: migrations
+    queries: internal/masterdata/store/queries
+    gen:
+      go:
+        package: gen
+        out: internal/masterdata/store/gen
+        sql_package: pgx/v5
+        emit_json_tags: false
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
+        output_db_file_name: db.gen.go
+        output_models_file_name: models.gen.go
+        overrides:
+          - db_type: uuid
+            go_type:
+              import: github.com/google/uuid
+              type: UUID
+          - db_type: timestamptz
+            go_type: time.Time
+          # numeric keeps its exact value; converting to float would lose cents
+          # and the fourth decimal of a quantity (hard rule 3).
+          - db_type: pg_catalog.numeric
+            go_type:
+              import: github.com/shopspring/decimal
+              type: Decimal
+          - db_type: pg_catalog.numeric
+            nullable: true
+            go_type:
+              import: github.com/shopspring/decimal
+              type: Decimal
+              pointer: true
+          # A nullable uuid becomes a *uuid.UUID, so a NULL tax rule, parent, or
+          # cursor value is a nil pointer rather than a pgtype wrapper.
+          - db_type: uuid
+            nullable: true
+            go_type:
+              import: github.com/google/uuid
+              type: UUID
+              pointer: true

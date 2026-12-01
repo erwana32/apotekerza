@@ -7,6 +7,7 @@ import (
 	nethttp "net/http"
 	"time"
 
+	"github.com/erwana32/apotekerza/internal/identity"
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/identity/domain"
 	"github.com/erwana32/apotekerza/internal/platform/apierror"
@@ -16,7 +17,6 @@ import (
 // SessionCookieName is the session cookie's name.
 const SessionCookieName = "apotekerza_session"
 
-type sessionKey struct{}
 type tokenKey struct{}
 type intentKey struct{}
 
@@ -53,8 +53,7 @@ func ClearSessionCookie(ctx context.Context) {
 
 // SessionFrom returns the signed-in session stored by the guard.
 func SessionFrom(ctx context.Context) (app.SessionContext, bool) {
-	session, ok := ctx.Value(sessionKey{}).(app.SessionContext)
-	return session, ok
+	return identity.SessionFromContext(ctx)
 }
 
 // SessionToken returns the raw session cookie token, for logout. It must never
@@ -114,7 +113,7 @@ func (g *Guard) Middleware(f gen.StrictHandlerFunc, operationID string) gen.Stri
 			if !domain.HasPermission(session.Permissions, required) {
 				return nil, domain.ErrPermissionDenied
 			}
-			ctx = context.WithValue(ctx, sessionKey{}, session)
+			ctx = identity.WithSession(ctx, session)
 		}
 
 		response, err := f(ctx, w, r, request)
@@ -164,9 +163,12 @@ func writeError(w nethttp.ResponseWriter, err error) {
 		status = nethttp.StatusInternalServerError
 	}
 	body := gen.Error{Code: apiErr.Code, Message: apiErr.Message}
-	var domainErr *domain.Error
-	if errors.As(err, &domainErr) && len(domainErr.Detail()) > 0 {
-		detail := domainErr.Detail()
+	// Any module's domain error may carry detail, not only identity's: the
+	// shape is an interface, so a masterdata field error reaches the client
+	// without identity importing masterdata (ADR-0001).
+	var detailer interface{ Detail() map[string]any }
+	if errors.As(err, &detailer) && len(detailer.Detail()) > 0 {
+		detail := detailer.Detail()
 		body.Details = &detail
 	}
 	w.Header().Set("Content-Type", "application/json")

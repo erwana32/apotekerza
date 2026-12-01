@@ -128,6 +128,22 @@ type SessionContext struct {
 	SessionID   uuid.UUID
 }
 
+// sessionContextKey is private to identity: only the guard may write the
+// session, and every handler reads the same value (ADR-0001).
+type sessionContextKey struct{}
+
+// WithSession stores the signed-in session in the request context.
+func WithSession(ctx context.Context, session SessionContext) context.Context {
+	return context.WithValue(ctx, sessionContextKey{}, session)
+}
+
+// SessionFromContext returns the session the guard stored, if any. A public
+// operation has no session; a guarded one always has one.
+func SessionFromContext(ctx context.Context) (SessionContext, bool) {
+	session, ok := ctx.Value(sessionContextKey{}).(SessionContext)
+	return session, ok
+}
+
 // CurrentSession resolves a cookie token to a live session and its
 // permissions. An unknown, revoked, or expired token is ErrSessionExpired.
 func (s *Service) CurrentSession(ctx context.Context, token string) (SessionContext, error) {

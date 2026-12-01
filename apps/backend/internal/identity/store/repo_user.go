@@ -56,14 +56,15 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (gen.I
 	return user, nil
 }
 
-// GetUserByID fetches a user by its id, mapping a missing row to ErrUserNotFound.
-func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (gen.IdentityUser, error) {
+// GetUserByID fetches a user by its id with the display names of the users who
+// created and last changed it, mapping a missing row to ErrUserNotFound.
+func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (gen.GetUserByIDRow, error) {
 	user, err := q.Queries.GetUserByID(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return gen.IdentityUser{}, fmt.Errorf("store: user %s: %w", id, ErrUserNotFound)
+		return gen.GetUserByIDRow{}, fmt.Errorf("store: user %s: %w", id, ErrUserNotFound)
 	}
 	if err != nil {
-		return gen.IdentityUser{}, fmt.Errorf("store: get user by id: %w", err)
+		return gen.GetUserByIDRow{}, fmt.Errorf("store: get user by id: %w", err)
 	}
 	return user, nil
 }
@@ -97,7 +98,7 @@ func (q *Queries) UpdateUserPasswordHash(ctx context.Context, params gen.UpdateU
 // PageSize one larger than the page it shows, to learn whether another page
 // exists, and AfterUsername (the last username of the previous page) for the
 // next page.
-func (q *Queries) ListUsers(ctx context.Context, params gen.ListUsersParams) ([]gen.IdentityUser, error) {
+func (q *Queries) ListUsers(ctx context.Context, params gen.ListUsersParams) ([]gen.ListUsersRow, error) {
 	users, err := q.Queries.ListUsers(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("store: list users: %w", err)

@@ -68,6 +68,8 @@ func (s *Service) CreateUser(ctx context.Context, actor *SessionContext, in Crea
 			PasswordHash: passwordHash,
 			DisplayName:  displayName,
 			IsActive:     true,
+			CreatedBy:    actorPgUUID(actor),
+			UpdatedBy:    actorPgUUID(actor),
 		})
 		if errors.Is(err, store.ErrDuplicateUsername) {
 			return domain.ErrUsernameTaken
@@ -109,7 +111,9 @@ func (s *Service) CreateUser(ctx context.Context, actor *SessionContext, in Crea
 			IsActive:    user.IsActive,
 			GroupIDs:    groupIDs,
 			CreatedAt:   user.CreatedAt,
+			CreatedBy:   actorRef(actor),
 			UpdatedAt:   user.UpdatedAt,
+			UpdatedBy:   actorRef(actor),
 		}
 		return nil
 	})
@@ -122,7 +126,7 @@ func (s *Service) CreateUser(ctx context.Context, actor *SessionContext, in Crea
 // GetUser returns one user with its group ids.
 func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (domain.User, error) {
 	queries := store.New(s.pool)
-	user, err := queries.GetUserByID(ctx, id)
+	row, err := queries.GetUserByID(ctx, id)
 	if errors.Is(err, store.ErrUserNotFound) {
 		return domain.User{}, domain.ErrUserNotFound
 	}
@@ -133,7 +137,7 @@ func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (domain.User, error
 	if err != nil {
 		return domain.User{}, asDomainError(err)
 	}
-	return toDomainUser(user, groupIDs), nil
+	return toDomainUser(row.IdentityUser, groupIDs, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // ListUsersInput is the paged list request.
@@ -177,21 +181,22 @@ func (s *Service) ListUsers(ctx context.Context, in ListUsersInput) (UserPage, e
 	page := UserPage{}
 	if len(rows) > in.Limit {
 		rows = rows[:in.Limit]
-		next := rows[len(rows)-1].Username
+		next := rows[len(rows)-1].IdentityUser.Username
 		cursor := encodeCursor(next)
 		page.NextCursor = &cursor
 	}
 
 	userIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
-		userIDs = append(userIDs, row.ID)
+		userIDs = append(userIDs, row.IdentityUser.ID)
 	}
 	groupsByUser, err := store.New(s.pool).ListGroupIDsForUsers(ctx, userIDs)
 	if err != nil {
 		return UserPage{}, asDomainError(err)
 	}
 	for _, row := range rows {
-		page.Items = append(page.Items, toDomainUser(row, groupsByUser[row.ID]))
+		page.Items = append(page.Items,
+			toDomainUser(row.IdentityUser, groupsByUser[row.IdentityUser.ID], row.CreatedByName, row.UpdatedByName))
 	}
 	return page, nil
 }
@@ -227,18 +232,20 @@ func (s *Service) UpdateUser(ctx context.Context, actor *SessionContext, in Upda
 			return err
 		}
 
-		before, err := queries.GetUserByID(ctx, in.ID)
+		beforeRow, err := queries.GetUserByID(ctx, in.ID)
 		if errors.Is(err, store.ErrUserNotFound) {
 			return domain.ErrUserNotFound
 		}
 		if err != nil {
 			return err
 		}
+		before := beforeRow.IdentityUser
 
 		user, err := queries.UpdateUser(ctx, gen.UpdateUserParams{
 			ID:          in.ID,
 			DisplayName: displayName,
 			IsActive:    in.IsActive,
+			UpdatedBy:   actorPgUUID(actor),
 		})
 		if err != nil {
 			return err
@@ -317,7 +324,9 @@ func (s *Service) UpdateUser(ctx context.Context, actor *SessionContext, in Upda
 			return err
 		}
 
-		updated = toDomainUser(user, groupIDs)
+		updated = toDomainUser(user, groupIDs, nil, nil)
+		updated.CreatedBy = userRefFromRow(before.CreatedBy, beforeRow.CreatedByName)
+		updated.UpdatedBy = actorRef(actor)
 		return nil
 	})
 	if err != nil {
@@ -351,8 +360,9 @@ func (s *Service) assignGroups(ctx context.Context, queries *store.Queries, user
 }
 
 // toDomainUser converts a stored row plus its groups to the domain type. The
-// password hash is deliberately not copied.
-func toDomainUser(user gen.IdentityUser, groupIDs []uuid.UUID) domain.User {
+// password hash is deliberately not copied. The actor display names are empty
+// when the row was just written; the service fills them from the session.
+func toDomainUser(user gen.IdentityUser, groupIDs []uuid.UUID, createdByName, updatedByName *string) domain.User {
 	return domain.User{
 		ID:          user.ID,
 		CompanyID:   user.CompanyID,
@@ -361,7 +371,9 @@ func toDomainUser(user gen.IdentityUser, groupIDs []uuid.UUID) domain.User {
 		IsActive:    user.IsActive,
 		GroupIDs:    groupIDs,
 		CreatedAt:   user.CreatedAt,
+		CreatedBy:   userRefFromRow(user.CreatedBy, createdByName),
 		UpdatedAt:   user.UpdatedAt,
+		UpdatedBy:   userRefFromRow(user.UpdatedBy, updatedByName),
 	}
 }
 

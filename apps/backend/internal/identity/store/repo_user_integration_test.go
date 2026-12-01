@@ -14,6 +14,7 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/identity/store"
 	"github.com/erwana32/apotekerza/internal/identity/store/gen"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
 )
 
@@ -45,7 +46,7 @@ func TestIdentityAuditLog_RejectsUpdateAndDelete(t *testing.T) {
 	if _, err := pool.Exec(ctx,
 		`INSERT INTO identity_audit_log (id, company_id, action, entity, entity_id)
 		 VALUES ($1, $2, 'create', 'user', $3)`,
-		entryID, newID(t), newID(t),
+		entryID, ids.DefaultCompanyID, newID(t),
 	); err != nil {
 		t.Fatalf("insert audit row: %v", err)
 	}
@@ -109,7 +110,7 @@ func TestIdentityUsers_RejectsDuplicateAndUppercaseUsername(t *testing.T) {
 	ctx := context.Background()
 	pool := newMigratedPool(t)
 	queries := store.New(pool)
-	companyID := newID(t)
+	companyID := ids.DefaultCompanyID
 
 	insert := func(username string) error {
 		_, err := queries.InsertUser(ctx, gen.InsertUserParams{
@@ -138,7 +139,7 @@ func TestListPermissionsForUser_UnionsTwoGroups(t *testing.T) {
 	ctx := context.Background()
 	pool := newMigratedPool(t)
 	queries := store.New(pool)
-	companyID, userID := newID(t), newID(t)
+	companyID, userID := ids.DefaultCompanyID, newID(t)
 
 	if _, err := queries.InsertUser(ctx, gen.InsertUserParams{
 		ID: userID, CompanyID: companyID,
@@ -192,7 +193,7 @@ func TestIdentityUsers_UsernameIsUniqueAcrossCompanies(t *testing.T) {
 	pool := newMigratedPool(t)
 	queries := store.New(pool)
 
-	insert := func(companyID uuid.UUID) error {
+	resolver := func(companyID uuid.UUID) error {
 		_, err := queries.InsertUser(ctx, gen.InsertUserParams{
 			ID: newID(t), CompanyID: companyID,
 			Username: "owner", PasswordHash: "argon2id$v=19$m=65536,t=3,p=2$c2FsdA$aGFzaA",
@@ -200,10 +201,20 @@ func TestIdentityUsers_UsernameIsUniqueAcrossCompanies(t *testing.T) {
 		})
 		return err
 	}
-	if err := insert(newID(t)); err != nil {
+	if err := resolver(ids.DefaultCompanyID); err != nil {
 		t.Fatalf("insert user: %v", err)
 	}
-	if err := insert(newID(t)); !errors.Is(err, store.ErrDuplicateUsername) {
+
+	// Usernames are unique across the installation, so a second company (a
+	// branch, a child company row) cannot reuse the same login.
+	secondCompanyID := newID(t)
+	if _, err := pool.Exec(ctx,
+		`INSERT INTO masterdata_companies (id, name) VALUES ($1, 'Apotek Uji Kedua')`,
+		secondCompanyID,
+	); err != nil {
+		t.Fatalf("insert second company: %v", err)
+	}
+	if err := resolver(secondCompanyID); !errors.Is(err, store.ErrDuplicateUsername) {
 		t.Fatalf("the same username in another company: want ErrDuplicateUsername, got %v", err)
 	}
 
@@ -223,7 +234,7 @@ func TestListUsers_KeysetPaginationAndSearch(t *testing.T) {
 	ctx := context.Background()
 	pool := newMigratedPool(t)
 	queries := store.New(pool)
-	companyID := newID(t)
+	companyID := ids.DefaultCompanyID
 
 	for _, username := range []string{"adi", "budi", "citra", "dewi", "eka"} {
 		if _, err := queries.InsertUser(ctx, gen.InsertUserParams{
@@ -240,12 +251,12 @@ func TestListUsers_KeysetPaginationAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list page 1: %v", err)
 	}
-	if len(first) != 3 || first[0].Username != "adi" || first[2].Username != "citra" {
+	if len(first) != 3 || first[0].IdentityUser.Username != "adi" || first[2].IdentityUser.Username != "citra" {
 		t.Fatalf("page 1 (3 rows) = %v", usernames(first))
 	}
 
 	// Page 2 continues after the last username of page 1.
-	after := first[2].Username
+	after := first[2].IdentityUser.Username
 	second, err := queries.ListUsers(ctx, gen.ListUsersParams{AfterUsername: &after, PageSize: 3})
 	if err != nil {
 		t.Fatalf("list page 2: %v", err)
@@ -266,10 +277,10 @@ func TestListUsers_KeysetPaginationAndSearch(t *testing.T) {
 	}
 }
 
-func usernames(users []gen.IdentityUser) []string {
+func usernames(users []gen.ListUsersRow) []string {
 	names := make([]string, 0, len(users))
 	for _, u := range users {
-		names = append(names, u.Username)
+		names = append(names, u.IdentityUser.Username)
 	}
 	return names
 }

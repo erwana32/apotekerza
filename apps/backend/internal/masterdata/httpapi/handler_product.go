@@ -1,0 +1,89 @@
+package httpapi
+
+import (
+	"context"
+
+	"github.com/erwana32/apotekerza/internal/masterdata/app"
+	"github.com/erwana32/apotekerza/internal/masterdata/domain"
+	"github.com/erwana32/apotekerza/internal/platform/http/gen"
+)
+
+// ListProducts returns one page ordered by SKU.
+func (h *Handler) ListProducts(ctx context.Context, request gen.ListProductsRequestObject) (gen.ListProductsResponseObject, error) {
+	var productType *domain.ProductType
+	if request.Params.ProductType != nil {
+		value := domain.ProductType(*request.Params.ProductType)
+		productType = &value
+	}
+	var drugClass *domain.DrugClass
+	if request.Params.DrugClass != nil {
+		value := domain.DrugClass(*request.Params.DrugClass)
+		drugClass = &value
+	}
+	page, err := h.module.Service().ListProducts(ctx, app.ListProductsInput{
+		Limit:       limitOrDefault(request.Params.Limit),
+		Cursor:      cursorOrEmpty(request.Params.Cursor),
+		Search:      stringOrEmpty(request.Params.Search),
+		ProductType: productType,
+		DrugClass:   drugClass,
+		IsSold:      request.Params.IsSold,
+	})
+	if err != nil {
+		return nil, err
+	}
+	items := make([]gen.Product, 0, len(page.Items))
+	for _, product := range page.Items {
+		items = append(items, toAPIProduct(product))
+	}
+	return gen.ListProducts200JSONResponse(gen.ProductList{Items: items, NextCursor: page.NextCursor}), nil
+}
+
+// CreateProduct creates a product and its unit set in one transaction.
+func (h *Handler) CreateProduct(ctx context.Context, request gen.CreateProductRequestObject) (gen.CreateProductResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	in, err := productInput(createProductBody(request.Body))
+	if err != nil {
+		return nil, err
+	}
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	created, err := h.module.Service().CreateProduct(ctx, actor, in)
+	if err != nil {
+		return nil, err
+	}
+	return gen.CreateProduct201JSONResponse(toAPIProduct(created)), nil
+}
+
+// GetProduct returns one product with its units.
+func (h *Handler) GetProduct(ctx context.Context, request gen.GetProductRequestObject) (gen.GetProductResponseObject, error) {
+	product, err := h.module.Service().GetProduct(ctx, uuidValue(request.ProductId))
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetProduct200JSONResponse(toAPIProduct(product)), nil
+}
+
+// UpdateProduct replaces the editable fields and the unit set. Deactivation is
+// isSold false; a product is never deleted.
+func (h *Handler) UpdateProduct(ctx context.Context, request gen.UpdateProductRequestObject) (gen.UpdateProductResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	in, err := productInput(*request.Body)
+	if err != nil {
+		return nil, err
+	}
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := h.module.Service().UpdateProduct(ctx, actor, uuidValue(request.ProductId), in)
+	if err != nil {
+		return nil, err
+	}
+	return gen.UpdateProduct200JSONResponse(toAPIProduct(updated)), nil
+}

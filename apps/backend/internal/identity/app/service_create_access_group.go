@@ -48,6 +48,8 @@ func (s *Service) CreateAccessGroup(ctx context.Context, actor *SessionContext, 
 			Name:      name,
 			IsBuiltin: false,
 			IsActive:  true,
+			CreatedBy: actorPgUUID(actor),
+			UpdatedBy: actorPgUUID(actor),
 		})
 		if errors.Is(err, store.ErrDuplicateGroupName) {
 			return domain.ErrGroupNameTaken
@@ -71,7 +73,9 @@ func (s *Service) CreateAccessGroup(ctx context.Context, actor *SessionContext, 
 		}); err != nil {
 			return err
 		}
-		created = toDomainGroup(group, permissions)
+		created = toDomainGroup(group, permissions, nil, nil)
+		created.CreatedBy = actorRef(actor)
+		created.UpdatedBy = actorRef(actor)
 		return nil
 	})
 	if err != nil {
@@ -83,7 +87,7 @@ func (s *Service) CreateAccessGroup(ctx context.Context, actor *SessionContext, 
 // GetAccessGroup returns one group with its permissions.
 func (s *Service) GetAccessGroup(ctx context.Context, id uuid.UUID) (domain.AccessGroup, error) {
 	queries := store.New(s.pool)
-	group, err := queries.GetAccessGroupByID(ctx, id)
+	row, err := queries.GetAccessGroupByID(ctx, id)
 	if errors.Is(err, store.ErrGroupNotFound) {
 		return domain.AccessGroup{}, domain.ErrAccessGroupNotFound
 	}
@@ -94,7 +98,7 @@ func (s *Service) GetAccessGroup(ctx context.Context, id uuid.UUID) (domain.Acce
 	if err != nil {
 		return domain.AccessGroup{}, asDomainError(err)
 	}
-	return toDomainGroup(group, permissions), nil
+	return toDomainGroup(row.IdentityAccessGroup, permissions, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // AccessGroupPage is one page of groups plus the cursor for the next page.
@@ -131,18 +135,19 @@ func (s *Service) ListAccessGroups(ctx context.Context, limit int, search, curso
 	page := AccessGroupPage{}
 	if len(rows) > limit {
 		rows = rows[:limit]
-		next := rows[len(rows)-1].Name
+		next := rows[len(rows)-1].IdentityAccessGroup.Name
 		encoded := encodeCursor(next)
 		page.NextCursor = &encoded
 	}
 
 	queries := store.New(s.pool)
 	for _, row := range rows {
-		permissions, err := queries.ListGroupPermissions(ctx, row.ID)
+		permissions, err := queries.ListGroupPermissions(ctx, row.IdentityAccessGroup.ID)
 		if err != nil {
 			return AccessGroupPage{}, asDomainError(err)
 		}
-		page.Items = append(page.Items, toDomainGroup(row, permissions))
+		page.Items = append(page.Items,
+			toDomainGroup(row.IdentityAccessGroup, permissions, row.CreatedByName, row.UpdatedByName))
 	}
 	return page, nil
 }
@@ -178,13 +183,14 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 	err := db.WithTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		queries := store.New(tx)
 
-		before, err := queries.GetAccessGroupByID(ctx, in.ID)
+		beforeRow, err := queries.GetAccessGroupByID(ctx, in.ID)
 		if errors.Is(err, store.ErrGroupNotFound) {
 			return domain.ErrAccessGroupNotFound
 		}
 		if err != nil {
 			return err
 		}
+		before := beforeRow.IdentityAccessGroup
 
 		if before.IsBuiltin && (before.Name != name || !in.IsActive || in.Permissions != nil) {
 			return domain.ErrBuiltinGroupImmutable
@@ -201,9 +207,10 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 		}
 
 		group, err := queries.UpdateAccessGroup(ctx, gen.UpdateAccessGroupParams{
-			ID:       in.ID,
-			Name:     name,
-			IsActive: in.IsActive,
+			ID:        in.ID,
+			Name:      name,
+			IsActive:  in.IsActive,
+			UpdatedBy: actorPgUUID(actor),
 		})
 		if errors.Is(err, store.ErrDuplicateGroupName) {
 			return domain.ErrGroupNameTaken
@@ -257,7 +264,9 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 			return err
 		}
 
-		updated = toDomainGroup(group, current)
+		updated = toDomainGroup(group, current, nil, nil)
+		updated.CreatedBy = userRefFromRow(before.CreatedBy, beforeRow.CreatedByName)
+		updated.UpdatedBy = actorRef(actor)
 		return nil
 	})
 	if err != nil {
@@ -295,7 +304,7 @@ func (s *Service) validatePermissions(wanted []string) ([]string, error) {
 }
 
 // toDomainGroup converts a stored row plus its permissions.
-func toDomainGroup(group gen.IdentityAccessGroup, permissions []string) domain.AccessGroup {
+func toDomainGroup(group gen.IdentityAccessGroup, permissions []string, createdByName, updatedByName *string) domain.AccessGroup {
 	return domain.AccessGroup{
 		ID:          group.ID,
 		Name:        group.Name,
@@ -303,14 +312,19 @@ func toDomainGroup(group gen.IdentityAccessGroup, permissions []string) domain.A
 		IsActive:    group.IsActive,
 		Permissions: permissions,
 		CreatedAt:   group.CreatedAt,
+		CreatedBy:   userRefFromRow(group.CreatedBy, createdByName),
 		UpdatedAt:   group.UpdatedAt,
+		UpdatedBy:   userRefFromRow(group.UpdatedBy, updatedByName),
 	}
 }
 
-// actorCompanyID returns the actor's company, or uuid.Nil for a system action.
+// actorCompanyID returns the actor's company. A system action (no actor) is
+// recorded against the default company: the audit log requires a company_id and
+// version 1 has one pharmacy, so the fixed default is the honest owner of a
+// global or setup event.
 func actorCompanyID(actor *SessionContext) uuid.UUID {
 	if actor == nil {
-		return uuid.Nil
+		return ids.DefaultCompanyID
 	}
 	return actor.CompanyID
 }

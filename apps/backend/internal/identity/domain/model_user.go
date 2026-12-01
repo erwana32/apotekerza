@@ -20,7 +20,9 @@ type User struct {
 	IsActive     bool
 	GroupIDs     []uuid.UUID
 	CreatedAt    time.Time
+	CreatedBy    *UserRef
 	UpdatedAt    time.Time
+	UpdatedBy    *UserRef
 }
 
 // AccessGroup is a named set of permissions. Groups are global: they carry no
@@ -32,7 +34,9 @@ type AccessGroup struct {
 	IsActive    bool
 	Permissions []string
 	CreatedAt   time.Time
+	CreatedBy   *UserRef
 	UpdatedAt   time.Time
+	UpdatedBy   *UserRef
 }
 
 // AuditEvent is one append-only audit row. Changes holds field references

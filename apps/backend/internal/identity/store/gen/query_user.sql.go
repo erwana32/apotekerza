@@ -9,32 +9,50 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
-FROM identity_users
-WHERE id = $1
+SELECT u.id, u.company_id, u.username, u.password_hash, u.display_name, u.is_active, u.created_at, u.updated_at, u.created_by, u.updated_by,
+       created_by_user.display_name AS created_by_name,
+       updated_by_user.display_name AS updated_by_name
+FROM identity_users u
+LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+WHERE u.id = $1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (IdentityUser, error) {
+type GetUserByIDRow struct {
+	IdentityUser  IdentityUser
+	CreatedByName *string
+	UpdatedByName *string
+}
+
+// The read path (detail and update): the actor columns store a user id, and the
+// display name is read with the row so a screen can show "Diubah oleh".
+func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow, error) {
 	row := q.db.QueryRow(ctx, getUserByID, id)
-	var i IdentityUser
+	var i GetUserByIDRow
 	err := row.Scan(
-		&i.ID,
-		&i.CompanyID,
-		&i.Username,
-		&i.PasswordHash,
-		&i.DisplayName,
-		&i.IsActive,
-		&i.CreatedAt,
-		&i.UpdatedAt,
+		&i.IdentityUser.ID,
+		&i.IdentityUser.CompanyID,
+		&i.IdentityUser.Username,
+		&i.IdentityUser.PasswordHash,
+		&i.IdentityUser.DisplayName,
+		&i.IdentityUser.IsActive,
+		&i.IdentityUser.CreatedAt,
+		&i.IdentityUser.UpdatedAt,
+		&i.IdentityUser.CreatedBy,
+		&i.IdentityUser.UpdatedBy,
+		&i.CreatedByName,
+		&i.UpdatedByName,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
+SELECT id, company_id, username, password_hash, display_name, is_active,
+       created_at, updated_at, created_by, updated_by
 FROM identity_users
 WHERE username = $1
 `
@@ -51,14 +69,19 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (Ident
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 	)
 	return i, err
 }
 
 const insertUser = `-- name: InsertUser :one
-INSERT INTO identity_users (id, company_id, username, password_hash, display_name, is_active)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
+INSERT INTO identity_users (
+    id, company_id, username, password_hash, display_name, is_active, created_by, updated_by
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, company_id, username, password_hash, display_name, is_active,
+          created_at, updated_at, created_by, updated_by
 `
 
 type InsertUserParams struct {
@@ -68,6 +91,8 @@ type InsertUserParams struct {
 	PasswordHash string
 	DisplayName  string
 	IsActive     bool
+	CreatedBy    pgtype.UUID
+	UpdatedBy    pgtype.UUID
 }
 
 func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (IdentityUser, error) {
@@ -78,6 +103,8 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (Identit
 		arg.PasswordHash,
 		arg.DisplayName,
 		arg.IsActive,
+		arg.CreatedBy,
+		arg.UpdatedBy,
 	)
 	var i IdentityUser
 	err := row.Scan(
@@ -89,16 +116,23 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (Identit
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 	)
 	return i, err
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
-FROM identity_users
-WHERE ($1::text IS NULL OR username ILIKE '%' || $1::text || '%')
-  AND ($2::text IS NULL OR username > $2::text)
-ORDER BY username
+SELECT u.id, u.company_id, u.username, u.password_hash, u.display_name, u.is_active, u.created_at, u.updated_at, u.created_by, u.updated_by,
+       created_by_user.display_name AS created_by_name,
+       updated_by_user.display_name AS updated_by_name
+FROM identity_users u
+LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+WHERE ($1::text IS NULL
+        OR u.username ILIKE '%' || $1::text || '%')
+  AND ($2::text IS NULL OR u.username > $2::text)
+ORDER BY u.username
 LIMIT $3::int
 `
 
@@ -108,28 +142,38 @@ type ListUsersParams struct {
 	PageSize      int32
 }
 
+type ListUsersRow struct {
+	IdentityUser  IdentityUser
+	CreatedByName *string
+	UpdatedByName *string
+}
+
 // Keyset pagination on the unique username: pass the last username of the
 // previous page as after_username (NULL for the first page). The caller asks
 // for one row more than the page size to know whether another page exists.
 // search is NULL for no filter.
-func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]IdentityUser, error) {
+func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error) {
 	rows, err := q.db.Query(ctx, listUsers, arg.Search, arg.AfterUsername, arg.PageSize)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []IdentityUser{}
+	items := []ListUsersRow{}
 	for rows.Next() {
-		var i IdentityUser
+		var i ListUsersRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.CompanyID,
-			&i.Username,
-			&i.PasswordHash,
-			&i.DisplayName,
-			&i.IsActive,
-			&i.CreatedAt,
-			&i.UpdatedAt,
+			&i.IdentityUser.ID,
+			&i.IdentityUser.CompanyID,
+			&i.IdentityUser.Username,
+			&i.IdentityUser.PasswordHash,
+			&i.IdentityUser.DisplayName,
+			&i.IdentityUser.IsActive,
+			&i.IdentityUser.CreatedAt,
+			&i.IdentityUser.UpdatedAt,
+			&i.IdentityUser.CreatedBy,
+			&i.IdentityUser.UpdatedBy,
+			&i.CreatedByName,
+			&i.UpdatedByName,
 		); err != nil {
 			return nil, err
 		}
@@ -145,19 +189,27 @@ const updateUser = `-- name: UpdateUser :one
 UPDATE identity_users
 SET display_name = $2,
     is_active = $3,
+    updated_by = $4,
     updated_at = now()
 WHERE id = $1
-RETURNING id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
+RETURNING id, company_id, username, password_hash, display_name, is_active,
+          created_at, updated_at, created_by, updated_by
 `
 
 type UpdateUserParams struct {
 	ID          uuid.UUID
 	DisplayName string
 	IsActive    bool
+	UpdatedBy   pgtype.UUID
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (IdentityUser, error) {
-	row := q.db.QueryRow(ctx, updateUser, arg.ID, arg.DisplayName, arg.IsActive)
+	row := q.db.QueryRow(ctx, updateUser,
+		arg.ID,
+		arg.DisplayName,
+		arg.IsActive,
+		arg.UpdatedBy,
+	)
 	var i IdentityUser
 	err := row.Scan(
 		&i.ID,
@@ -168,6 +220,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (Identit
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 	)
 	return i, err
 }
@@ -175,18 +229,21 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (Identit
 const updateUserPasswordHash = `-- name: UpdateUserPasswordHash :one
 UPDATE identity_users
 SET password_hash = $2,
+    updated_by = $3,
     updated_at = now()
 WHERE id = $1
-RETURNING id, company_id, username, password_hash, display_name, is_active, created_at, updated_at
+RETURNING id, company_id, username, password_hash, display_name, is_active,
+          created_at, updated_at, created_by, updated_by
 `
 
 type UpdateUserPasswordHashParams struct {
 	ID           uuid.UUID
 	PasswordHash string
+	UpdatedBy    pgtype.UUID
 }
 
 func (q *Queries) UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) (IdentityUser, error) {
-	row := q.db.QueryRow(ctx, updateUserPasswordHash, arg.ID, arg.PasswordHash)
+	row := q.db.QueryRow(ctx, updateUserPasswordHash, arg.ID, arg.PasswordHash, arg.UpdatedBy)
 	var i IdentityUser
 	err := row.Scan(
 		&i.ID,
@@ -197,6 +254,8 @@ func (q *Queries) UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPass
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CreatedBy,
+		&i.UpdatedBy,
 	)
 	return i, err
 }

@@ -18,7 +18,9 @@ Users, access groups, and sessions are **not** documents. ADR-0010's lifecycle (
 
 ## Tables
 
-All tables live in the single `public` schema with the `identity_` prefix (ADR-0001). Migration: `20261126120000_identity_create_tables.sql`.
+All tables live in the single `public` schema with the `identity_` prefix (ADR-0001). Migration: `20261126120000_identity_create_tables.sql`; `created_by` and `updated_by` were added to `identity_users` and `identity_access_groups` by `20261201124000_identity_add_created_by_updated_by.sql`.
+
+`identity_users` and `identity_access_groups` carry `created_by` and `updated_by` (nullable `uuid` FK to `identity_users(id)` `ON DELETE RESTRICT`, no index), set by the service from the request session on create (`created_by = updated_by`) and on update (`updated_by` only). They are the counterpart of Odoo's `create_uid`/`write_uid`: lists and detail screens show "Dibuat oleh"/"Diubah oleh" from them, and the API returns `{id, displayName}` or omits them when NULL. `NULL` means a system action (the builtin seed or `cmd/createadmin`) or a row written before the columns existed. The full history is still `identity_audit_log` (ADR-0010). The link tables, sessions, and the append-only audit log do not carry these columns.
 
 | Table | Purpose | Notes |
 |---|---|---|
@@ -50,7 +52,7 @@ The audit log carries `company_id` (the company whose record the event concerns)
 - **No user is seeded.** The first Administrator requires a real password, so it is created by a command (`cmd/createadmin`), never by a default credential. The password is read from `CREATEADMIN_PASSWORD` so it never appears in the process list or in shell history:
 
   ```sh
-  CREATEADMIN_PASSWORD='...' go run ./cmd/createadmin -company <company-uuid> -username admin
+  CREATEADMIN_PASSWORD='...' go run ./cmd/createadmin -username admin
   ```
 
   In the Docker stack the same binary is in the backend image (`Dockerfile.backend`), and `DATABASE_URL` is already set in that container:
@@ -59,12 +61,14 @@ The audit log carries `company_id` (the company whose record the event concerns)
   # production, on the server
   docker compose -p apotekerza-prod --env-file deploy/.env \
     -f deploy/docker-compose.yml -f deploy/docker-compose.prod.yml \
-    exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -company <company-uuid> -username admin
+    exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -username admin
 
   # staging, on a laptop
   docker compose -p apotekerza-stg --env-file deploy/.env.stg -f deploy/docker-compose.yml \
-    exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -company <company-uuid> -username admin
+    exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -username admin
   ```
+
+  `-company` defaults to the fixed first-pharmacy id (`ids.DefaultCompanyID`) and is only needed for a branch company. `createadmin` checks that the company row exists and fails with a repair hint if it does not.
 
   It joins the builtin `Administrator` group, which already holds every permission from migration `20261127100000_identity_seed_endpoint_permissions.sql`.
 
@@ -107,7 +111,7 @@ A user is **deactivated**, never deleted. Deactivating a user also revokes every
 
 ## Public interface (`module.go`)
 
-`Authenticate(ctx, token)`, `CurrentUser(session)`, `HasPermission(session, permission)`, `RecordAudit(ctx, event)`. Another module posts its history with `RecordAudit`; when it already holds a transaction, it uses the service's `RecordAuditTx` so the change and its history commit together.
+`Authenticate(ctx, token)`, `CurrentUser(session)`, `HasPermission(session, permission)`, `RecordAudit(ctx, event)`, `RecordAuditTx(ctx, tx, event)`. Another module posts its history with `RecordAudit`; when it already holds a transaction, it uses `RecordAuditTx` through this package, so the change and its history commit together. `SessionFromContext(ctx)` and `WithSession(ctx, session)` are also exported here: the guard writes the session and other modules' handlers read it, while the context key stays private to identity. The composition root adapts another module's audit event type; identity never imports its domain.
 
 ## Permissions
 

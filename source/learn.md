@@ -364,11 +364,12 @@ ERROR:  identity_audit_log is append-only: DELETE is not allowed
 `cmd/createadmin` creates the first user and puts it in the built-in `Administrator` group. The password is read from an environment variable so it never appears in your shell history or the process list.
 
 ```sh
-$ make dc CMD="exec -e CREATEADMIN_PASSWORD='choose-a-long-password' backend /app/createadmin -company $(uuidgen | tr A-Z a-z) -username admin"
+$ make dc CMD="exec -e CREATEADMIN_PASSWORD='choose-a-long-password' backend /app/createadmin -username admin"
 created administrator "admin" in group "Administrator"
 ```
 
-- `-company` is a UUID. The `masterdata` module does not exist yet (Phase 1.4), so any UUID works for now. When `masterdata` arrives, it creates the default company and adds the database link; until then use one fixed UUID per database.
+- `-company` is optional: it defaults to the first pharmacy (`0193b7a0-0000-7000-8000-000000000002`), the fixed id that the `masterdata` migration seeds. The command fails with a clear message if that row is missing (for example, before migrations have run). Pass `-company <uuid>` only for a branch (cabang) company.
+- You no longer need `uuidgen` here. The first pharmacy has one documented id per installation, so a typo cannot split the data across two company rows.
 - Usernames are lowercase (`a-z`, `0-9`, `.`, `_`, `-`, 3 to 64 characters) and unique for the whole installation.
 - Passwords must be at least 8 characters.
 
@@ -503,7 +504,7 @@ Rules that keep you out of trouble:
 Create the first Administrator in an environment by adding `ENV=` to the same command:
 
 ```sh
-$ make dc ENV=stg CMD="exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -company <uuid> -username admin"
+$ make dc ENV=stg CMD="exec -e CREATEADMIN_PASSWORD='...' backend /app/createadmin -username admin"
 ```
 
 ## 12. Your daily workflow

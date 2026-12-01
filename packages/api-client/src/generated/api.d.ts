@@ -239,6 +239,165 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/masterdata/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List products
+         * @description One page ordered by SKU. search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter.
+         */
+        get: operations["ListProducts"];
+        put?: never;
+        /**
+         * Create a product with its units
+         * @description Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors and names unique per product. A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
+         */
+        post: operations["CreateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/products/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one product with its units */
+        get: operations["GetProduct"];
+        /**
+         * Update a product and replace its unit set
+         * @description Full replace of the editable fields and the unit set. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
+         */
+        put: operations["UpdateProduct"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List contacts
+         * @description One page ordered by name, case-insensitively. A filter that is absent means no filter.
+         */
+        get: operations["ListContacts"];
+        put?: never;
+        /**
+         * Create a contact
+         * @description A contact is a supplier, a customer, or both. Only a supplier can be a PBF. Patients and doctors are not contacts.
+         */
+        post: operations["CreateContact"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/contacts/{contactId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one contact */
+        get: operations["GetContact"];
+        /**
+         * Update a contact
+         * @description Full replace. Deactivating a contact sets isActive false; a contact is never deleted.
+         */
+        put: operations["UpdateContact"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/tax-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every tax rule
+         * @description Not paged; the tax rule set is small configuration data.
+         */
+        get: operations["ListTaxRules"];
+        put?: never;
+        /**
+         * Create a tax rule
+         * @description The name is unique case-insensitively. The rate is the percent the user types (11.00 for 11%).
+         */
+        post: operations["CreateTaxRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/tax-rules/{taxRuleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one tax rule */
+        get: operations["GetTaxRule"];
+        /**
+         * Update a tax rule
+         * @description Full replace. Products that point at the rule use the new rate; the rate is never copied onto a product. A tax rule is deactivated, never deleted.
+         */
+        put: operations["UpdateTaxRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/masterdata/companies/{companyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one company
+         * @description Version 1 has one company, the default company of the installation. The web app passes the company id from the session.
+         */
+        get: operations["GetCompany"];
+        /**
+         * Update a company
+         * @description Full replace of the editable fields. The licence number (SIA) and the APJ details (name, SIPA, STRA) are the pharmacy's identity on printed documents; documents snapshot them when confirmed, so a later change never rewrites an old document (ADR-0010). Branch creation is deferred, so parentId is not editable here.
+         */
+        put: operations["UpdateCompany"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -285,6 +444,12 @@ export interface components {
             user: components["schemas"]["User"];
             permissions: string[];
         };
+        /** @description Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010). */
+        UserRef: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+        };
         User: {
             /** Format: uuid */
             id: string;
@@ -295,8 +460,10 @@ export interface components {
             isActive: boolean;
             /** Format: date-time */
             createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
             /** Format: date-time */
             updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
             groupIds: string[];
         };
         UserList: {
@@ -325,8 +492,10 @@ export interface components {
             isActive: boolean;
             /** Format: date-time */
             createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
             /** Format: date-time */
             updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
             permissions: string[];
         };
         AccessGroupList: {
@@ -365,6 +534,259 @@ export interface components {
             items: components["schemas"]["AuditEvent"][];
             nextCursor?: string;
         };
+        /**
+         * @description Kind of item. The deferred `service` (Jasa) type is not accepted.
+         * @enum {string}
+         */
+        ProductType: "drug" | "medical_device" | "general_goods";
+        /**
+         * @description Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
+         * @enum {string}
+         */
+        DrugClass: "otc" | "limited_otc" | "prescription" | "oot" | "psychotropic" | "narcotic" | "precursor";
+        /**
+         * @description Decimal string for a percentage from 0 to 100, at most two decimals
+         * @example 11.00
+         */
+        Percent: string;
+        ProductUnitInput: {
+            /**
+             * Format: uuid
+             * @description Present on update to keep an existing unit row; ignored on create
+             */
+            id?: string;
+            /** @description Unique per product, case-insensitively */
+            unitName: string;
+            /** @description Whole number of smallest units in this unit; exactly one unit has 1 */
+            conversionFactor: number;
+            sellingPriceAmount: components["schemas"]["Money"];
+        };
+        ProductUnit: {
+            /** Format: uuid */
+            id: string;
+            unitName: string;
+            conversionFactor: number;
+            sellingPriceAmount: components["schemas"]["Money"];
+        };
+        Product: {
+            /** Format: uuid */
+            id: string;
+            /** @description SKU, stored trimmed and uppercased */
+            code: string;
+            name: string;
+            manufacturer?: string;
+            productType: components["schemas"]["ProductType"];
+            drugClass?: components["schemas"]["DrugClass"];
+            requiresPrescription: boolean;
+            tracksBatch: boolean;
+            barcode?: string;
+            /**
+             * Format: uuid
+             * @description Absent when the product is not taxable
+             */
+            taxRuleId?: string;
+            referenceCostAmount: components["schemas"]["Money"];
+            hetAmount?: components["schemas"]["Money"];
+            minStock?: components["schemas"]["Quantity"];
+            maxStock?: components["schemas"]["Quantity"];
+            /** @description Stored 0 means the default of 30 days */
+            buyPeriodDays: number;
+            activeIngredient?: string;
+            dosageForm?: string;
+            category?: string;
+            rack?: string;
+            isSold: boolean;
+            /** @description NIE (nomor izin edar) */
+            registrationNumber?: string;
+            indication?: string;
+            notes?: string;
+            units: components["schemas"]["ProductUnit"][];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        /** @description Creates the product and its unit set. Absent optional fields mean "not set". */
+        CreateProductRequest: {
+            /** @description SKU; trimmed and uppercased by the server, unique across the installation */
+            code: string;
+            name: string;
+            manufacturer?: string;
+            productType: components["schemas"]["ProductType"];
+            drugClass?: components["schemas"]["DrugClass"];
+            /** @description Forced true for a controlled drug class */
+            requiresPrescription?: boolean;
+            tracksBatch: boolean;
+            barcode?: string;
+            /** Format: uuid */
+            taxRuleId?: string;
+            referenceCostAmount: components["schemas"]["Money"];
+            hetAmount?: components["schemas"]["Money"];
+            minStock?: components["schemas"]["Quantity"];
+            maxStock?: components["schemas"]["Quantity"];
+            buyPeriodDays?: number;
+            activeIngredient?: string;
+            dosageForm?: string;
+            category?: string;
+            rack?: string;
+            isSold: boolean;
+            registrationNumber?: string;
+            indication?: string;
+            notes?: string;
+            units: components["schemas"]["ProductUnitInput"][];
+        };
+        /** @description Full replace of the editable fields and the unit set; an absent optional field clears it. A product is deactivated through isSold, never deleted. */
+        UpdateProductRequest: {
+            /** @description SKU; trimmed and uppercased by the server, unique across the installation */
+            code: string;
+            name: string;
+            manufacturer?: string;
+            productType: components["schemas"]["ProductType"];
+            drugClass?: components["schemas"]["DrugClass"];
+            /** @description Forced true for a controlled drug class */
+            requiresPrescription?: boolean;
+            tracksBatch: boolean;
+            barcode?: string;
+            /** Format: uuid */
+            taxRuleId?: string;
+            referenceCostAmount: components["schemas"]["Money"];
+            hetAmount?: components["schemas"]["Money"];
+            minStock?: components["schemas"]["Quantity"];
+            maxStock?: components["schemas"]["Quantity"];
+            buyPeriodDays?: number;
+            activeIngredient?: string;
+            dosageForm?: string;
+            category?: string;
+            rack?: string;
+            isSold: boolean;
+            registrationNumber?: string;
+            indication?: string;
+            notes?: string;
+            units: components["schemas"]["ProductUnitInput"][];
+        };
+        ProductList: {
+            items: components["schemas"]["Product"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        Contact: {
+            /** Format: uuid */
+            id: string;
+            isSupplier: boolean;
+            isCustomer: boolean;
+            /** @description A PBF (Pedagang Besar Farmasi); only a supplier can be one */
+            isPbf: boolean;
+            name: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            notes?: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        /** @description A contact must be a supplier, a customer, or both; only a supplier can be a PBF. */
+        CreateContactRequest: {
+            isSupplier: boolean;
+            isCustomer: boolean;
+            isPbf: boolean;
+            name: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            notes?: string;
+            isActive: boolean;
+        };
+        /** @description Full replace; an absent optional field clears it. A contact is deactivated through isActive, never deleted. */
+        UpdateContactRequest: {
+            isSupplier: boolean;
+            isCustomer: boolean;
+            isPbf: boolean;
+            name: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            notes?: string;
+            isActive: boolean;
+        };
+        ContactList: {
+            items: components["schemas"]["Contact"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        TaxRule: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            ratePercent: components["schemas"]["Percent"];
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        CreateTaxRuleRequest: {
+            /** @description Unique case-insensitively */
+            name: string;
+            ratePercent: components["schemas"]["Percent"];
+            isActive: boolean;
+        };
+        UpdateTaxRuleRequest: {
+            name: string;
+            ratePercent: components["schemas"]["Percent"];
+            isActive: boolean;
+        };
+        TaxRuleList: {
+            items: components["schemas"]["TaxRule"][];
+        };
+        Company: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Absent for the first pharmacy; a branch (cabang) is a child company
+             */
+            parentId?: string;
+            name: string;
+            /** @description SIA of the pharmacy */
+            licenceNumber?: string;
+            /** @description APJ name */
+            pharmacistInCharge?: string;
+            /** @description SIPA of the APJ (Surat Izin Praktik Apoteker) */
+            pharmacistSipaNumber?: string;
+            /** @description STRA of the APJ (Surat Tanda Registrasi Apoteker) */
+            pharmacistStraNumber?: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        /** @description Full replace; an absent optional field clears it. parentId is not editable because branch management is deferred. */
+        UpdateCompanyRequest: {
+            name: string;
+            licenceNumber?: string;
+            pharmacistInCharge?: string;
+            pharmacistSipaNumber?: string;
+            pharmacistStraNumber?: string;
+            address?: string;
+            phone?: string;
+            email?: string;
+            isActive: boolean;
+        };
     };
     responses: {
         /** @description The request failed */
@@ -384,6 +806,10 @@ export interface components {
         Cursor: string;
         UserId: string;
         AccessGroupId: string;
+        ProductId: string;
+        ContactId: string;
+        TaxRuleId: string;
+        CompanyId: string;
     };
     requestBodies: never;
     headers: never;
@@ -776,6 +1202,363 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEventList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListProducts: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                productType?: components["schemas"]["ProductType"];
+                drugClass?: components["schemas"]["DrugClass"];
+                /** @description true for products that are sold (Dijual), false for those that are not */
+                isSold?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of products */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Created product */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: components["parameters"]["ProductId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated product */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListContacts: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                isSupplier?: boolean;
+                isCustomer?: boolean;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of contacts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Created contact */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactId: components["parameters"]["ContactId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contactId: components["parameters"]["ContactId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContactRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListTaxRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every tax rule, ordered by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRuleList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateTaxRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTaxRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Created tax rule */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRule"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetTaxRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxRuleId: components["parameters"]["TaxRuleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tax rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRule"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateTaxRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taxRuleId: components["parameters"]["TaxRuleId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaxRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated tax rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxRule"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: components["parameters"]["CompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCompanyRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated company */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
                 };
             };
             default: components["responses"]["Error"];

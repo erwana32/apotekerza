@@ -31,6 +31,7 @@ Files are `snake_case.go`, **prefixed by role**, then the entity or use case.
 - Tables: module prefix + plural `snake_case`. Columns: `snake_case`.
 - Primary key `id` (UUIDv7). Foreign key `<entity>_id`. Scope column is `company_id` only (ADR-0001): required on documents and their lines, operational data, users, and the audit log; **not** on access groups, link tables, session tokens, or (version 1) products and contacts. There is no `store_id` or `branch_id`.
 - Timestamps: `created_at`, `updated_at` (`timestamptz`). Client-origin time: `client_created_at`.
+- Who touched the row: `created_by`, `updated_by` (`uuid`, FK to `identity_users(id)` `ON DELETE RESTRICT`, nullable, no index), on every table that has `updated_at`; not on append-only tables, link tables, or sessions. `NULL` means a system action or a row older than the columns. They feed "Dibuat oleh"/"Diubah oleh" on lists and detail screens; the full history is the audit log (ADR-0010). A service sets them from the request's session, never from client input.
 - Money: `*_amount` (`numeric(18,2)`). Quantities: `quantity` or `*_quantity` (`numeric(18,4)`).
 - Optional read-only views for reports: `v_<module>_<name>` (e.g. `v_inventory_product_stock`). Not a required contract.
 - Link (many-to-many) tables: `<module>_<left_plural>_<right_plural>`-style names that read as the relationship, e.g. `identity_user_groups`, `identity_group_permissions`. The primary key is the pair of foreign keys; no surrogate `id`.

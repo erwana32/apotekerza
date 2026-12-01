@@ -14,6 +14,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/identity/domain"
 	"github.com/erwana32/apotekerza/internal/platform/clock"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
 )
 
@@ -43,7 +44,7 @@ func newService(t *testing.T) (*app.Service, *pgxpool.Pool) {
 func newUser(t *testing.T, service *app.Service, username string, groupIDs []uuid.UUID) domain.User {
 	t.Helper()
 	user, err := service.CreateUser(context.Background(), nil, app.CreateUserInput{
-		CompanyID:   newID(t),
+		CompanyID:   ids.DefaultCompanyID,
 		Username:    username,
 		DisplayName: "Pengguna Uji",
 		Password:    testPassword,
@@ -160,14 +161,14 @@ func TestCreateUser_RejectsDuplicateUsernameAndShortPassword(t *testing.T) {
 	newUser(t, service, "gudang.pusat", nil)
 
 	_, err := service.CreateUser(ctx, nil, app.CreateUserInput{
-		CompanyID: newID(t), Username: "gudang.pusat", DisplayName: "Kedua", Password: testPassword,
+		CompanyID: ids.DefaultCompanyID, Username: "gudang.pusat", DisplayName: "Kedua", Password: testPassword,
 	})
 	if !errors.Is(err, domain.ErrUsernameTaken) {
 		t.Fatalf("duplicate username error = %v, want ErrUsernameTaken", err)
 	}
 
 	_, err = service.CreateUser(ctx, nil, app.CreateUserInput{
-		CompanyID: newID(t), Username: "gudang.ketiga", DisplayName: "Ketiga", Password: "pendek",
+		CompanyID: ids.DefaultCompanyID, Username: "gudang.ketiga", DisplayName: "Ketiga", Password: "pendek",
 	})
 	if !isCode(err, "VALIDATION_FAILED") {
 		t.Fatalf("short password error = %v, want VALIDATION_FAILED", err)
@@ -348,4 +349,61 @@ func queryCount(ctx context.Context, service *app.Service, action string, out *i
 		}
 	}
 	return nil
+}
+
+// userRowActors reads the actor columns and their joined display names from
+// identity_users, exactly as the store does for a detail screen.
+func userRowActors(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) (createdBy, updatedBy, createdName, updatedName string) {
+	t.Helper()
+	var creator, updater, creatorName, updaterName *string
+	err := pool.QueryRow(context.Background(), `
+		SELECT u.created_by::text, u.updated_by::text, cu.display_name, uu.display_name
+		FROM identity_users u
+		LEFT JOIN identity_users cu ON cu.id = u.created_by
+		LEFT JOIN identity_users uu ON uu.id = u.updated_by
+		WHERE u.id = $1`, id).Scan(&creator, &updater, &creatorName, &updaterName)
+	if err != nil {
+		t.Fatalf("read user actor columns: %v", err)
+	}
+	return textOrEmpty(creator), textOrEmpty(updater), textOrEmpty(creatorName), textOrEmpty(updaterName)
+}
+
+// groupRowActors reads the same columns from identity_access_groups.
+func groupRowActors(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) (createdBy, updatedBy, createdName, updatedName string) {
+	t.Helper()
+	var creator, updater, creatorName, updaterName *string
+	err := pool.QueryRow(context.Background(), `
+		SELECT g.created_by::text, g.updated_by::text, cu.display_name, uu.display_name
+		FROM identity_access_groups g
+		LEFT JOIN identity_users cu ON cu.id = g.created_by
+		LEFT JOIN identity_users uu ON uu.id = g.updated_by
+		WHERE g.id = $1`, id).Scan(&creator, &updater, &creatorName, &updaterName)
+	if err != nil {
+		t.Fatalf("read group actor columns: %v", err)
+	}
+	return textOrEmpty(creator), textOrEmpty(updater), textOrEmpty(creatorName), textOrEmpty(updaterName)
+}
+
+func textOrEmpty(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+// newActorUser creates a user with a known display name. A real session carries
+// the display name read from this row, so a test session must use the same one:
+// a read joins identity_users rather than trusting the session.
+func newActorUser(t *testing.T, service *app.Service, username, displayName string) domain.User {
+	t.Helper()
+	user, err := service.CreateUser(context.Background(), nil, app.CreateUserInput{
+		CompanyID:   ids.DefaultCompanyID,
+		Username:    username,
+		DisplayName: displayName,
+		Password:    testPassword,
+	})
+	if err != nil {
+		t.Fatalf("create actor %s: %v", username, err)
+	}
+	return user
 }

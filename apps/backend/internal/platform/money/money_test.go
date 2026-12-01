@@ -73,6 +73,42 @@ func TestMoney_Rounding(t *testing.T) {
 	}
 }
 
+func TestQuantity_Conversion(t *testing.T) {
+	strips, err := NewQuantity("2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strips.MultipliedBy(10).StringFixed(QuantityScale); got != "20.0000" {
+		t.Fatalf("2 strips x 10 = %s, want 20.0000", got)
+	}
+
+	tablets, err := NewQuantity("25")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := tablets.DividedBy(10).StringFixed(QuantityScale); got != "2.5000" {
+		t.Fatalf("25 tablets / 10 = %s, want 2.5000", got)
+	}
+
+	thirds, err := NewQuantity("10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := thirds.DividedBy(3).StringFixed(QuantityScale); got != "3.3333" {
+		t.Fatalf("10 / 3 = %s, want 3.3333 (rounded to the quantity scale)", got)
+	}
+}
+
+func TestMoney_MultipliedBy(t *testing.T) {
+	het, err := NewMoney("1000.00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := het.MultipliedBy(10).StringFixed(MoneyScale); got != "10000.00" {
+		t.Fatalf("1000.00 x 10 = %s, want 10000.00", got)
+	}
+}
+
 func TestQuantity_RoundAndJSON(t *testing.T) {
 	value, err := NewQuantity("1.23445")
 	if err != nil {

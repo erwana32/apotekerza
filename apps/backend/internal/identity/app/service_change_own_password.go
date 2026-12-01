@@ -39,7 +39,7 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, actor *SessionContext, 
 	err = db.WithTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		queries := store.New(tx)
 
-		user, err := queries.GetUserByID(ctx, actor.UserID)
+		row, err := queries.GetUserByID(ctx, actor.UserID)
 		if errors.Is(err, store.ErrUserNotFound) {
 			// The session outlived its account; no password can be changed.
 			return domain.ErrSessionExpired
@@ -47,6 +47,7 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, actor *SessionContext, 
 		if err != nil {
 			return err
 		}
+		user := row.IdentityUser
 
 		if err := domain.VerifyPassword(user.PasswordHash, currentPassword); err != nil {
 			if errors.Is(err, domain.ErrPasswordMismatch) {
@@ -58,6 +59,7 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, actor *SessionContext, 
 		if _, err := queries.UpdateUserPasswordHash(ctx, gen.UpdateUserPasswordHashParams{
 			ID:           user.ID,
 			PasswordHash: passwordHash,
+			UpdatedBy:    toPgUUID(actor.UserID),
 		}); err != nil {
 			return err
 		}

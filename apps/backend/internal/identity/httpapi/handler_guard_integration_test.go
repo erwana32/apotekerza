@@ -15,6 +15,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/identity/app"
 	"github.com/erwana32/apotekerza/internal/platform/clock"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
 )
 
@@ -66,7 +67,7 @@ func TestGuard_ResetUserPasswordRequiresUserWrite(t *testing.T) {
 		t.Fatalf("create group: %v", err)
 	}
 	if _, err := service.CreateUser(ctx, nil, app.CreateUserInput{
-		CompanyID:   uuid.New(),
+		CompanyID:   ids.DefaultCompanyID,
 		Username:    "kasir.guard",
 		DisplayName: "Kasir Uji",
 		Password:    password,
