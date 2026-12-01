@@ -47,7 +47,31 @@ The flat brand token is the gradient start. Each brand colour also has a `-dark`
 
 `brand.blue-dark` is the one colour allowed on a primary button and on a link, and white on it is 5.28:1, so both directions pass AA. The neutral text token is `--color-ink` `#0F172A` (17.9:1).
 
+### Interface tokens (decided 2026-12-01, from the review prototype)
+
+Added on top of the tokens above, all contrast values computed. They are the target look of the app shell and screens; `BaseLayout` and the shared UI blocks migrate to them when the screens are built (the prototype is a reference and may still change).
+
+| Token | Hex | Contrast | Use |
+|---|---|---|---|
+| `brand.pink-soft` | `#F19BDA` | `ink` on it 8.88:1 | **Hover** background: menu items, group headings, tabs, ghost buttons, list options. Text on it is `ink` |
+| `brand.green-soft` | `#A6E37A` | `ink` on it 11.81:1 | **Selected** state: active menu item, active tab underline, selected segment, current step, confirm buttons (Bayar). Text on it is `ink` |
+| `brand.blue-tint` | `#EAF4FF` | `brand.blue-dark` on it 4.75:1 | Soft blue fills: info alerts, icon chips, badges |
+| `brand.pink-tint` | `#FFF0F8` | `brand.pink-dark` on it 5.00:1 | Soft pink fills: "turun" chips, pink badges, high-privilege warnings |
+| `brand.green-tint` | `#F1FBE8` | `brand.green-dark` on it 5.18:1 | Soft green fills: "naik" chips, success badges |
+| `chart.green` | `#86D558` | 1.80:1 | Chart bars and fills only, never text. Softer than the neon `brand.green` over large areas |
+
+Rules:
+
+1. **Neutrals stay as chosen on 2026-11-30:** `ink` `#0F172A`, `ink-muted` `#55617A` (5.84:1 on `surface-muted`), `line` `#DFE5EE`, `line-strong` `#C3CDDC`, `surface-muted` `#F6F8FB`. The lighter muted text tried in the prototype (`#5F7896`) fails 4.5:1 on tinted backgrounds and is not used.
+2. **Three colours, three jobs.** Blue = action (primary button, link, focus). Pink = hover. Green = selected or confirmed. Red (`danger`) stays only for errors and destructive actions. State is never conveyed by colour alone: the selected menu item is also bold and carries `aria-current="page"`.
+3. **App shell sidebar:** frame `brand.blue-dark` `#0669D4` with white text (5.28:1, AA). The expanded group's items sit on a white rounded panel; collapsed groups are plain headings on the blue. Collapsed sidebar is a 72 px icon rail (title tooltips, active item in `brand.green-soft`). The logo sits in a white circle. The raw logo blue `#0878F4` is **not** used as a button or sidebar fill: white on it is 4.2:1 and fails AA.
+4. **Delta chips and gap text** (up/down comparisons) use the dark variants: `brand.green-dark` on `brand.green-tint` for up, `brand.pink-dark` on `brand.pink-tint` for down. A pink "down" is a comparison, not an error.
+5. **Shape and depth:** cards, table containers, and dialogs use `rounded-2xl` (16 px) with a 1 px `line` border and a very light shadow; controls (buttons, inputs, selects) use `rounded-lg` (8 px). Dashboard cards come in four kinds: growth card (compact, delta chip top right), hero card (thick left accent, soft gradient), mini card (4 px left accent, inline icon), transaction summary card (thin blue-pink-green line on top, icon above the title). Load bars are 6 px, track `surface-muted`, fill a blue gradient (`brand.blue-dark` to `brand.blue`); rank 1 uses blue to pink.
+6. **Dashboard references:** the card kinds and bar styling follow the sales dashboard of the existing apotekerza web dashboard.
+
 ## Open items
+
+- **Font:** `Inter` is named first in the font stack but no font file is bundled, so each device falls back to its system font. Decide whether to self-host Inter (weights 400, 600, 700, with tabular numbers for money columns) and agree one size and weight scale.
 
 - **Raster vs vector:** `logo-mark.png` is not pixel-identical to `logo.svg` (about 0.5% of pixels differ along edges and small details), so prefer the SVG when exactness matters or the logo is shown large.
 - A monochrome version (for thermal receipts) is not provided. Derive it from the SVG when first needed.
