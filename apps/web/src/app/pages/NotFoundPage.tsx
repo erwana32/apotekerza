@@ -16,7 +16,7 @@ export function NotFoundPage() {
             className="mt-4 inline-block text-sm font-medium text-brand-blue-dark underline-offset-4 hover:underline"
             to={PATHS.home}
           >
-            Kembali ke dasbor
+            Kembali ke Dashboard
           </Link>
         </CardContent>
       </Card>

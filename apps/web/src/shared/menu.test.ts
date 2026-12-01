@@ -8,9 +8,9 @@ const Icon = () => null;
 const routes: AppRoute[] = [
   {
     path: "/",
-    title: "Dasbor",
+    title: "Dashboard",
     element: null,
-    menu: { group: "Beranda", label: "Dasbor", icon: Icon },
+    menu: { group: "Beranda", label: "Dashboard", icon: Icon },
   },
   {
     path: "/identity/users",
@@ -56,6 +56,6 @@ describe("filterMenu", () => {
   it("drops a group that becomes empty", () => {
     const menu = filterMenu(buildMenu(routes), () => false);
     expect(menu.map((group) => group.label)).toEqual(["Beranda"]);
-    expect(menu[0].items.map((item) => item.label)).toEqual(["Dasbor"]);
+    expect(menu[0].items.map((item) => item.label)).toEqual(["Dashboard"]);
   });
 });

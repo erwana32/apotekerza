@@ -11,7 +11,7 @@ export function DashboardPage() {
   return (
     <div>
       <PageHeader
-        title="Dasbor"
+        title="Dashboard"
         description={`Selamat datang, ${user?.displayName ?? "Pengguna"}.`}
       />
       <Card>
