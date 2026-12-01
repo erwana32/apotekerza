@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -243,7 +244,14 @@ func (s *Service) UpdateUser(ctx context.Context, actor *SessionContext, in Upda
 			return err
 		}
 
+		var beforeGroupIDs []uuid.UUID
 		if in.GroupIDs != nil {
+			// Read the stored membership before replacing it, so the audit can
+			// show both sides of the change and not only the new set.
+			beforeGroupIDs, err = queries.ListGroupIDsForUser(ctx, in.ID)
+			if err != nil {
+				return err
+			}
 			if err := s.assignGroups(ctx, queries, in.ID, *in.GroupIDs); err != nil {
 				return err
 			}
@@ -278,6 +286,20 @@ func (s *Service) UpdateUser(ctx context.Context, actor *SessionContext, in Upda
 		}
 		if before.IsActive != user.IsActive {
 			changes["isActive"] = map[string]any{"from": before.IsActive, "to": user.IsActive}
+		}
+		// Both sides are sorted sets (the store returns ORDER BY
+		// access_group_id), so membership is compared as a set: a different
+		// order or a duplicate does not count as a change.
+		if in.GroupIDs != nil && !slices.Equal(beforeGroupIDs, groupIDs) {
+			from := beforeGroupIDs
+			if from == nil {
+				from = []uuid.UUID{}
+			}
+			to := groupIDs
+			if to == nil {
+				to = []uuid.UUID{}
+			}
+			changes["groupIds"] = map[string]any{"from": from, "to": to}
 		}
 		action := domain.ActionUpdate
 		if before.IsActive && !user.IsActive {
