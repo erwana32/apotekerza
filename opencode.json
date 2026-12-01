@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["docs/conventions/naming.md"],
+  "instructions": ["docs/conventions/naming.md", "docs/README.md"],
   "permissions": [
     { "action": "shell", "resource": "*", "effect": "ask" },
 

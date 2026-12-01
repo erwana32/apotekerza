@@ -29,7 +29,7 @@ Do not edit the spec yet. Follow teaching mode in `AGENTS.md`. Present: path and
    - Queries in `store/queries/query_<entity>.sql` (skill `add-migration` if the schema changes).
 5. Write tests: unit tests for pure logic, an integration test (real PostgreSQL) for any posting, stock, or journal behaviour.
 6. Frontend: use the generated client in `packages/api-client`, route and permission per `apps/web/AGENTS.md`.
-7. Update `docs/modules/<module>.md` (permissions, error codes, behaviour) in the same change.
+7. Update `docs/modules/<module>.md` in the same change: the operation id, its permission, every error code, and the behaviour. `make check-docs` fails without them.
 8. Run `make check`.
 
 ## Checklist

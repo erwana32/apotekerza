@@ -29,6 +29,10 @@ Read-only. Use `git diff`, `git log`, `git show`. Do not edit files.
 - Statuses only from `draft`, `confirmed`, `posted`, `cancelled`? Does a draft ever create journal lines or stock movements? Can a confirmed or posted document be edited or deleted (it must be cancelled by a reversing document)?
 - Is the document number assigned by the server when the document leaves `draft`? Does the document page show its history?
 
+**Documents (docs/README.md, "Keeping documents current")**
+- Walk the table: for each kind of change in the diff, was the document in the same change (module doc, glossary, error table, Progress table, `source/learn.md`, branding)? Run the equivalent of `make check-docs-diff` by reading `git diff --name-only` against the base.
+- Does a module status line still tell the truth (`Planned` only without code)? Is a placeholder such as `PR #<number>` left in a document? Does a document and the code disagree (report, do not choose)?
+
 **Money and numbers**
 - Any `float` for money or quantity? Decimal strings in the API?
 - Rounding only at documented points?

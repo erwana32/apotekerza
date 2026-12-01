@@ -122,18 +122,19 @@ lists every command. The one to know first:
 $ make check
 ```
 
-This is the gate every change must pass before merging. It runs four checks in order:
+This is the gate every change must pass before merging. It runs five checks in order:
 
 | Part | What it checks |
 |---|---|
 | `check-naming` | File names follow the prefix rules (`model_`, `service_`, `handler_`, ...) |
+| `check-docs` | The documents match the code: module status, every table, permission, operation, and error code is in its module document, no dead links or leftover placeholders |
 | `gen-check` | Generated code is in sync with `api/openapi.yaml` and the SQL queries |
 | `lint` | `go vet`, `golangci-lint` (including the module-boundary rules), and ESLint for the web |
 | `test` | Go unit tests and the web unit tests (Vitest) |
 
 Expected: it ends without `Error` and the exit code is `0` (`echo $?`).
 
-You can run any part alone: `make check-naming`, `make lint`, `make test`.
+You can run any part alone: `make check-naming`, `make check-docs`, `make lint`, `make test`. Before opening a PR also run `make check-docs-diff`: it fails when the code of a module, a migration, `api/openapi.yaml`, the `Makefile`, or `deploy/` changed without its document.
 
 > `gen-check` compares generated files with what is committed in git. On a clean checkout it passes. If you have uncommitted changes to generated files it reports "out of sync" until you commit them. That is expected, not a bug.
 
@@ -560,8 +561,10 @@ When a decision changes, update the ADR in `docs/adr/` (they are living document
 
 ```sh
 # Quality
-make check                 # the gate: naming + generated code + lint + unit tests
+make check                 # the gate: naming + docs + generated code + lint + unit tests
 make check-naming          # file naming rules only
+make check-docs            # documents match the code
+make check-docs-diff       # also: changed code must come with its document (before a PR)
 make lint                  # go vet, golangci-lint, ESLint
 make test                  # unit tests (Go + web)
 make test-integration      # Go tests on a real PostgreSQL (Docker)
