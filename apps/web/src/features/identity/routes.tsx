@@ -1,5 +1,9 @@
 import { Users, UsersRound } from "lucide-react";
 
+import { AccessGroupCreatePage } from "@/features/identity/accessGroups/pages/AccessGroupCreatePage";
+import { AccessGroupDetailPage } from "@/features/identity/accessGroups/pages/AccessGroupDetailPage";
+import { AccessGroupEditPage } from "@/features/identity/accessGroups/pages/AccessGroupEditPage";
+import { AccessGroupListPage } from "@/features/identity/accessGroups/pages/AccessGroupListPage";
 import { PATHS } from "@/paths";
 import { PlaceholderPage } from "@/shared/components/PlaceholderPage";
 import type { AppRoute } from "@/shared/routes";
@@ -42,25 +46,25 @@ export const identityRoutes: AppRoute[] = [
     path: PATHS.identity.accessGroups.list,
     title: "Grup Akses",
     permission: "identity.group.read",
-    element: <PlaceholderPage title="Grup Akses" description="Daftar grup akses." />,
+    element: <AccessGroupListPage />,
     menu: { group: "Identitas", label: "Grup Akses", icon: UsersRound },
   },
   {
     path: PATHS.identity.accessGroups.create,
     title: "Grup Akses Baru",
     permission: "identity.group.write",
-    element: <PlaceholderPage title="Grup Akses Baru" />,
+    element: <AccessGroupCreatePage />,
   },
   {
     path: PATHS.identity.accessGroups.detail(":accessGroupId"),
     title: "Detail Grup Akses",
     permission: "identity.group.read",
-    element: <PlaceholderPage title="Detail Grup Akses" />,
+    element: <AccessGroupDetailPage />,
   },
   {
     path: PATHS.identity.accessGroups.edit(":accessGroupId"),
     title: "Ubah Grup Akses",
     permission: "identity.group.write",
-    element: <PlaceholderPage title="Ubah Grup Akses" />,
+    element: <AccessGroupEditPage />,
   },
 ];
