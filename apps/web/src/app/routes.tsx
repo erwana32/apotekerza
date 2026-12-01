@@ -14,9 +14,9 @@ import type { AppRoute } from "@/shared/routes";
 export const appRoutes: AppRoute[] = [
   {
     path: PATHS.home,
-    title: "Dasbor",
+    title: "Dashboard",
     element: <DashboardPage />,
-    menu: { group: "Beranda", label: "Dasbor", icon: LayoutDashboard },
+    menu: { group: "Beranda", label: "Dashboard", icon: LayoutDashboard },
   },
   ...identityRoutes,
 ];

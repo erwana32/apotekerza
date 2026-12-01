@@ -459,7 +459,7 @@ The tasks above have screens now. Open `http://localhost/login` and sign in with
 - The user's detail page shows the account, its groups, and its **Riwayat** (history). "Ubah" changes the display name, the status switch, and the groups; "Atur ulang kata sandi" sets a new password and ends every session of that user.
 - **Grup Akses** (`/identity/access-groups`) works the same way. The permission checklist marks Administrator-equivalent permissions with "Hak tinggi".
 - The user area at the bottom left has **Ubah kata sandi** for your own password (`/identity/me/password`). Other devices are signed out; this browser stays signed in.
-- Sign in as the `kasir.satu` user you created: the sidebar shows only **Dasbor** and **Pengguna**, and opening `/identity/access-groups` shows "Tidak punya akses". That is the permission check, not a hidden menu.
+- Sign in as the `kasir.satu` user you created: the sidebar shows only **Dashboard** and **Pengguna**, and opening `/identity/access-groups` shows "Tidak punya akses". That is the permission check, not a hidden menu.
 
 The history panel needs `identity.audit.read`; without it, it is not shown at all.
 

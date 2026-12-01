@@ -30,7 +30,7 @@ async function signIn(page: Page, user: string, pass: string) {
   await page.getByLabel("Nama pengguna").fill(user);
   await page.getByLabel("Kata sandi").fill(pass);
   await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page.getByRole("heading", { name: "Dasbor" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 
 test.describe("identity screens", () => {
@@ -88,7 +88,7 @@ test.describe("identity screens", () => {
 
         const menu = memberPage.getByRole("navigation", { name: "Menu utama" });
         await expect(menu.getByRole("link", { name: "Pengguna" })).toBeVisible();
-        await expect(menu.getByRole("link", { name: "Dasbor" })).toBeVisible();
+        await expect(menu.getByRole("link", { name: "Dashboard" })).toBeVisible();
         await expect(menu.getByRole("link", { name: "Grup Akses" })).toHaveCount(0);
 
         // A screen the group does not grant shows the no-access page, not data.
