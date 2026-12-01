@@ -1,0 +1,76 @@
+import { Link, useParams } from "react-router-dom";
+
+import { PATHS } from "@/paths";
+import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { messageForError } from "@/shared/errorMessages";
+import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { Alert } from "@/shared/ui/Alert";
+import { Button } from "@/shared/ui/Button";
+import { Spinner } from "@/shared/ui/Spinner";
+
+import { AccessGroupForm } from "../components/AccessGroupForm";
+import { useAccessGroup } from "../hooks/useAccessGroups";
+import { usePermissions } from "../hooks/usePermissions";
+
+/**
+ * AccessGroupDetailPage is the read-only form view of an access group. The
+ * built-in Administrator group shows its permissions and the high-privilege
+ * warnings without any editable checkbox.
+ */
+export function AccessGroupDetailPage() {
+  const { accessGroupId = "" } = useParams<{ accessGroupId: string }>();
+  const group = useAccessGroup(accessGroupId);
+  const permissions = usePermissions();
+
+  if (!accessGroupId) {
+    return <Alert>Grup akses tidak ditemukan.</Alert>;
+  }
+
+  if (group.isLoading || permissions.isLoading) {
+    return <Spinner label="Memuat grup akses…" />;
+  }
+
+  if (group.isError) {
+    return <Alert>{messageForError(group.error)}</Alert>;
+  }
+
+  if (permissions.isError) {
+    return <Alert>{messageForError(permissions.error)}</Alert>;
+  }
+
+  const data = group.data;
+  if (!data) {
+    return <Spinner label="Memuat grup akses…" />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={data.name}
+        description={data.isBuiltin ? "Grup bawaan Administrator." : "Detail grup akses."}
+        actions={
+          data.isBuiltin ? undefined : (
+            <PermissionGate permission="identity.group.write">
+              <Button asChild>
+                <Link to={PATHS.identity.accessGroups.edit(data.id)}>Ubah</Link>
+              </Button>
+            </PermissionGate>
+          )
+        }
+      />
+      <AccessGroupForm
+        mode="edit"
+        readOnly
+        showBuiltinNotice={data.isBuiltin}
+        permissions={permissions.data ?? []}
+        defaultValues={{
+          name: data.name,
+          isActive: data.isActive,
+          permissions: data.permissions,
+        }}
+      />
+      <HistoryPanel entity="access_group" entityId={data.id} />
+    </div>
+  );
+}

@@ -191,6 +191,14 @@ $ pnpm --filter ./apps/web exec playwright install chromium   # one time
 $ make test-e2e           # browser smoke tests
 ```
 
+The identity screen test signs in with a real Administrator and needs the credentials in the environment (names only; never commit or write the values to a file):
+
+```sh
+$ E2E_USERNAME=admin E2E_PASSWORD='your-password' make test-e2e
+```
+
+Without those variables, or with no dev stack behind the proxy, that test **skips** with a message instead of failing. The smoke test always runs.
+
 How the integration tests work: `internal/platform/testutil` starts **one** PostgreSQL container for each test package, migrates a template database once, and gives every test its own copy of it. Tests never share data. They run with `-p 1` (one package at a time) so containers do not race. The first run downloads `postgres:17-alpine`.
 
 Expected: a list of `ok  github.com/erwana32/apotekerza/...` lines and no `FAIL`.
@@ -441,6 +449,18 @@ $ curl -s -b cookies.txt 'http://localhost/api/v1/identity/audit-events?limit=5'
 
 Delete `cookies.txt` and `kasir.txt` when you finish; they hold live session tokens.
 
+### The same flow in the browser
+
+The tasks above have screens now. Open `http://localhost/login` and sign in with the Administrator you just created:
+
+- **Pengguna** (`/identity/users`) lists users with search, an active/inactive filter, CSV export, and print. **Pengguna baru** creates an account; the username rule is shown under the field.
+- The user's detail page shows the account, its groups, and its **Riwayat** (history). "Ubah" changes the display name, the status switch, and the groups; "Atur ulang kata sandi" sets a new password and ends every session of that user.
+- **Grup Akses** (`/identity/access-groups`) works the same way. The permission checklist marks Administrator-equivalent permissions with "Hak tinggi".
+- The user area at the bottom left has **Ubah kata sandi** for your own password (`/identity/me/password`). Other devices are signed out; this browser stays signed in.
+- Sign in as the `kasir.satu` user you created: the sidebar shows only **Dasbor** and **Pengguna**, and opening `/identity/access-groups` shows "Tidak punya akses". That is the permission check, not a hidden menu.
+
+The history panel needs `identity.audit.read`; without it, it is not shown at all.
+
 ## 11. Staging and production environments
 
 One compose file, three environments. Each environment has its own Compose **project name**, so its containers and its database volume are separate.
@@ -544,7 +564,7 @@ make check-naming          # file naming rules only
 make lint                  # go vet, golangci-lint, ESLint
 make test                  # unit tests (Go + web)
 make test-integration      # Go tests on a real PostgreSQL (Docker)
-make test-e2e              # Playwright smoke tests
+make test-e2e              # Playwright smoke tests (identity test needs E2E_USERNAME/E2E_PASSWORD)
 make gen                   # regenerate code from the spec and SQL
 make gen-check             # fail if generated code is out of sync with git
 

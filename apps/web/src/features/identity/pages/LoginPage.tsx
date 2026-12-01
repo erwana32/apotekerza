@@ -111,6 +111,10 @@ export function LoginPage() {
                 {busy ? <Spinner label="Memproses…" /> : "Masuk"}
               </Button>
             </form>
+
+            <p className="mt-4 text-center text-sm text-ink-muted">
+              Lupa kata sandi? Hubungi Administrator apotek Anda.
+            </p>
           </CardContent>
         </Card>
       </div>

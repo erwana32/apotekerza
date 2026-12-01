@@ -46,6 +46,7 @@ See `docs/conventions/naming.md`. Pages end with `Page.tsx`, hooks start with `u
 - **Menu:** the sidebar is derived from the route tree (`buildMenu` + `filterMenu` in `shared/menu.ts`) and filtered by permission, so the menu and the guard cannot disagree. A route declares its menu entry with `menu: { group, label, icon }`; `new`/detail/edit routes omit it.
 - **List-view blocks:** every list view reuses `shared/list` (`ListToolbar` for search/filters/CSV/print, `LoadMore` for the cursor) and `shared/csv` (escaping, UTF-8 BOM). Export covers the rows currently loaded (web decision 3); a larger export is a server concern. Print uses `@media print` in `index.css`.
 - **Errors:** `shared/errorMessages.ts` maps every documented backend code to Indonesian, with a fallback; its test fails when a code in `docs/modules/identity.md` has no message. Never render the API's English `message`.
+- **High-privilege warnings:** the Indonesian warnings for Administrator-equivalent permissions (currently `identity.user.write` and `identity.group.write`) live only in `features/identity/accessGroups/permissionWarnings.ts`; screens read them through `warningForPermission`, never hard-code the sentences.
 
 ## Do not
 

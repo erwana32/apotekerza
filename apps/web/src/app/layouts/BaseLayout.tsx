@@ -75,7 +75,15 @@ export function BaseLayout() {
 
         <div className="border-t border-line px-4 py-3">
           <p className="text-sm font-medium text-ink">{user?.displayName}</p>
-          <p className="mb-2 text-xs text-ink-muted">{user?.username}</p>
+          <p className="text-xs text-ink-muted">{user?.username}</p>
+          {hasPermission("identity.session.write") && (
+            <NavLink
+              to={PATHS.identity.me.password}
+              className="mt-1 mb-2 block text-sm text-brand-blue-dark hover:underline"
+            >
+              Ubah kata sandi
+            </NavLink>
+          )}
           <Button
             variant="secondary"
             size="sm"
