@@ -2,7 +2,7 @@
 
 Shared kernel: contacts, products, tiered units, tax, and the `company` (the pharmacy). The only module every other module may import.
 
-- **Status:** Planned
+- **Status:** In progress (backend done in Phase 1.4; screens come in Phase 1.5)
 - **Depends on:** `identity`
 - **Table prefix:** `masterdata_` (one schema, ADR-0001)
 

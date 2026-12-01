@@ -13,6 +13,7 @@ Copy-paste prompts for building apotekerza with an AI coding tool, one phase and
 7. **Before each phase, write its PRD** in `docs/prd/phase-<N>-<name>.md` (goal, scope, screens, rules, acceptance criteria). The project is built step by step, so detail each phase when you reach it. The AI reads the PRD first; where it disagrees with a module doc, the PRD wins and the AI updates the module doc.
 8. **ADRs describe the current decision.** When you change a decision, the AI edits that ADR and adds a dated line to its Change log (no chain of superseded ADRs). It creates a new ADR only for a new topic.
 9. Replace `<...>` placeholders before pasting. Items marked **Decision** are yours to make first.
+10. **Documents are part of every slice.** The AI applies the table "Keeping documents current" in `docs/README.md`, lists the documents it updated after each step, and `make check` runs `make check-docs`. Before opening the PR run `make check-docs-diff`.
 
 OpenCode reads `AGENTS.md` automatically; the preamble below makes it read the rest.
 
@@ -29,8 +30,8 @@ Rules of engagement:
 - Spec-first: change api/openapi.yaml, run make gen, then write code. Never edit generated code or existing migrations.
 - Database objects follow docs/conventions/naming.md section 2: table names, and explicit names for every constraint, index, trigger, and function (Go code may match them); status as text + CHECK, never an ENUM; one schema, no search_path.
 - Run Docker only through make (make dev-up, make dc ENV=dev|stg|prod CMD="..."); never docker compose down -v, never read or print a real .env file.
-- Update docs/modules/<module>.md in the same change. For an architecture decision use the write-adr skill: edit the existing ADR if one covers the topic (add a Change log line), otherwise create the next ADR.
-- Run make check at the end and report the real output. Say plainly what you did not run or could not verify. Do not git push. Ask before git commit.
+- Update the documents of every change in the same change, using the table in docs/README.md ("Keeping documents current"), and list them after each step. For an architecture decision use the write-adr skill: edit the existing ADR if one covers the topic (add a Change log line), otherwise create the next ADR.
+- Run make check (it includes make check-docs) at the end, and make check-docs-diff before the PR, and report the real output. Say plainly what you did not run or could not verify. Do not git push. Ask before git commit.
 - If something in the docs is ambiguous or an assumption needs APJ confirmation, ask me instead of guessing.
 ```
 
@@ -84,7 +85,7 @@ Bug: <what happens, what should happen>. First write a failing test that reprodu
 | Phase | Status |
 |---|---|
 | 0. Repository bootstrap (0.1–0.6) | Done. Merged on `main`. Technology choices are in ADR-0009 |
-| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.2b** password change and reset (backend): done (PR #12). **1.3a** web setup: done (PR #9). **1.3b** app shell and login: done (PR #10). CSV export fix: done (PR #11). **1.3c** identity screens: done (PR #14). **1.4–1.5** not started |
+| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.2b** password change and reset (backend): done (PR #12). **1.3a** web setup: done (PR #9). **1.3b** app shell and login: done (PR #10). CSV export fix: done (PR #11). **1.3c** identity screens: done (PR #14). **1.4** masterdata backend: done (PR #18). **1.5** masterdata screens: not started |
 | 2–8 | Not started |
 
 Prompts were reviewed against the repository on 2026-11-30. Update this table when a phase or prompt is finished. Current decisions live in `docs/adr/` (0001 modular monolith with one schema, Odoo style; 0004 append-only ledger; 0005 stock per batch and FEFO; 0008 OpenCode and rules; 0009 Phase 0 technology; 0010 Odoo-style documents, screens, history).

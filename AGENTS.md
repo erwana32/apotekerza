@@ -28,7 +28,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 | `deploy/` | Docker Compose, Caddyfile, `.env.example` | `deploy/AGENTS.md` |
 | `docs/` | Architecture, modules, ADRs, conventions, glossary | `docs/README.md` |
 | `.opencode/skills/` | Skills for repeatable procedures (`<name>/SKILL.md`) | table below |
-| `scripts/` | Checker scripts (`check-naming.sh`) | |
+| `scripts/` | Checker scripts (`check-naming.sh`, `check-docs.sh`) | |
 | `source/` | `logo.svg` and `logo-mark.png`: **the only source of the company logo, never edited**. Also `start-setup.md` (the phased build guide) and `learn.md` (the hands-on learning guide for people) | `docs/branding.md` |
 
 ## Commands
@@ -51,7 +51,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 6. **Thin handlers.** A handler reads input, calls a service, and maps the result. Business logic and transaction boundaries live in services.
 7. **Cross-module transactions are synchronous**, in one database transaction (sale + stock + journal succeed or fail together).
 8. **Tests are mandatory** for finance and stock logic. Integration tests use a real PostgreSQL, never a mocked database.
-9. **Naming** follows `docs/conventions/naming.md`. `make check-naming` enforces it.
+9. **Naming** follows `docs/conventions/naming.md`. `make check-naming` enforces it. **Documents** follow `docs/README.md`; `make check-docs` enforces them.
 10. **Patient data is sensitive.** Never put personal data in logs, tests, examples, or docs. Use invented data.
 11. **Do not add modules, large dependencies, or features outside the list** in `docs/architecture.md` without the developer's approval. Deferred features are listed there.
 12. **Do not invent pharmacy regulations** (narcotics, psychotropics, prescription retention, tax). Write them as assumptions and mark them `Needs APJ confirmation` in the module doc.
@@ -83,7 +83,9 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 
 ## Documentation travels with code
 
-A behaviour change must update `docs/modules/<module>.md` in the same change. A new architecture decision needs an ADR in `docs/adr/` (skill `write-adr`). ADRs describe the **current** decision. When a decision changes, edit the ADR so it states the new decision and add a dated line to its Change log; do not leave a chain of superseded ADRs.
+Every change updates its documents **in the same change**, using the table "Keeping documents current" in `docs/README.md` (endpoint, migration, permission, error code, screen, rule, term, phase, command, colours, naming). A step is not done until the table has been applied. A new architecture decision needs an ADR in `docs/adr/` (skill `write-adr`). ADRs describe the **current** decision. When a decision changes, edit the ADR so it states the new decision and add a dated line to its Change log; do not leave a chain of superseded ADRs.
+
+`make check-docs` (inside `make check`) detects a table, permission, operation, or error code missing from its module document, an invalid or stale module status, dead links, and leftover placeholders. Run `make check-docs-diff` before a PR: it also fails when a module's code changed without its document. If a check fails, fix the document, never the check. When a document and the code disagree, report it instead of choosing silently (`docs/README.md`, rule 3).
 
 ## Teaching mode (default: on)
 
@@ -91,7 +93,7 @@ The developer is learning while building, not only using. Work in small steps an
 
 - **Before each step:** say "Step N of M", what you will build, why, where it fits (module and layer), the alternatives you considered with your recommendation, and the files you will touch. Then wait for the developer's OK. Never run several steps on one OK.
 - **Design first when there is a choice.** For a table, propose the design before any SQL: columns with types and why, constraints, indexes, relations, whether it is append-only, and whether it carries `company_id` (see `docs/conventions/naming.md`). For an endpoint, propose path, `operationId`, request, response, permission, and error codes. For a posting or stock rule, show a worked example with numbers. Wait for approval or changes.
-- **After each step:** explain what was built in plain words, point to the files, give the command to run and verify it, and name what comes next.
+- **After each step:** explain what was built in plain words, point to the files, give the command to run and verify it, **list the documents you updated (or say "no document needed" and why)**, and name what comes next.
 - **Explain new concepts once, briefly,** when first used (e.g. FEFO, double-entry, idempotency key, append-only). Use the Indonesian term with the English identifier from `docs/glossary.md`.
 - The developer can say "batch mode" to allow several steps at once for the rest of the session, and "teaching mode" to return. Without that, stay in teaching mode.
 

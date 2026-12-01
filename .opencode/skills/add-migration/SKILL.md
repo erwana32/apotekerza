@@ -37,7 +37,7 @@ Start from what `docs/modules/<module>.md` already says about the entity. Wait f
    - Do not create a schema and do not use `search_path`.
 4. Write or update the sqlc queries in `store/queries/query_<entity>.sql` (`GetXByID`, `ListXs`, `InsertX`, `UpdateX`). Run `make gen`.
 5. Add an integration test that exercises the new schema against a real PostgreSQL.
-6. Update `docs/modules/<module>.md` if behaviour or invariants changed.
+6. Update `docs/modules/<module>.md`: write each new table name in backticks and the rule each constraint enforces (`make check-docs` fails for an undocumented table); add new terms to `docs/glossary.md`.
 7. Run `make check`.
 
 ## Never

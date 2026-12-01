@@ -2,7 +2,7 @@
 
 Users, sessions, access groups, permissions, and the audit trail.
 
-- **Status:** Backend done (Phase 1.2); web screens come in Phase 1.3
+- **Status:** In progress (backend done in Phases 1.2 and 1.2b, screens done in Phase 1.3c; Stable when the Phase 1 exit criteria are met)
 - **Depends on:** none
 - **Table prefix:** `identity_` (one schema, ADR-0001)
 
