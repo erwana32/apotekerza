@@ -31,3 +31,7 @@ test-results/
 *.dump
 *.sql.gz
 /backup/
+
+# Local curl cookie jars from the examples in source/learn.md (they hold live session tokens)
+/cookies.txt
+/kasir.txt
