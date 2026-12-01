@@ -8,7 +8,7 @@ Shared kernel: contacts, products, tiered units, tax, and the `company` (the pha
 
 ## Responsibilities
 
-- **Company (apotek):** `masterdata_companies`, one row in version 1 with `parent_id` empty, holding the licence number (SIA) and the APJ name. A branch (cabang) is a child row (`parent_id`); a legal entity owning several pharmacies is their parent row. `company_id` is the only scope column (ADR-0001). A fixed default company id is a documented constant; this module's migration creates that row, and tables created earlier (e.g. `identity_users`) get their foreign key to it here.
+- **Company (apotek):** `masterdata_companies`, one row in version 1 with `parent_id` empty, holding the licence number (SIA) and the APJ name. A branch (cabang) is a child row (`parent_id`); a legal entity owning several pharmacies is their parent row. `company_id` is the only scope column (ADR-0001). The default company is a fixed, documented id (see "Default company id" below); this module's migration creates that row, and tables created earlier (`identity_users`, `identity_audit_log`) get their foreign key to it here.
 - **Contacts:** suppliers (including PBF) and customers. Patients and doctors are **not** here: they belong to `pharmacy` (sensitive data).
 - **Products:** one definition per sellable item. The full field list, rules, and screens are in "Product master detail" below (decided 2026-12-01 from the review prototype; the prototype is a reference and may still change).
 - **Units:** tiered units with conversion factors (box → strip → tablet). Stock is stored in the smallest unit; selling price is defined per unit.
@@ -61,6 +61,17 @@ Every change to a product is written to the audit log and shown in the form's hi
 - **Form:** four sections in this order: basic information (type, name, manufacturer, SKU with generator, barcode, tax, batch tracking, smallest unit, tiered units with price), product price (reference cost, HET, optional margin view per unit computed from the reference cost), purchase rules (min, max, purchase period), additional information (active ingredient, form and strength, category, rack, sales status, prescription requirement, drug class, NIE, indication, notes).
 - The form disables fields the user has no `masterdata.product.write` permission for and shows no save button.
 - Deferred and shown as such in the form: alternative selling prices (price tiers), online selling price and catalogue, sales commission.
+
+## Default company id
+
+Decided by the developer on 2026-12-01 (accepted the recommendation).
+
+- **Value:** `0193b7a0-0000-7000-8000-000000000002`, in the same shape as the seeded Administrator group id (`...000000000001`). It never changes once any environment uses it.
+- **One place in Go:** `DefaultCompanyID` in `internal/platform/ids`. `platform` may not import business modules, and every module may import `platform`, so identity, masterdata, and `cmd/createadmin` all use it without breaking the module boundaries (ADR-0001).
+- **Kept in step with SQL:** the seed in the masterdata migration uses the same literal. An integration test asserts that the seeded `masterdata_companies` row has exactly `DefaultCompanyID`, so the two cannot drift.
+- **Migration order (masterdata migration):** (1) create `masterdata_companies`; (2) seed the default company with invented placeholders for the name, licence number (SIA), and APJ, never real data (the real values are entered through the company screen); (3) insert a company row for every `company_id` that already appears in `identity_users` or `identity_audit_log` and has no row yet, because environments set up before this module used random ids (`source/learn.md` told people to use `uuidgen`); (4) only then add the foreign keys from `identity_users.company_id` and `identity_audit_log.company_id`. The audit log is append-only: its rows are never updated to fit the default.
+- **`cmd/createadmin`:** `-company` becomes optional and defaults to `DefaultCompanyID`. The command fails with a clear message when the company row does not exist.
+- **Not configuration:** the id is not read from `.env`, so two environments can never disagree and a typo cannot split the data. A branch (cabang) is a child company with its own id; the default only names the first pharmacy (ADR-0001).
 
 ## Public interface
 
