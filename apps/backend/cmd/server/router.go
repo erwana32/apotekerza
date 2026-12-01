@@ -39,6 +39,10 @@ func (h *apiHandler) GetMe(ctx context.Context, request gen.GetMeRequestObject) 
 	return h.identity.GetMe(ctx, request)
 }
 
+func (h *apiHandler) ChangeOwnPassword(ctx context.Context, request gen.ChangeOwnPasswordRequestObject) (gen.ChangeOwnPasswordResponseObject, error) {
+	return h.identity.ChangeOwnPassword(ctx, request)
+}
+
 func (h *apiHandler) ListUsers(ctx context.Context, request gen.ListUsersRequestObject) (gen.ListUsersResponseObject, error) {
 	return h.identity.ListUsers(ctx, request)
 }
@@ -53,6 +57,10 @@ func (h *apiHandler) GetUser(ctx context.Context, request gen.GetUserRequestObje
 
 func (h *apiHandler) UpdateUser(ctx context.Context, request gen.UpdateUserRequestObject) (gen.UpdateUserResponseObject, error) {
 	return h.identity.UpdateUser(ctx, request)
+}
+
+func (h *apiHandler) ResetUserPassword(ctx context.Context, request gen.ResetUserPasswordRequestObject) (gen.ResetUserPasswordResponseObject, error) {
+	return h.identity.ResetUserPassword(ctx, request)
 }
 
 func (h *apiHandler) ListAccessGroups(ctx context.Context, request gen.ListAccessGroupsRequestObject) (gen.ListAccessGroupsResponseObject, error) {

@@ -27,6 +27,9 @@ func (healthOnlyServer) Logout(context.Context, gen.LogoutRequestObject) (gen.Lo
 func (healthOnlyServer) GetMe(context.Context, gen.GetMeRequestObject) (gen.GetMeResponseObject, error) {
 	return nil, nil
 }
+func (healthOnlyServer) ChangeOwnPassword(context.Context, gen.ChangeOwnPasswordRequestObject) (gen.ChangeOwnPasswordResponseObject, error) {
+	return nil, nil
+}
 func (healthOnlyServer) ListUsers(context.Context, gen.ListUsersRequestObject) (gen.ListUsersResponseObject, error) {
 	return nil, nil
 }
@@ -37,6 +40,9 @@ func (healthOnlyServer) GetUser(context.Context, gen.GetUserRequestObject) (gen.
 	return nil, nil
 }
 func (healthOnlyServer) UpdateUser(context.Context, gen.UpdateUserRequestObject) (gen.UpdateUserResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) ResetUserPassword(context.Context, gen.ResetUserPasswordRequestObject) (gen.ResetUserPasswordResponseObject, error) {
 	return nil, nil
 }
 func (healthOnlyServer) ListAccessGroups(context.Context, gen.ListAccessGroupsRequestObject) (gen.ListAccessGroupsResponseObject, error) {

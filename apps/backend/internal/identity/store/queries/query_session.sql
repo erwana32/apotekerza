@@ -30,3 +30,10 @@ WHERE token_hash = $1 AND revoked_at IS NULL;
 UPDATE identity_sessions
 SET revoked_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL;
+
+-- name: RevokeOtherSessionsForUser :exec
+-- Used after a user changes their own password: keep the current session so the
+-- browser that made the change stays signed in, and end every other one.
+UPDATE identity_sessions
+SET revoked_at = now()
+WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL;

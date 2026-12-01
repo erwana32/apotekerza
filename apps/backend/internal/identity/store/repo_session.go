@@ -69,3 +69,13 @@ func (q *Queries) RevokeSessionsForUser(ctx context.Context, userID uuid.UUID) e
 	}
 	return nil
 }
+
+// RevokeOtherSessionsForUser ends every live session of a user except
+// keepSessionID. A user who changes their own password stays signed in on the
+// browser that made the change, while every other device is signed out.
+func (q *Queries) RevokeOtherSessionsForUser(ctx context.Context, params gen.RevokeOtherSessionsForUserParams) error {
+	if err := q.Queries.RevokeOtherSessionsForUser(ctx, params); err != nil {
+		return fmt.Errorf("store: revoke other sessions for user: %w", err)
+	}
+	return nil
+}

@@ -79,6 +79,26 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/identity/me/password:
+    post:
+      operationId: ChangeOwnPassword
+      summary: Change your own password
+      description: Verifies the current password, stores the new one, and revokes the user's other sessions; the session that made the request stays valid.
+      x-permission: identity.session.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeOwnPasswordRequest'
+      responses:
+        '204':
+          description: Password changed
+        '401':
+          $ref: '#/components/responses/Error'
+        default:
+          $ref: '#/components/responses/Error'
+
   /api/v1/identity/users:
     get:
       operationId: ListUsers
@@ -157,6 +177,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/identity/users/{userId}/password:
+    post:
+      operationId: ResetUserPassword
+      summary: Reset a user's password
+      description: An Administrator sets a new password and revokes every session of that user.
+      x-permission: identity.user.write
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetUserPasswordRequest'
+      responses:
+        '204':
+          description: Password reset
         default:
           $ref: '#/components/responses/Error'
 
@@ -369,6 +409,28 @@ components:
         password:
           type: string
           minLength: 1
+          writeOnly: true
+
+    ChangeOwnPasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          writeOnly: true
+        newPassword:
+          type: string
+          minLength: 8
+          writeOnly: true
+
+    ResetUserPasswordRequest:
+      type: object
+      required: [newPassword]
+      properties:
+        newPassword:
+          type: string
+          minLength: 8
           writeOnly: true
 
     Me:
