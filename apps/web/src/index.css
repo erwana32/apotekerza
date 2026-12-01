@@ -21,6 +21,13 @@
   --color-brand-pink-dark: #cc0073;
   --color-brand-green: #65e900;
   --color-brand-green-dark: #0f7a00;
+  /* Interface tokens, docs/branding.md "Interface tokens" (decided 2026-12-01). */
+  --color-brand-pink-soft: #f19bda;
+  --color-brand-green-soft: #a6e37a;
+  --color-brand-blue-tint: #eaf4ff;
+  --color-brand-pink-tint: #fff0f8;
+  --color-brand-green-tint: #f1fbe8;
+  --color-chart-green: #86d558;
 
   --color-surface: #ffffff;
   --color-surface-muted: #f6f8fb;
