@@ -1,0 +1,107 @@
+import type { components } from "@apotekerza/api-client";
+
+import { useAuth } from "@/shared/auth/AuthProvider";
+import { messageForError } from "@/shared/errorMessages";
+import { formatDateTime } from "@/shared/format";
+import { LoadMore } from "@/shared/list/LoadMore";
+import { Alert } from "@/shared/ui/Alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+
+import { actionLabel, fieldLabel, formatFieldChange } from "./historyFormat";
+import { useActorName, useEntityHistory } from "./useEntityHistory";
+
+type AuditEvent = components["schemas"]["AuditEvent"];
+
+export type HistoryPanelProps = {
+  /** Audit entity name, e.g. `user` or `access_group`. */
+  entity: string;
+  /** The record whose history is shown. */
+  entityId: string;
+  /** Group id -> name lookup, when the page already loaded the groups. */
+  groupNames?: Record<string, string>;
+};
+
+/**
+ * HistoryPanel is the reusable per-record history of ADR-0010. It reads the
+ * audit trail for one `(entity, entityId)` and shows who did what and when.
+ *
+ * A viewer without `identity.audit.read` does not see the panel at all; the
+ * backend enforces the same permission on ListAuditEvents.
+ */
+export function HistoryPanel(props: HistoryPanelProps) {
+  const { hasPermission } = useAuth();
+  if (!hasPermission("identity.audit.read")) {
+    return null;
+  }
+  return <HistoryPanelContent {...props} />;
+}
+
+function HistoryPanelContent({ entity, entityId, groupNames }: HistoryPanelProps) {
+  const query = useEntityHistory(entity, entityId);
+  const events = query.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Riwayat</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="mb-3 text-sm text-ink-muted">
+          Siapa mengubah apa dan kapan. Riwayat hanya menampilkan rujukan, bukan isi data pribadi.
+        </p>
+
+        {query.isLoading ? (
+          <Spinner label="Memuat riwayat…" />
+        ) : query.isError ? (
+          <Alert>{messageForError(query.error)}</Alert>
+        ) : events.length === 0 ? (
+          <EmptyState>Belum ada riwayat untuk data ini.</EmptyState>
+        ) : (
+          <ol className="space-y-4">
+            {events.map((event) => (
+              <HistoryEntry key={event.id} event={event} groupNames={groupNames} />
+            ))}
+          </ol>
+        )}
+
+        <LoadMore
+          hasMore={Boolean(query.hasNextPage)}
+          isLoading={query.isFetchingNextPage}
+          onClick={() => void query.fetchNextPage()}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+function HistoryEntry({
+  event,
+  groupNames,
+}: {
+  event: AuditEvent;
+  groupNames?: Record<string, string>;
+}) {
+  const actorName = useActorName(event.actorUserId);
+  const changes = Object.entries(event.changes ?? {});
+
+  return (
+    <li className="border-l-2 border-line pl-3">
+      <p className="text-sm text-ink">
+        <span className="font-medium">{actionLabel(event.action)}</span>
+        <span className="text-ink-muted"> · {formatDateTime(event.createdAt)}</span>
+      </p>
+      <p className="text-xs text-ink-muted">oleh {actorName ?? "Sistem"}</p>
+      {changes.length > 0 && (
+        <ul className="mt-1 space-y-1 text-sm text-ink">
+          {changes.map(([field, change]) => (
+            <li key={field}>
+              <span className="text-ink-muted">{fieldLabel(field)}: </span>
+              {formatFieldChange(field, change, groupNames)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}

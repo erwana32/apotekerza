@@ -111,6 +111,25 @@ A user is **deactivated**, never deleted. Deactivating a user also revokes every
 
 `identity.user.read|write`, `identity.group.read|write`, `identity.audit.read`.
 
+## Screens
+
+The screens live in `apps/web/src/features/identity/` and follow ADR-0010: a list with search, a filter, CSV export of the loaded rows, and print; a form for create/edit; a detail view; and the record history. All visible text is Indonesian; the API's English `message` is never rendered (codes are mapped in `shared/errorMessages.ts`).
+
+| Screen | Route | Permission | Notes |
+|---|---|---|---|
+| Pengguna (list) | `/identity/users` | `identity.user.read` | Server search (debounced), client-side active/inactive filter, CSV export of the loaded rows, print. Group names come from `ListAccessGroups`, which needs `identity.group.read`; without it the column shows a count instead of UUIDs. |
+| Pengguna baru | `/identity/users/new` | `identity.user.write` | Username (rule shown under the field), display name, password typed twice (min 8), groups. `USERNAME_TAKEN` is shown next to the username field. |
+| Detail pengguna | `/identity/users/:userId` | `identity.user.read` | Read-only data, status, groups, and the history panel. "Ubah" and "Atur ulang kata sandi" need `identity.user.write`. |
+| Ubah pengguna | `/identity/users/:userId/edit` | `identity.user.write` | Display name, active switch, groups. No password field and no delete anywhere: a user is deactivated. `LAST_ADMINISTRATOR` is shown as a banner. |
+| Grup akses (list, new, detail, edit) | `/identity/access-groups…` | `identity.group.read` / `identity.group.write` | Permission checklist grouped by module, resource, and action; Administrator-equivalent permissions carry the "Hak tinggi" warning. The built-in Administrator group is read-only. |
+| Ubah kata sandi | `/identity/me/password` | `identity.session.write` | Own password (current, new twice). A wrong current password (`INVALID_CREDENTIALS`) is shown under the field, not as an expired session. Linked from the user area of the shell. |
+
+**History panel.** `shared/history/HistoryPanel` shows the audit trail of one record from `ListAuditEvents` filtered by `(entity, entityId)`, newest first, with "Muat lebih banyak". Each entry shows when (Asia/Jakarta), who, the action in Indonesian (`create`, `update`, `deactivate`, `login`, `logout`), and every change as a readable `from → to`. The API returns only `actorUserId`, so the panel resolves a display name through `GetUser` (cached) and falls back to a short id when the viewer lacks `identity.user.read` or the user is gone. Changes are references only: permission codes and group ids are shown as they are, ids resolved to names when the page already loaded the groups, and raw JSON is never rendered. Without `identity.audit.read` the panel is hidden.
+
+**Reset password.** "Atur ulang kata sandi" on the detail page opens a dialog. Resetting ends every session of that account; resetting your own password warns that the current session ends. After a reset the page says all sessions of the user were ended.
+
+**No self-service forgot password.** The sign-in page points the user at the Administrator ("Lupa kata sandi? Hubungi Administrator apotek Anda."); a user who cannot sign in asks for a reset.
+
 ## Error codes
 
 | Code | Status | Meaning |

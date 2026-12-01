@@ -4,6 +4,7 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -44,7 +45,7 @@ export function AccessGroupDetailPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={data.name}
         description={data.isBuiltin ? "Grup bawaan Administrator." : "Detail grup akses."}
@@ -69,6 +70,7 @@ export function AccessGroupDetailPage() {
           permissions: data.permissions,
         }}
       />
+      <HistoryPanel entity="access_group" entityId={data.id} />
     </div>
   );
 }

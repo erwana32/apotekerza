@@ -4,43 +4,46 @@ import { AccessGroupCreatePage } from "@/features/identity/accessGroups/pages/Ac
 import { AccessGroupDetailPage } from "@/features/identity/accessGroups/pages/AccessGroupDetailPage";
 import { AccessGroupEditPage } from "@/features/identity/accessGroups/pages/AccessGroupEditPage";
 import { AccessGroupListPage } from "@/features/identity/accessGroups/pages/AccessGroupListPage";
+import { ChangeOwnPasswordPage } from "@/features/identity/me/pages/ChangeOwnPasswordPage";
+import { UserCreatePage } from "@/features/identity/users/pages/UserCreatePage";
+import { UserDetailPage } from "@/features/identity/users/pages/UserDetailPage";
+import { UserEditPage } from "@/features/identity/users/pages/UserEditPage";
+import { UserListPage } from "@/features/identity/users/pages/UserListPage";
 import { PATHS } from "@/paths";
-import { PlaceholderPage } from "@/shared/components/PlaceholderPage";
 import type { AppRoute } from "@/shared/routes";
 
 /**
  * The identity route tree, one entry per screen (apps/web/AGENTS.md).
  *
  * The list routes carry `menu`, so the sidebar is derived from this tree and
- * filtered by permission. The forms and detail routes are declared now so the
- * path scheme and the guard are complete; Prompt 1.3c replaces the placeholder
- * elements with the real screens.
+ * filtered by permission. The forms and detail routes are declared here too so
+ * the path scheme and the guard are complete from one place.
  */
 export const identityRoutes: AppRoute[] = [
   {
     path: PATHS.identity.users.list,
     title: "Pengguna",
     permission: "identity.user.read",
-    element: <PlaceholderPage title="Pengguna" description="Daftar pengguna apotek." />,
+    element: <UserListPage />,
     menu: { group: "Identitas", label: "Pengguna", icon: Users },
   },
   {
     path: PATHS.identity.users.create,
     title: "Pengguna Baru",
     permission: "identity.user.write",
-    element: <PlaceholderPage title="Pengguna Baru" />,
+    element: <UserCreatePage />,
   },
   {
     path: PATHS.identity.users.detail(":userId"),
     title: "Detail Pengguna",
     permission: "identity.user.read",
-    element: <PlaceholderPage title="Detail Pengguna" />,
+    element: <UserDetailPage />,
   },
   {
     path: PATHS.identity.users.edit(":userId"),
     title: "Ubah Pengguna",
     permission: "identity.user.write",
-    element: <PlaceholderPage title="Ubah Pengguna" />,
+    element: <UserEditPage />,
   },
   {
     path: PATHS.identity.accessGroups.list,
@@ -66,5 +69,11 @@ export const identityRoutes: AppRoute[] = [
     title: "Ubah Grup Akses",
     permission: "identity.group.write",
     element: <AccessGroupEditPage />,
+  },
+  {
+    path: PATHS.identity.me.password,
+    title: "Ubah Kata Sandi",
+    permission: "identity.session.write",
+    element: <ChangeOwnPasswordPage />,
   },
 ];

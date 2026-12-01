@@ -12,7 +12,32 @@ export const accessGroupKeys = {
   list: (search: string) => [...accessGroupKeys.all, "list", search] as const,
   detail: (accessGroupId: string) =>
     [...accessGroupKeys.all, "detail", accessGroupId] as const,
+  options: ["identity", "access-groups", "options"] as const,
 };
+
+/** The option list is one page: a pharmacy has few access groups. */
+const OPTIONS_PAGE_SIZE = 100;
+
+/**
+ * useAccessGroupOptions loads the access groups for a multi-select (the user
+ * form). The list endpoint caps a page at 100, which is plenty for one
+ * installation.
+ */
+export function useAccessGroupOptions(enabled = true) {
+  return useQuery({
+    queryKey: accessGroupKeys.options,
+    queryFn: async () =>
+      (
+        await unwrap(
+          await api.GET("/api/v1/identity/access-groups", {
+            params: { query: { limit: OPTIONS_PAGE_SIZE } },
+          }),
+        )
+      ).items,
+    enabled,
+    staleTime: 60_000,
+  });
+}
 
 /** useAccessGroupList loads one cursor page at a time with server-side search. */
 export function useAccessGroupList(search: string) {

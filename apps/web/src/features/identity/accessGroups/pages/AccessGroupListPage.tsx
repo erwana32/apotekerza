@@ -137,7 +137,7 @@ export function AccessGroupListPage() {
                         </Link>
                         {group.isBuiltin && (
                           <Badge tone="neutral" className="ml-2">
-                            Bawaan
+                            Default
                           </Badge>
                         )}
                       </TableCell>

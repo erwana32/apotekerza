@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -65,7 +66,7 @@ export function AccessGroupEditPage() {
   }
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
         title={`Ubah ${data.name}`}
         description="Ubah nama, status, dan izin grup."
@@ -83,6 +84,7 @@ export function AccessGroupEditPage() {
           navigate(PATHS.identity.accessGroups.detail(updated.id));
         }}
       />
+      <HistoryPanel entity="access_group" entityId={data.id} />
     </div>
   );
 }
