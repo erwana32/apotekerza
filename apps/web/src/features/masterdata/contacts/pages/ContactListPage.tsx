@@ -4,16 +4,18 @@ import { Link } from "react-router-dom";
 import { contactRoles } from "@/features/masterdata/contacts/contactRoles";
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { CreateAction } from "@/shared/components/CreateAction";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { messageForError } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
 import {
@@ -22,7 +24,7 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
-  TableRow,
+  TableRow, NumberCell, NumberHeaderCell
 } from "@/shared/ui/Table";
 
 import { useContactList } from "../hooks/useContacts";
@@ -70,12 +72,12 @@ export function ContactListPage() {
         description="Pemasok, pelanggan, dan PBF. Pasien dan dokter bukan kontak."
         actions={
           <PermissionGate permission="masterdata.contact.write">
-            <Button asChild>
-              <Link to={PATHS.masterdata.contacts.create}>Kontak baru</Link>
-            </Button>
+            <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" />
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <ListToolbar
         search={{
@@ -138,6 +140,7 @@ export function ContactListPage() {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <NumberHeaderCell />
                     <TableHeaderCell>Nama</TableHeaderCell>
                     <TableHeaderCell>Peran</TableHeaderCell>
                     <TableHeaderCell>Telepon</TableHeaderCell>
@@ -149,8 +152,9 @@ export function ContactListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {contacts.map((contact) => (
+                  {contacts.map((contact, index) => (
                     <TableRow key={contact.id}>
+                      <NumberCell index={index} />
                       <TableCell>
                         <Link
                           className="font-medium text-brand-blue-dark hover:underline"
@@ -171,12 +175,7 @@ export function ContactListPage() {
                       <TableCell>{contact.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell className="text-right">
                         <PermissionGate permission="masterdata.contact.write">
-                          <Link
-                            className="text-sm font-medium text-brand-blue-dark hover:underline"
-                            to={PATHS.masterdata.contacts.edit(contact.id)}
-                          >
-                            Ubah
-                          </Link>
+                          <EditAction compact to={PATHS.masterdata.contacts.edit(contact.id)} subject={contact.name} />
                         </PermissionGate>
                       </TableCell>
                     </TableRow>

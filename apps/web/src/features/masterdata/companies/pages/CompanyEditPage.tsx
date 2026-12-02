@@ -48,9 +48,10 @@ export function CompanyEditPage() {
     <div className="space-y-6">
       <PageHeader
         title={`Ubah ${data.name}`}
-        description="SIA dan data APJ muncul pada dokumen yang dibuat setelah perubahan ini."
+        back={{ to: PATHS.masterdata.companies.detail(data.id), label: data.name }}
       />
       <CompanyForm
+        cancelTo={PATHS.masterdata.companies.detail(data.id)}
         defaultValues={defaultValues}
         onSubmit={async (values) => {
           const company = await updateCompany.mutateAsync(values);

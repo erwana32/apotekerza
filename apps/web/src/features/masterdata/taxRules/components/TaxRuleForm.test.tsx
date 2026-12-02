@@ -87,3 +87,19 @@ describe("TaxRuleForm", () => {
     expect(screen.queryByRole("button", { name: /Simpan/ })).not.toBeInTheDocument();
   });
 });
+
+describe("TaxRuleForm review fixes", () => {
+  it("never fails silently: a server error for the active switch shows at the top", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "isActive" }));
+    renderCreate(onSubmit);
+
+    await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN 11%");
+    await user.type(screen.getByLabelText("Tarif (%)"), "11");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Status aturan pajak tidak valid.");
+  });
+});

@@ -4,11 +4,14 @@ import { useForm } from "react-hook-form";
 import { isApiError } from "@/shared/apiClient";
 import { messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
+import { FieldError } from "@/shared/ui/FieldMessage";
+import { FormToolbar } from "@/shared/components/FormToolbar";
+import { Switch } from "@/shared/ui/Switch";
+import { Textarea } from "@/shared/ui/Textarea";
+import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
 import { contactFormSchema, type ContactFormValues } from "../schemas/contactFormSchema";
 
@@ -21,9 +24,14 @@ const FIELD_MESSAGES: Record<string, string> = {
   isActive: "Status kontak tidak valid.",
 };
 
+/** The fields that show an error message under their control. */
+const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf"]);
+
 export type ContactFormProps = {
   mode: "create" | "edit";
   readOnly?: boolean;
+  /** Where "Batal" goes; without it the toolbar has no cancel button. */
+  cancelTo?: string;
   defaultValues: ContactFormValues;
   onSubmit?: (values: ContactFormValues) => Promise<void> | void;
 };
@@ -33,16 +41,24 @@ export type ContactFormProps = {
  * and doctors are not contacts; a contact is a supplier, a customer, or both,
  * and only a supplier can be a PBF. Deactivation replaces deletion.
  */
-export function ContactForm({ mode, readOnly = false, defaultValues, onSubmit }: ContactFormProps) {
+export function ContactForm({
+  mode,
+  readOnly = false,
+  cancelTo,
+  defaultValues,
+  onSubmit,
+}: ContactFormProps) {
   const {
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
     defaultValues,
   });
+
+  useUnsavedChangesWarning(isDirty && !isSubmitting && !readOnly);
 
   const submit = handleSubmit(async (values) => {
     if (readOnly || !onSubmit) {
@@ -53,7 +69,12 @@ export function ContactForm({ mode, readOnly = false, defaultValues, onSubmit }:
     } catch (error) {
       const field = isApiError(error) ? error.details.field : undefined;
       if (typeof field === "string" && Object.hasOwn(FIELD_MESSAGES, field)) {
-        setError(field as keyof ContactFormValues, { message: FIELD_MESSAGES[field] });
+        // Only name, the roles, and PBF have a message under them; any other
+        // field (the active switch) is reported at the top so it is never silent.
+        const shown = field === "isCustomer" ? "isSupplier" : field;
+        setError(DISPLAYED_FIELDS.has(shown) ? (shown as keyof ContactFormValues) : "root", {
+          message: FIELD_MESSAGES[field],
+        });
         return;
       }
       setError("root", { message: messageForError(error) });
@@ -61,128 +82,126 @@ export function ContactForm({ mode, readOnly = false, defaultValues, onSubmit }:
   });
 
   return (
-    <form className="space-y-6" onSubmit={submit} noValidate>
-      {errors.root?.message && <Alert>{errors.root.message}</Alert>}
+    <form onSubmit={submit} noValidate className={readOnly ? "view-mode" : undefined}>
+      <FormToolbar
+        editable={!readOnly}
+        dirty={isDirty}
+        pending={isSubmitting}
+        submitLabel={mode === "create" ? "Simpan" : "Simpan perubahan"}
+        cancelTo={cancelTo}
+      />
+      {errors.root?.message && <Alert className="mb-6">{errors.root.message}</Alert>}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Data kontak</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="contact-name">Nama kontak</Label>
-            <Input
-              id="contact-name"
-              className="mt-1"
-              disabled={readOnly}
-              invalid={Boolean(errors.name)}
-              aria-describedby={errors.name ? "contact-name-error" : undefined}
-              {...register("name")}
-            />
-            {errors.name && (
-              <p id="contact-name-error" className="mt-1 text-sm text-danger">
-                {errors.name.message}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <Label htmlFor="contact-supplier">Peran</Label>
-            <div className="mt-1 space-y-2">
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-supplier"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  disabled={readOnly}
-                  aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
-                  {...register("isSupplier")}
-                />
-                Pemasok
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-customer"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  disabled={readOnly}
-                  aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
-                  {...register("isCustomer")}
-                />
-                Pelanggan
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-pbf"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  disabled={readOnly}
-                  aria-describedby={errors.isPbf ? "contact-pbf-error" : undefined}
-                  {...register("isPbf")}
-                />
-                PBF (pedagang besar farmasi, hanya untuk pemasok)
-              </label>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Data kontak</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <Label htmlFor="contact-name" required>
+                Nama kontak
+              </Label>
+              <Input
+                id="contact-name"
+                className="mt-1"
+                disabled={readOnly}
+                invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? "contact-name-error" : undefined}
+                {...register("name")}
+              />
+              {errors.name && <FieldError id="contact-name-error">{errors.name.message}</FieldError>}
             </div>
-            {errors.isSupplier && (
-              <p id="contact-supplier-error" className="mt-1 text-sm text-danger">
-                {errors.isSupplier.message}
-              </p>
-            )}
-            {errors.isPbf && (
-              <p id="contact-pbf-error" className="mt-1 text-sm text-danger">
-                {errors.isPbf.message}
-              </p>
-            )}
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="contact-phone">Telepon</Label>
+                <Input id="contact-phone" className="mt-1" inputMode="tel" disabled={readOnly} {...register("phone")} />
+              </div>
+              <div>
+                <Label htmlFor="contact-email">Email</Label>
+                <Input id="contact-email" className="mt-1" type="email" disabled={readOnly} {...register("email")} />
+              </div>
+            </div>
+
             <div>
               <Label htmlFor="contact-address">Alamat</Label>
-              <Input id="contact-address" className="mt-1" disabled={readOnly} {...register("address")} />
+              <Textarea id="contact-address" className="mt-1" disabled={readOnly} {...register("address")} />
             </div>
+
             <div>
-              <Label htmlFor="contact-phone">Telepon</Label>
-              <Input id="contact-phone" className="mt-1" disabled={readOnly} {...register("phone")} />
+              <Label htmlFor="contact-notes">Catatan</Label>
+              <Textarea id="contact-notes" className="mt-1" disabled={readOnly} {...register("notes")} />
             </div>
-            <div>
-              <Label htmlFor="contact-email">Email</Label>
-              <Input id="contact-email" className="mt-1" disabled={readOnly} {...register("email")} />
-            </div>
-          </div>
+          </CardContent>
+        </Card>
 
-          <div>
-            <Label htmlFor="contact-notes">Catatan</Label>
-            <Input id="contact-notes" className="mt-1" disabled={readOnly} {...register("notes")} />
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Peran dan status</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <fieldset
+              aria-describedby={
+                errors.isSupplier ? "contact-supplier-error" : errors.isPbf ? "contact-pbf-error" : undefined
+              }
+            >
+              <legend className="text-sm font-medium text-ink after:ml-0.5 after:text-danger after:content-['*']">
+                Peran
+              </legend>
+              <div className="mt-2 space-y-2">
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-supplier"
+                    type="checkbox"
+                    className="size-4 accent-brand-blue-dark"
+                    disabled={readOnly}
+                    aria-invalid={Boolean(errors.isSupplier) || undefined}
+                    aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
+                    {...register("isSupplier")}
+                  />
+                  Pemasok
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-customer"
+                    type="checkbox"
+                    className="size-4 accent-brand-blue-dark"
+                    disabled={readOnly}
+                    aria-invalid={Boolean(errors.isSupplier) || undefined}
+                    aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
+                    {...register("isCustomer")}
+                  />
+                  Pelanggan
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-pbf"
+                    type="checkbox"
+                    className="size-4 accent-brand-blue-dark"
+                    disabled={readOnly}
+                    aria-invalid={Boolean(errors.isPbf) || undefined}
+                    aria-describedby={errors.isPbf ? "contact-pbf-error" : undefined}
+                    {...register("isPbf")}
+                  />
+                  PBF (pedagang besar farmasi, hanya untuk pemasok)
+                </label>
+              </div>
+              {errors.isSupplier && (
+                <FieldError id="contact-supplier-error">{errors.isSupplier.message}</FieldError>
+              )}
+              {errors.isPbf && <FieldError id="contact-pbf-error">{errors.isPbf.message}</FieldError>}
+            </fieldset>
 
-          <div>
-            <Label htmlFor="contact-active">Status</Label>
-            <label className="mt-1 flex items-center gap-2 text-sm text-ink">
-              <input
-                id="contact-active"
-                type="checkbox"
-                className="size-4 accent-brand-blue-dark"
-                disabled={readOnly}
-                {...register("isActive")}
-              />
-              Aktif
-            </label>
-            <p className="mt-1 text-sm text-ink-muted">Kontak dinonaktifkan, tidak dihapus.</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {!readOnly && (
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <Spinner label="Menyimpan…" />
-          ) : mode === "create" ? (
-            "Simpan"
-          ) : (
-            "Simpan perubahan"
-          )}
-        </Button>
-      )}
+            <Switch
+              label="Aktif"
+              description="Kontak dinonaktifkan, tidak dihapus."
+              disabled={readOnly}
+              {...register("isActive")}
+            />
+          </CardContent>
+        </Card>
+      </div>
     </form>
   );
 }
