@@ -5,12 +5,12 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
 import { useProduct } from "../hooks/useProducts";
@@ -32,7 +32,13 @@ export function ProductDetailPage() {
     );
   }
   if (query.isLoading || taxes.isLoading) {
-    return <Spinner label="Memuat produk…" />;
+    return (
+    <PageLoading
+      title="Produk"
+      back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+      label="Memuat produk…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -56,7 +62,13 @@ export function ProductDetailPage() {
   }
   const product = query.data;
   if (!product) {
-    return <Spinner label="Memuat produk…" />;
+    return (
+    <PageLoading
+      title="Produk"
+      back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+      label="Memuat produk…"
+    />
+  );
   }
 
   return (
@@ -70,18 +82,19 @@ export function ProductDetailPage() {
             <EditAction to={PATHS.masterdata.products.edit(product.id)} />
           </PermissionGate>
         }
+        meta={
+          <RecordMeta
+            createdAt={product.createdAt}
+            updatedAt={product.updatedAt}
+            createdBy={product.createdBy}
+            updatedBy={product.updatedBy}
+          >
+            <Badge tone={product.isSold ? "success" : "neutral"}>
+              {product.isSold ? "Dijual" : "Tidak dijual"}
+            </Badge>
+          </RecordMeta>
+        }
       />
-
-      <RecordMeta
-        createdAt={product.createdAt}
-        updatedAt={product.updatedAt}
-        createdBy={product.createdBy}
-        updatedBy={product.updatedBy}
-      >
-        <Badge tone={product.isSold ? "success" : "neutral"}>
-          {product.isSold ? "Dijual" : "Tidak dijual"}
-        </Badge>
-      </RecordMeta>
 
       <ProductForm
         mode="edit"

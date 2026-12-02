@@ -3,12 +3,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
 import { useProduct, useUpdateProduct } from "../hooks/useProducts";
@@ -33,7 +33,13 @@ export function ProductEditPage() {
     );
   }
   if (query.isLoading || taxes.isLoading) {
-    return <Spinner label="Memuat produk…" />;
+    return (
+    <PageLoading
+      title="Ubah produk"
+      back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+      label="Memuat produk…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -57,17 +63,28 @@ export function ProductEditPage() {
   }
   const product = query.data;
   if (!product) {
-    return <Spinner label="Memuat produk…" />;
+    return (
+    <PageLoading
+      title="Ubah produk"
+      back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+      label="Memuat produk…"
+    />
+  );
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Ubah ${product.name}`} back={{ to: PATHS.masterdata.products.list, label: "Produk" }} />
-      <RecordMeta
-        createdAt={product.createdAt}
-        updatedAt={product.updatedAt}
-        createdBy={product.createdBy}
-        updatedBy={product.updatedBy}
+      <PageHeader
+        title={`Ubah ${product.name}`}
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        meta={
+          <RecordMeta
+            createdAt={product.createdAt}
+            updatedAt={product.updatedAt}
+            createdBy={product.createdBy}
+            updatedBy={product.updatedBy}
+          />
+        }
       />
       <ProductForm
         mode="edit"

@@ -4,11 +4,11 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import { useAccessGroup } from "../hooks/useAccessGroups";
@@ -35,7 +35,13 @@ export function AccessGroupDetailPage() {
   }
 
   if (group.isLoading || permissions.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (group.isError) {
@@ -62,7 +68,13 @@ export function AccessGroupDetailPage() {
 
   const data = group.data;
   if (!data) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   return (
@@ -78,14 +90,16 @@ export function AccessGroupDetailPage() {
             </PermissionGate>
           )
         }
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
 
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
-      />
       <AccessGroupForm
         mode="edit"
         readOnly

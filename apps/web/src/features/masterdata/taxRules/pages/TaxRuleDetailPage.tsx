@@ -4,6 +4,7 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
@@ -11,7 +12,6 @@ import { formatDecimalString } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { useTaxRule } from "../hooks/useTaxRules";
 
@@ -30,7 +30,13 @@ export function TaxRuleDetailPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat aturan pajak…" />;
+    return (
+    <PageLoading
+      title="Aturan pajak"
+      back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+      label="Memuat aturan pajak…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -44,7 +50,13 @@ export function TaxRuleDetailPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat aturan pajak…" />;
+    return (
+    <PageLoading
+      title="Aturan pajak"
+      back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+      label="Memuat aturan pajak…"
+    />
+  );
   }
 
   return (
@@ -58,13 +70,14 @@ export function TaxRuleDetailPage() {
             <EditAction to={PATHS.masterdata.taxRules.edit(data.id)} />
           </PermissionGate>
         }
-      />
-
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
 
       <Card>

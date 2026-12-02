@@ -4,9 +4,9 @@ import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/us
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { flash } from "@/shared/list/flashState";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { UserForm } from "../components/UserForm";
 import { useCreateUser } from "../hooks/useUsers";
@@ -25,7 +25,13 @@ export function UserCreatePage() {
   const createUser = useCreateUser();
 
   if (canReadGroups && groups.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Pengguna baru"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (canReadGroups && groups.isError) {

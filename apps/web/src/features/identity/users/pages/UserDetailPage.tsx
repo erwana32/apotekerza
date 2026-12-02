@@ -9,6 +9,7 @@ import { useAuth } from "@/shared/auth/AuthProvider";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
@@ -17,7 +18,6 @@ import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { ResetUserPasswordDialog } from "../components/ResetUserPasswordDialog";
 import { useResetUserPassword, useUser } from "../hooks/useUsers";
@@ -48,7 +48,13 @@ export function UserDetailPage() {
   }
 
   if (user.isLoading) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   if (user.isError) {
@@ -64,7 +70,13 @@ export function UserDetailPage() {
 
   const data = user.data;
   if (!data) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   const names = groupNameMap(groups.data ?? []);
@@ -84,13 +96,14 @@ export function UserDetailPage() {
             <EditAction to={PATHS.identity.users.edit(data.id)} />
           </PermissionGate>
         }
-      />
-
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
 
       {resetDone && (

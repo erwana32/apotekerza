@@ -8,6 +8,8 @@ export type PageHeaderProps = {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** One quiet line under the description, for example the `RecordMeta` of a record. */
+  meta?: ReactNode;
   /** A way back to the parent list, shown above the title (for example "Produk"). */
   back?: { to: string; label: string };
   className?: string;
@@ -17,7 +19,7 @@ export type PageHeaderProps = {
  * PageHeader is the heading of every screen. It also sets the document title,
  * so the browser tab always names the current screen.
  */
-export function PageHeader({ title, description, actions, back, className }: PageHeaderProps) {
+export function PageHeader({ title, description, meta, actions, back, className }: PageHeaderProps) {
   useEffect(() => {
     document.title = `${title} · Apotek Erza`;
   }, [title]);
@@ -36,6 +38,7 @@ export function PageHeader({ title, description, actions, back, className }: Pag
         )}
         <h1 className="text-2xl font-semibold text-ink">{title}</h1>
         {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+        {meta && <div className="mt-2">{meta}</div>}
       </div>
       {actions && <div className="flex items-center gap-2 print:hidden">{actions}</div>}
     </header>

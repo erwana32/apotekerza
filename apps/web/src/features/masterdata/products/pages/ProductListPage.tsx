@@ -143,7 +143,7 @@ export function ProductListPage() {
     <div>
       <PageHeader
         title="Produk"
-        description="Master produk: definisi barang, satuan, dan harga. Bukan Daftar Produk yang mengikuti stok."
+        description="Definisi barang, satuan, dan harga jual."
         actions={
           <PermissionGate permission="masterdata.product.write">
             <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" />

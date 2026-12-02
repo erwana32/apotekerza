@@ -65,7 +65,7 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <AppLogo size={56} />
-          <h1 className="text-xl font-semibold text-ink">Masuk ke Apotek Erza</h1>
+          <h1 className="text-2xl font-semibold text-ink">Masuk ke Apotek Erza</h1>
           <p className="text-sm text-ink-muted">Sistem ERP Apotek</p>
         </div>
 

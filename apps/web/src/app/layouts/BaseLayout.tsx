@@ -42,10 +42,10 @@ function itemClass(isActive: boolean, size: string) {
  * with the position of the current screen and the account menu.
  *
  * The sidebar follows docs/design-system.md section 2. From 768 px up it is a
- * light side panel that stays in place while the page scrolls (a thin blue,
- * pink, and green line on top; blue for the logo and links; green for the
- * selected item; pink on hover), with groups that open and close independently
- * and a 72 px icon rail when collapsed. On a phone it is a bar that stays at
+ * light side panel that stays in place while the page scrolls (the selected
+ * item is a blue tint with a blue bar, icon, and label; hover is the pink
+ * tint), with groups that open and close independently and a 72 px icon rail
+ * when collapsed. On a phone it is a bar that stays at
  * the top with a menu button; the menu opens as a panel under the bar and closes
  * when the user picks a screen. Printing hides the shell (`index.css`).
  */

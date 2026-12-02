@@ -4,6 +4,7 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { RecordMeta } from "@/shared/components/RecordMeta";
@@ -12,7 +13,6 @@ import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { useCompany } from "../hooks/useCompany";
 
@@ -30,7 +30,12 @@ export function CompanyDetailPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Data apotek"
+      label="Memuat data apotek…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -43,29 +48,35 @@ export function CompanyDetailPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Data apotek"
+      label="Memuat data apotek…"
+    />
+  );
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={data.name}
-        description="Identitas apotek yang tercetak pada dokumen. Percabangan (cabang) tidak dikelola di layar ini."
+        description="Identitas apotek yang tercetak pada dokumen. Cabang belum dikelola di layar ini."
         actions={
           <PermissionGate permission="masterdata.company.write">
             <EditAction to={PATHS.masterdata.companies.edit(data.id)} />
           </PermissionGate>
         }
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
 
       <FlashNotice />
-
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
-      />
 
       <Card>
         <CardHeader>

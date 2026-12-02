@@ -23,7 +23,7 @@ export function RecordMeta({ createdAt, updatedAt, createdBy, updatedBy, childre
   return (
     <section
       aria-label="Dibuat oleh dan diubah oleh"
-      className="-mt-3 mb-6 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-ink-muted"
+      className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-ink-muted"
     >
       <p>
         Dibuat {formatDateTime(createdAt)} oleh{" "}

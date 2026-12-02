@@ -2,11 +2,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { TaxRuleForm } from "../components/TaxRuleForm";
 import { useTaxRule, useUpdateTaxRule } from "../hooks/useTaxRules";
@@ -29,7 +30,13 @@ export function TaxRuleEditPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat aturan pajak…" />;
+    return (
+    <PageLoading
+      title="Ubah aturan pajak"
+      back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+      label="Memuat aturan pajak…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -43,7 +50,13 @@ export function TaxRuleEditPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat aturan pajak…" />;
+    return (
+    <PageLoading
+      title="Ubah aturan pajak"
+      back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+      label="Memuat aturan pajak…"
+    />
+  );
   }
 
   const defaultValues: TaxRuleFormValues = {
@@ -58,6 +71,14 @@ export function TaxRuleEditPage() {
         back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title={`Ubah ${data.name}`}
         description="Tarif berlaku juga untuk produk yang sudah memakai aturan ini."
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
       <TaxRuleForm
         cancelTo={PATHS.masterdata.taxRules.list}

@@ -5,6 +5,7 @@ import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
@@ -12,7 +13,6 @@ import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { useContact } from "../hooks/useContacts";
 
@@ -31,7 +31,13 @@ export function ContactDetailPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -45,7 +51,13 @@ export function ContactDetailPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
 
   return (
@@ -59,13 +71,14 @@ export function ContactDetailPage() {
             <EditAction to={PATHS.masterdata.contacts.edit(data.id)} />
           </PermissionGate>
         }
-      />
-
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
 
       <Card>

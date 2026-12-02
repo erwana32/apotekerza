@@ -16,7 +16,8 @@ export function ChangeOwnPasswordPage() {
     <div>
       <PageHeader
         title="Ubah kata sandi"
-        description="Ganti kata sandi akun Anda sendiri."
+        back={{ to: PATHS.home, label: "Dashboard" }}
+        description="Untuk akun Anda sendiri."
       />
       <ChangeOwnPasswordForm
         cancelTo={PATHS.home}

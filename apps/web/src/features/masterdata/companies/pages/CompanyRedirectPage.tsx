@@ -1,10 +1,10 @@
 import { Navigate } from "react-router-dom";
 
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { messageForCode } from "@/shared/errorMessages";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
-import { Spinner } from "@/shared/ui/Spinner";
 
 /**
  * CompanyRedirectPage is the sidebar entry for "Perusahaan / Apotek". There is
@@ -15,7 +15,12 @@ export function CompanyRedirectPage() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Data apotek"
+      label="Memuat data apotek…"
+    />
+  );
   }
   if (!user) {
     return (

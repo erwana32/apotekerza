@@ -2,11 +2,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { ContactForm } from "../components/ContactForm";
 import { useContact, useUpdateContact } from "../hooks/useContacts";
@@ -29,7 +30,13 @@ export function ContactEditPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Ubah kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -43,7 +50,13 @@ export function ContactEditPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Ubah kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
 
   const defaultValues: ContactFormValues = {
@@ -60,7 +73,19 @@ export function ContactEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }} title={`Ubah ${data.name}`} description="Peran dan data kontak dapat diubah." />
+      <PageHeader
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        title={`Ubah ${data.name}`}
+        description="Peran dan data kontak dapat diubah."
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
+      />
       <ContactForm
         cancelTo={PATHS.masterdata.contacts.list}
         mode="edit"

@@ -2,9 +2,9 @@ import { useNavigate } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { flash } from "@/shared/list/flashState";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import { useCreateAccessGroup } from "../hooks/useAccessGroups";
@@ -17,7 +17,13 @@ export function AccessGroupCreatePage() {
   const createGroup = useCreateAccessGroup();
 
   if (permissions.isLoading) {
-    return <Spinner label="Memuat daftar izin…" />;
+    return (
+    <PageLoading
+      title="Grup akses baru"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat daftar izin…"
+    />
+  );
   }
 
   if (permissions.isError) {

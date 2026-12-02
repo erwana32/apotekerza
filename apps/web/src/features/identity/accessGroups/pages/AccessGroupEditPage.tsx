@@ -2,12 +2,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import {
@@ -38,7 +38,13 @@ export function AccessGroupEditPage() {
   }
 
   if (group.isLoading || permissions.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Ubah grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (group.isError) {
@@ -65,7 +71,13 @@ export function AccessGroupEditPage() {
 
   const data = group.data;
   if (!data) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Ubah grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
   const defaultValues = {
     name: data.name,
@@ -75,17 +87,19 @@ export function AccessGroupEditPage() {
 
   if (data.isBuiltin) {
     return (
-      <div>
+      <div className="space-y-6">
         <PageHeader
           back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
           title={data.name}
           description="Grup bawaan Administrator."
-        />
-        <RecordMeta
-          createdAt={data.createdAt}
-          updatedAt={data.updatedAt}
-          createdBy={data.createdBy}
-          updatedBy={data.updatedBy}
+          meta={
+            <RecordMeta
+              createdAt={data.createdAt}
+              updatedAt={data.updatedAt}
+              createdBy={data.createdBy}
+              updatedBy={data.updatedBy}
+            />
+          }
         />
         <AccessGroupForm
           mode="edit"
@@ -104,6 +118,14 @@ export function AccessGroupEditPage() {
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={`Ubah ${data.name}`}
         description="Ubah nama, status, dan izin grup."
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
       <AccessGroupForm
         mode="edit"

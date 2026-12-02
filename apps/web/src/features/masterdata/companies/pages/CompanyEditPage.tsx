@@ -2,11 +2,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { flash } from "@/shared/list/flashState";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { CompanyForm } from "../components/CompanyForm";
 import { useCompany, useUpdateCompany } from "../hooks/useCompany";
@@ -29,7 +30,13 @@ export function CompanyEditPage() {
     );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Ubah data apotek"
+      back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+      label="Memuat data apotek…"
+    />
+  );
   }
   if (query.isError) {
     return (
@@ -43,7 +50,13 @@ export function CompanyEditPage() {
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Ubah data apotek"
+      back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+      label="Memuat data apotek…"
+    />
+  );
   }
 
   const defaultValues: CompanyFormValues = {
@@ -63,6 +76,14 @@ export function CompanyEditPage() {
       <PageHeader
         title={`Ubah ${data.name}`}
         back={{ to: PATHS.masterdata.companies.detail(data.id), label: "Data apotek" }}
+        meta={
+          <RecordMeta
+            createdAt={data.createdAt}
+            updatedAt={data.updatedAt}
+            createdBy={data.createdBy}
+            updatedBy={data.updatedBy}
+          />
+        }
       />
       <CompanyForm
         cancelTo={PATHS.masterdata.companies.detail(data.id)}
