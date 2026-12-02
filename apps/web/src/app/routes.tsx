@@ -17,7 +17,9 @@ export const appRoutes: AppRoute[] = [
     path: PATHS.home,
     title: "Dashboard",
     element: <DashboardPage />,
-    menu: { group: "Beranda", label: "Dashboard", icon: LayoutDashboard },
+    // Dashboard is a group like Identitas and Master Data: it will get more
+    // screens later, so the first one is "Ringkasan" inside the group.
+    menu: { group: "Dashboard", label: "Ringkasan", icon: LayoutDashboard },
   },
   ...identityRoutes,
   ...masterdataRoutes,

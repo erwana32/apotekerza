@@ -10,7 +10,7 @@ const routes: AppRoute[] = [
     path: "/",
     title: "Dashboard",
     element: null,
-    menu: { group: "Beranda", label: "Dashboard", icon: Icon },
+    menu: { group: "Dashboard", label: "Ringkasan", icon: Icon },
   },
   {
     path: "/identity/users",
@@ -21,10 +21,10 @@ const routes: AppRoute[] = [
   },
   {
     path: "/identity/access-groups",
-    title: "Grup Akses",
+    title: "Grup akses",
     permission: "identity.group.read",
     element: null,
-    menu: { group: "Identitas", label: "Grup Akses", icon: Icon },
+    menu: { group: "Identitas", label: "Grup akses", icon: Icon },
   },
   {
     // A detail route must never appear in the menu.
@@ -38,7 +38,7 @@ const routes: AppRoute[] = [
 describe("buildMenu", () => {
   it("groups entries in route order and skips routes without a menu", () => {
     const menu = buildMenu(routes);
-    expect(menu.map((group) => group.label)).toEqual(["Beranda", "Identitas"]);
+    expect(menu.map((group) => group.label)).toEqual(["Dashboard", "Identitas"]);
     expect(menu[1].items.map((item) => item.path)).toEqual([
       "/identity/users",
       "/identity/access-groups",
@@ -49,13 +49,13 @@ describe("buildMenu", () => {
 describe("filterMenu", () => {
   it("hides entries without permission and keeps entries that need none", () => {
     const menu = filterMenu(buildMenu(routes), (permission) => permission === "identity.group.read");
-    expect(menu.map((group) => group.label)).toEqual(["Beranda", "Identitas"]);
-    expect(menu[1].items.map((item) => item.label)).toEqual(["Grup Akses"]);
+    expect(menu.map((group) => group.label)).toEqual(["Dashboard", "Identitas"]);
+    expect(menu[1].items.map((item) => item.label)).toEqual(["Grup akses"]);
   });
 
   it("drops a group that becomes empty", () => {
     const menu = filterMenu(buildMenu(routes), () => false);
-    expect(menu.map((group) => group.label)).toEqual(["Beranda"]);
-    expect(menu[0].items.map((item) => item.label)).toEqual(["Dashboard"]);
+    expect(menu.map((group) => group.label)).toEqual(["Dashboard"]);
+    expect(menu[0].items.map((item) => item.label)).toEqual(["Ringkasan"]);
   });
 });
