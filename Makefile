@@ -1,4 +1,4 @@
-.PHONY: help gen gen-check lint test test-integration test-e2e check-naming check-docs check-docs-diff check dev-up dev-down dc stg-up stg-down prod-up prod-down
+.PHONY: help gen gen-check lint test test-integration test-e2e check-naming check-docs check-docs-diff check-design check dev-up dev-down dc stg-up stg-down prod-up prod-down
 
 BACKEND_DIR := apps/backend
 WEB_DIR := apps/web
@@ -45,10 +45,13 @@ check-naming: ## Check file naming rules
 check-docs: ## Check that the documents match the code (status, tables, permissions, operations, error codes, links)
 	@bash scripts/check-docs.sh
 
+check-design: ## Check the UI rules of docs/design-system.md (no colour literals, accent colours not as text)
+	@bash scripts/check-design.sh
+
 check-docs-diff: ## Like check-docs, and fail if changed code has no document change (run before a PR)
 	@DOCS_BASE=origin/main bash scripts/check-docs.sh
 
-check: check-naming check-docs gen-check lint test ## Gate before merging
+check: check-naming check-docs check-design gen-check lint test ## Gate before merging
 
 dev-up: ## Start the local dev environment
 	@docker compose -f $(COMPOSE) up -d --build

@@ -85,10 +85,10 @@ Bug: <what happens, what should happen>. First write a failing test that reprodu
 | Phase | Status |
 |---|---|
 | 0. Repository bootstrap (0.1–0.6) | Done. Merged on `main`. Technology choices are in ADR-0009 |
-| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.2b** password change and reset (backend): done (PR #12). **1.3a** web setup: done (PR #9). **1.3b** app shell and login: done (PR #10). CSV export fix: done (PR #11). **1.3c** identity screens: done (PR #14). **1.4** masterdata backend: done (PR #18). **1.5** masterdata screens: not started |
+| 1. Foundation | In progress. **1.1** shared building blocks: done (PR #2). **1.2** identity backend: done (PR #3 data layer; PR #5 `app/` and `httpapi/` layers, argon2id, cookie sessions, 13 endpoints, permission guard from the spec, `cmd/createadmin`; hardening in `fix/identity-hardening`: createadmin in the image, last-Administrator protection, login timing, session error handling). Open decisions are in `docs/modules/identity.md` ("Known limitations"). **1.2b** password change and reset (backend): done (PR #12). **1.3a** web setup: done (PR #9). **1.3b** app shell and login: done (PR #10). CSV export fix: done (PR #11). **1.3c** identity screens: done (PR #14). **1.4** masterdata backend: done (PR #18). **1.5** masterdata screens: not started. **1.6** shell and design migration (sidebar, tokens, Inter, dashboard cards): not started |
 | 2–8 | Not started |
 
-Prompts were reviewed against the repository on 2026-11-30. Update this table when a phase or prompt is finished. Current decisions live in `docs/adr/` (0001 modular monolith with one schema, Odoo style; 0004 append-only ledger; 0005 stock per batch and FEFO; 0008 OpenCode and rules; 0009 Phase 0 technology; 0010 Odoo-style documents, screens, history).
+Prompts were reviewed against the repository on 2026-11-30. Update this table when a phase or prompt is finished, and close the phase as `docs/README.md` ("Closing a phase") says: `source/learn.md` and the module documents are brought up to date in the last change of the phase, before the pull request. Current decisions live in `docs/adr/` (0001 modular monolith with one schema, Odoo style; 0004 append-only ledger; 0005 stock per batch and FEFO; 0008 OpenCode and rules; 0009 Phase 0 technology; 0010 Odoo-style documents, screens, history).
 
 ## Where the code lives
 
@@ -248,10 +248,22 @@ Update docs/modules/masterdata.md.
 **Prompt 1.5: masterdata frontend**
 
 ```text
-Build the masterdata screens with the shared list-view blocks from Prompt 1.3b (search, filters, CSV export of loaded rows, print) and a form view per ADR-0010 for each resource: product master list and form exactly as the section "Product master detail" of docs/modules/masterdata.md describes (list columns and filters; form sections basic information, product price with the optional margin view, purchase rules, additional information; SKU generator; min_stock and max_stock entered only in the product's smallest unit with the unit name shown next to the field; tiered units; HET and reference cost per smallest unit; status Dijual/Tidak dijual; deferred features shown as disabled with a note), contacts, units, tax rules. This is the product master screen, not the Product List (stock joined with master) which comes in Phase 3. Indonesian UI text, id-ID number formatting, permissions on routes, tests per apps/web/AGENTS.md.
+Build the masterdata screens with the shared list-view blocks from Prompt 1.3b (search, filters, CSV export of loaded rows, print) and a form view per ADR-0010 for each resource: product master list and form exactly as the section "Product master detail" of docs/modules/masterdata.md describes (list columns and filters; form sections basic information, product price with the optional margin view, purchase rules, additional information; SKU generator; min_stock and max_stock entered only in the product's smallest unit with the unit name shown next to the field; tiered units; HET and reference cost per smallest unit; status Dijual/Tidak dijual; deferred features shown as disabled with a note), contacts, units, tax rules. This is the product master screen, not the Product List (stock joined with master) which comes in Phase 3. Indonesian UI text, id-ID number formatting, permissions on routes, tests per apps/web/AGENTS.md. Follow docs/design-system.md and docs/branding.md; run make check-design.
 ```
 
-**Exit criteria:** create the first Administrator with `createadmin`, log in from the browser, create a group and a user, change a password, create products with tiered units; the audit log records the actions; the Playwright test from 1.3c passes against the dev stack; `make check` green. Update `source/learn.md` if any documented step changed.
+**Prompt 1.6: shell and design migration** (no new features; run after 1.5 is merged)
+
+```text
+Migrate the web app to the interface rules already decided in docs/branding.md ("Interface tokens", "Font") and docs/design-system.md, without changing any behaviour, route, permission, or API call. Work in small steps and wait for my OK after each.
+1. Sidebar and shell (BaseLayout): frame brand-blue-dark with white text; the expanded group's items on a white rounded panel, collapsed groups as plain headings; hover brand-pink-soft with ink text; selected item brand-green-soft, bold, aria-current="page"; the logo (AppLogo, never recoloured) inside a white circle; a 72 px icon rail when collapsed, with title tooltips, and the collapse/expand toggle available on every screen. Propose, before building, whether the collapsed state is remembered (browser storage wrapped in try/catch, never required to render). Keep the user area (Ubah kata sandi, logout) at the bottom left.
+2. Shared UI blocks (shared/ui, shared/list, shared/history): primary button brand-blue-dark with a white label; ghost buttons, tabs, and list options hover brand-pink-soft; selected segments and confirm buttons brand-green-soft; badges and alerts on the tints; cards, table containers, and dialogs rounded-2xl with a 1 px line border and a very light shadow; controls rounded-lg. Colours only from the tokens in src/index.css.
+3. Font: bundle Inter as docs/branding.md "Font" decides (npm package @fontsource/inter, weights 400, 600, 700, Latin only, imported once in the app entry; verify the package and file names first and tell me before installing). Add tabular figures to money, quantity, and date columns. Propose one size scale (headings, body, table, caption) and a spacing/density scale; record both in docs/design-system.md after I approve them.
+4. Dashboard: build the card kinds of docs/branding.md (growth, hero, mini, transaction summary) and the 6 px load bar as shared blocks with Vitest tests. The Dashboard page shows only what exists today (welcome, shortcuts the user may open); no invented numbers. Real figures arrive with Phases 2 to 6.
+5. Proof: screenshots of the login page, the Dashboard, a list, and a form, with the sidebar expanded and collapsed, at desktop and phone width. Existing Vitest tests stay green and the Playwright test is not run without my credentials.
+Rules: follow docs/design-system.md; run make check-design and make check; update docs/branding.md and docs/design-system.md (status, type and spacing scale, the open items you closed), source/learn.md (what the person now sees in the browser), and list every document you updated after each step.
+```
+
+**Exit criteria:** create the first Administrator with `createadmin`, log in from the browser, create a group and a user, change a password, create products with tiered units; the audit log records the actions; the Playwright test from 1.3c passes against the dev stack; the app shell uses the interface tokens and Inter (1.6); `make check` green. Update `source/learn.md` if any documented step changed.
 
 ---
 
@@ -394,7 +406,7 @@ Add void: a reversing document with reversing stock movements and a reversing jo
 **Prompt 6.4: receipt and POS ergonomics**
 
 ```text
-Add receipt printing from the browser (58/80 mm print CSS, Indonesian text), barcode scanner input (keyboard type), and a full-screen touch-friendly PosLayout. Add the Sales report (by period, session, product, payment channel) and gross profit per sale (sale minus batch cost) with CSV export and print.
+Add receipt printing from the browser (58/80 mm print CSS, Indonesian text), barcode scanner input (keyboard type), and a touch-friendly PosLayout rendered inside the app shell (the sidebar stays and can collapse; see docs/design-system.md). Add the Sales report (by period, session, product, payment channel) and gross profit per sale (sale minus batch cost) with CSV export and print.
 ```
 
 **Prompt 6.5: prescription hook**

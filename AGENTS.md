@@ -68,6 +68,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 | File, table, route, or API names | `docs/conventions/naming.md` |
 | Pharmacy terms | `docs/glossary.md` |
 | Logo, colours, any branded UI or printed document | `docs/branding.md` |
+| Any screen, layout, or UI component | `docs/design-system.md` (then `docs/branding.md` for tokens) |
 
 ## Skills
 
@@ -83,7 +84,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 
 ## Documentation travels with code
 
-Every change updates its documents **in the same change**, using the table "Keeping documents current" in `docs/README.md` (endpoint, migration, permission, error code, screen, rule, term, phase, command, colours, naming). A step is not done until the table has been applied. A new architecture decision needs an ADR in `docs/adr/` (skill `write-adr`). ADRs describe the **current** decision. When a decision changes, edit the ADR so it states the new decision and add a dated line to its Change log; do not leave a chain of superseded ADRs.
+Every change updates its documents **in the same change**, using the table "Keeping documents current" in `docs/README.md` (endpoint, migration, permission, error code, screen, rule, term, phase, command, colours, naming). A step is not done until the table has been applied. When the last step of a phase or numbered prompt is done, also apply "Closing a phase" in `docs/README.md` (`source/learn.md` and the module documents) before the developer opens the pull request. A new architecture decision needs an ADR in `docs/adr/` (skill `write-adr`). ADRs describe the **current** decision. When a decision changes, edit the ADR so it states the new decision and add a dated line to its Change log; do not leave a chain of superseded ADRs.
 
 `make check-docs` (inside `make check`) detects a table, permission, operation, or error code missing from its module document, an invalid or stale module status, dead links, and leftover placeholders. Run `make check-docs-diff` before a PR: it also fails when a module's code changed without its document. If a check fails, fix the document, never the check. When a document and the code disagree, report it instead of choosing silently (`docs/README.md`, rule 3).
 

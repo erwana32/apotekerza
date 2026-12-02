@@ -1,6 +1,6 @@
 # Branding
 
-The company logo of **Apotek Erza**: where it comes from, how to use it, and the brand colours. The source files live in `source/` and are the **only** source of the logo.
+The company logo of **Apotek Erza**: where it comes from, how to use it, and the brand colours. The source files live in `source/` and are the **only** source of the logo. Layout, screen patterns, components, and accessibility rules are in `docs/design-system.md`; this document holds the logo, colours, and tokens.
 
 ## Source files
 
@@ -69,9 +69,18 @@ Rules:
 5. **Shape and depth:** cards, table containers, and dialogs use `rounded-2xl` (16 px) with a 1 px `line` border and a very light shadow; controls (buttons, inputs, selects) use `rounded-lg` (8 px). Dashboard cards come in four kinds: growth card (compact, delta chip top right), hero card (thick left accent, soft gradient), mini card (4 px left accent, inline icon), transaction summary card (thin blue-pink-green line on top, icon above the title). Load bars are 6 px, track `surface-muted`, fill a blue gradient (`brand.blue-dark` to `brand.blue`); rank 1 uses blue to pink.
 6. **Dashboard references:** the card kinds and bar styling follow the sales dashboard of the existing apotekerza web dashboard.
 
-## Open items
+### Font (decided 2026-12-02)
 
-- **Font:** `Inter` is named first in the font stack but no font file is bundled, so each device falls back to its system font. Decide whether to self-host Inter (weights 400, 600, 700, with tabular numbers for money columns) and agree one size and weight scale.
+**Inter is bundled** (self-hosted), so every device shows the same letters and the app needs no internet connection or third-party font service. Inter is licensed under the SIL Open Font License, which allows bundling.
+
+- **Weights:** 400 (text), 600 (labels, table headings, menu), 700 (page and card titles). No other weight is loaded.
+- **Subset:** Latin only (Indonesian needs nothing else).
+- **Numbers:** money, quantity, and date columns use tabular figures (Tailwind `tabular-nums`, `font-variant-numeric: tabular-nums`) so digits line up.
+- **Stack:** `"Inter"` first, then the system fonts already listed in `--font-sans` of `apps/web/src/index.css`, which stay as the fallback while the file loads.
+- **How:** through the npm package `@fontsource/inter` (static files `latin-400`, `latin-600`, `latin-700`), imported once in the app entry so Vite emits the files with the build and nothing is fetched at run time from outside. Verify the package name and file names when installing.
+- **Status:** decided, not yet implemented. It is done in the slice that migrates `BaseLayout` and the shared UI blocks to the interface tokens (Prompt 1.6 in `source/start-setup.md`, after Phase 1.5); that slice also fixes one size scale (`docs/design-system.md`, open items). Printed receipts and labels use the same font, or the system monospace for thermal paper, decided when they are built.
+
+## Open items
 
 - **Raster vs vector:** `logo-mark.png` is not pixel-identical to `logo.svg` (about 0.5% of pixels differ along edges and small details), so prefer the SVG when exactness matters or the logo is shown large.
 - A monochrome version (for thermal receipts) is not provided. Derive it from the SVG when first needed.

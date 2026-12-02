@@ -11,7 +11,8 @@ Docs, rules, and ADRs are written in **English**. User-facing text (UI, receipts
 | `adr/NNNN-<title>.md` | One architecture decision per file (`0000-template.md` is the template) |
 | `conventions/naming.md` | Naming standard for files, tables, API, routes, permissions |
 | `glossary.md` | Indonesian pharmacy term ↔ English identifier in code |
-| `branding.md` | Company logo source (`source/`), usage rules, brand colours |
+| `branding.md` | Company logo source (`source/`), usage rules, brand colours, interface tokens |
+| `design-system.md` | App shell, screen patterns, shared components, language and formats, accessibility, printing |
 | `prd/` (see `prd/README.md`) | One product requirements document per phase, written by the developer before the phase starts. Overrides provisional assumptions in the module docs |
 | `runbooks/` (see `runbooks/README.md`) | Operational procedures (backup, restore, release) |
 
@@ -32,11 +33,24 @@ Documents are updated in the same change as the code, never later. Three layers 
 | A screen or route | The Screens section of the module document |
 | A business rule or a decision you were given | The module document, as a dated line ("Decided by the developer on YYYY-MM-DD"); an ADR when it is an architecture decision (skill `write-adr`) |
 | An Indonesian term or an identifier | `docs/glossary.md` |
-| A prompt or phase is merged | The Progress table in `source/start-setup.md` (`done (PR #n)`, the real number, never a placeholder) and the module status line |
+| A prompt or phase is finished | The steps in "Closing a phase" below: `source/learn.md`, the module documents, the Progress table in `source/start-setup.md` (`done (PR #n)`, the real number, never a placeholder), and the module status line |
 | A command, make target, environment variable, or deployment file | `source/learn.md`, the `Makefile` help text, and `deploy/AGENTS.md` |
 | Colours, logo, or interface tokens | `docs/branding.md` and `apps/web/src/index.css` |
+| The app shell, a screen pattern, a shared UI component, or a UI rule | `docs/design-system.md` (and `apps/web/AGENTS.md` when the folder or code rule changes) |
 | A naming rule | `docs/conventions/naming.md` and `scripts/check-naming.sh` |
 | A new document or folder | The map above |
+
+### Closing a phase
+
+A phase (or a numbered prompt such as 1.4) is not done until its documents are brought up to date, in the last change of that phase, before the pull request is opened. The agent does this as the final step and lists every document it touched:
+
+1. `source/learn.md`: what a person can now do or see. Add or refresh the steps for the new capability (tables in the database, new commands, API calls, screens, troubleshooting rows), update the migration list and the "Where to go next" pointer, and re-run every command you changed. A command you could not run is marked as not yet run.
+2. The module documents the phase touched (`docs/modules/<module>.md`): status line, Screens, Endpoints, Permissions, Error codes, Deferred.
+3. `docs/glossary.md` for new terms, `docs/branding.md` for interface changes, and an ADR change log line for a changed decision.
+4. `source/start-setup.md`: the Progress row (`done (PR #n)` with the real number) and the Phase heading.
+5. `AGENTS.md` or a nested `AGENTS.md` only when a rule changed.
+
+`make check-docs-diff` fails when the Progress table marks a prompt as done but `source/learn.md` did not change in the same diff.
 
 A script can detect a missing document but cannot write it. If a check fails, fix the document, never the check.
 
