@@ -102,6 +102,7 @@ The developer is learning while building, not only using. Work in small steps an
 
 - One branch per vertical slice. Commit messages in English, Conventional Commits style (`feat(inventory): ...`).
 - Merge to `main` only after `make check` is green.
+- **Versions:** one version for the whole system, set only by a git tag that the developer creates and pushes, starting after Phase 1 (`docs/conventions/versioning.md`). Agents never create, move, or push a tag and never invent a release number.
 - Agents **never** `git push`. `git commit` always asks first. Destructive commands (`git reset --hard`, `rm -rf`, `docker compose down -v`) are denied by `opencode.json`.
 - The `plan` and `reviewer` agents are read-only.
 - If these rules conflict with a request, state the conflict and ask. Never silently break a rule.

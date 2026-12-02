@@ -10,6 +10,7 @@ Docs, rules, and ADRs are written in **English**. User-facing text (UI, receipts
 | `modules/<module>.md` | One file per module: responsibilities, status, domain rules, permissions, error codes, deferred items |
 | `adr/NNNN-<title>.md` | One architecture decision per file (`0000-template.md` is the template) |
 | `conventions/naming.md` | Naming standard for files, tables, API, routes, permissions |
+| `conventions/versioning.md` | One app-wide version by git tag, how to choose the number, the changelog, release and rollback rules |
 | `glossary.md` | Indonesian pharmacy term ↔ English identifier in code |
 | `branding.md` | Company logo source (`source/`), usage rules, brand colours, interface tokens |
 | `design-system.md` | App shell, screen patterns, shared components, language and formats, accessibility, printing |
@@ -38,6 +39,7 @@ Documents are updated in the same change as the code, never later. Three layers 
 | Colours, logo, or interface tokens | `docs/branding.md` and `apps/web/src/index.css` |
 | The app shell, a screen pattern, a shared UI component, or a UI rule | `docs/design-system.md` (and `apps/web/AGENTS.md` when the folder or code rule changes) |
 | A naming rule | `docs/conventions/naming.md` and `scripts/check-naming.sh` |
+| A release, a version number, or a tag rule | `docs/conventions/versioning.md`; from Prompt 1.9 on also `CHANGELOG.md` and the release runbook |
 | A new document or folder | The map above |
 
 ### Closing a phase
@@ -49,6 +51,7 @@ A phase (or a numbered prompt such as 1.4) is not done until its documents are b
 3. `docs/glossary.md` for new terms, `docs/branding.md` for interface changes, and an ADR change log line for a changed decision.
 4. `source/start-setup.md`: the Progress row (`done (PR #n)` with the real number) and the Phase heading.
 5. `AGENTS.md` or a nested `AGENTS.md` only when a rule changed.
+6. From Prompt 1.9 on: `CHANGELOG.md`, one line per change under `## [Unreleased]` (`docs/conventions/versioning.md`, section 4). Tags and release numbers are the developer's, never the agent's.
 
 `make check-docs-diff` fails when the Progress table marks a prompt as done but `source/learn.md` did not change in the same diff.
 

@@ -664,7 +664,7 @@ curl -s -b cookies.txt http://localhost/api/v1/identity/me
 
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.6: shell and design migration; the Phase 1.5 screens are built and await their pull request).
+- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.6: shell and design migration; the Phase 1.5 screens are merged in PR #23 and wait for the browser walk-through described above).
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.
