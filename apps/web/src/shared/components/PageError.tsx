@@ -27,8 +27,8 @@ export function PageError({ title, back, error, message, onRetry }: PageErrorPro
   const notFound = isApiError(error) && error.status === 404;
   const canRetry = Boolean(onRetry) && !notFound && !message;
   return (
-    <div className="space-y-6">
-      <PageHeader title={title} back={back} className="mb-0" />
+    <div>
+      <PageHeader title={title} back={back} />
       <Alert
         action={
           canRetry && (
