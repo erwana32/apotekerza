@@ -1,0 +1,173 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+
+import { PATHS } from "@/paths";
+import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { downloadCsv } from "@/shared/csv";
+import { messageForError } from "@/shared/errorMessages";
+import { formatDecimalString } from "@/shared/format";
+import { ListToolbar } from "@/shared/list/ListToolbar";
+import { Alert } from "@/shared/ui/Alert";
+import { Badge } from "@/shared/ui/Badge";
+import { Button } from "@/shared/ui/Button";
+import { Card, CardContent } from "@/shared/ui/Card";
+import { Label } from "@/shared/ui/Label";
+import { Select } from "@/shared/ui/Select";
+import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/shared/ui/Table";
+
+import { useTaxRuleList } from "../hooks/useTaxRules";
+
+type StatusFilter = "all" | "active" | "inactive";
+
+/** The rate is a decimal percent string; display keeps it a string (id-ID). */
+function rateLabel(ratePercent: string): string {
+  return `${formatDecimalString(ratePercent, 2)}%`;
+}
+
+/**
+ * TaxRuleListPage is the list view of tax rules (ADR-0010). ListTaxRules is
+ * unpaged, so search and status are applied to the loaded rows; CSV export
+ * covers those rows and print uses the shared button.
+ */
+export function TaxRuleListPage() {
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const query = useTaxRuleList();
+  const rules = query.data?.items ?? [];
+  const filtered = rules.filter((rule) => {
+    const matchesSearch = rule.name.toLowerCase().includes(search.trim().toLowerCase());
+    const matchesStatus =
+      status === "all" || (status === "active" ? rule.isActive : !rule.isActive);
+    return matchesSearch && matchesStatus;
+  });
+
+  const exportCsv = () => {
+    downloadCsv(
+      "aturan-pajak.csv",
+      ["Nama", "Tarif", "Status", "Dibuat oleh", "Diubah oleh"],
+      filtered.map((rule) => [
+        rule.name,
+        rateLabel(rule.ratePercent),
+        rule.isActive ? "Aktif" : "Nonaktif",
+        rule.createdBy?.displayName ?? "Sistem",
+        rule.updatedBy?.displayName ?? "Sistem",
+      ]),
+    );
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Aturan pajak"
+        description="Tarif PPN yang dapat dipilih pada produk. Tidak ada aturan yang dibawakan bawaan."
+        actions={
+          <PermissionGate permission="masterdata.tax.write">
+            <Button asChild>
+              <Link to={PATHS.masterdata.taxRules.create}>Aturan pajak baru</Link>
+            </Button>
+          </PermissionGate>
+        }
+      />
+
+      <ListToolbar
+        search={{
+          value: search,
+          onChange: setSearch,
+          label: "Cari aturan pajak",
+          placeholder: "Nama aturan pajak",
+        }}
+        filters={
+          <div className="w-full sm:w-44">
+            <Label htmlFor="tax-rule-status">Status</Label>
+            <Select
+              id="tax-rule-status"
+              className="mt-1"
+              value={status}
+              onChange={(event) => setStatus(event.target.value as StatusFilter)}
+            >
+              <option value="all">Semua</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </Select>
+          </div>
+        }
+        onExportCsv={exportCsv}
+        exportDisabled={filtered.length === 0}
+      />
+
+      {query.isLoading ? (
+        <Spinner label="Memuat aturan pajak…" />
+      ) : query.isError ? (
+        <Alert>{messageForError(query.error)}</Alert>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            {rules.length === 0 ? (
+              <EmptyState>
+                Belum ada aturan pajak. Pilih "Aturan pajak baru" untuk membuat aturan pertama.
+              </EmptyState>
+            ) : filtered.length === 0 ? (
+              <EmptyState>Belum ada aturan pajak yang cocok.</EmptyState>
+            ) : (
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableHeaderCell>Nama</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Tarif</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
+                    <TableHeaderCell>Dibuat oleh</TableHeaderCell>
+                    <TableHeaderCell>Diubah oleh</TableHeaderCell>
+                    <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {filtered.map((rule) => (
+                    <TableRow key={rule.id}>
+                      <TableCell>
+                        <Link
+                          className="font-medium text-brand-blue-dark hover:underline"
+                          to={PATHS.masterdata.taxRules.detail(rule.id)}
+                        >
+                          {rule.name}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {rateLabel(rule.ratePercent)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge tone={rule.isActive ? "success" : "neutral"}>
+                          {rule.isActive ? "Aktif" : "Nonaktif"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{rule.createdBy?.displayName ?? "Sistem"}</TableCell>
+                      <TableCell>{rule.updatedBy?.displayName ?? "Sistem"}</TableCell>
+                      <TableCell className="text-right">
+                        <PermissionGate permission="masterdata.tax.write">
+                          <Link
+                            className="text-sm font-medium text-brand-blue-dark hover:underline"
+                            to={PATHS.masterdata.taxRules.edit(rule.id)}
+                          >
+                            Ubah
+                          </Link>
+                        </PermissionGate>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

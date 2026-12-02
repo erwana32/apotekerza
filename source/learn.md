@@ -515,6 +515,25 @@ The tasks above have screens now. Open `http://localhost/login` and sign in with
 
 The history panel needs `identity.audit.read`; without it, it is not shown at all.
 
+### Master data screens in the browser (Phase 1.5)
+
+**Not yet run in a browser.** The notes below describe what the screens implement, not something observed on screen; they will be replaced with a walked-through account after a browser check. Do not run Playwright for this phase.
+
+Open `http://localhost/login` in Chrome and sign in as the Administrator. The sidebar group **Master Data** is built from the route tree and filtered by permission:
+
+| Menu entry | Route | What the screen offers |
+|---|---|---|
+| **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual); the agreed columns; CSV export of loaded rows and print. It is not the Product List of Phase 3. |
+| **Kontak** | `/masterdata/contacts` | List with server search and Pemasok/Pelanggan filters; PBF filters the rows already loaded and says so next to the checkbox. The form requires at least one role and allows PBF only for a supplier. |
+| **Aturan pajak** | `/masterdata/tax-rules` | List of tax rules with a decimal-string rate (0–100); empty list explains how to create the first rule. |
+| **Perusahaan / Apotek** | `/masterdata/companies` | Redirects to the detail of the company id from the session. The detail shows SIA, APJ, SIPA, STRA, address, phone, and email; the edit form changes them. No branch creation. |
+
+On **Produk baru** (`/masterdata/products/new`) the form has four sections: Informasi dasar, Harga produk, Aturan pembelian, Informasi tambahan. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a SKU typed by hand is not overwritten. Tiered units each have their own price; anything deferred is shown disabled with a note. On edit, the smallest unit becomes read-only if the server answers `SMALLEST_UNIT_LOCKED`. Detail and edit show "Dibuat oleh" / "Diubah oleh" and the **Riwayat** panel built from `identity_audit_log`.
+
+Sign in as the `kasir.satu` user from the API steps above: a user without `masterdata.*.read` should see no **Master Data** group, and a direct URL such as `/masterdata/products` should show "Tidak punya akses" (the route guard). Permission-filtered menus and write buttons follow `masterdata.<resource>.read|write`.
+
+Run the front-end checks with `pnpm --filter @apotekerza/web test` and `make check`; the full gate also runs `make check-docs-diff` and `make check-design` before a PR.
+
 ## 11. Staging and production environments
 
 One compose file, three environments. Each environment has its own Compose **project name**, so its containers and its database volume are separate.
@@ -645,7 +664,7 @@ curl -s -b cookies.txt http://localhost/api/v1/identity/me
 
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.5: the masterdata screens).
+- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.6: shell and design migration; the Phase 1.5 screens are built and await their pull request).
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

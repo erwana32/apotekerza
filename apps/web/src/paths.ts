@@ -28,4 +28,31 @@ export const PATHS = {
       password: "/identity/me/password",
     },
   },
+  masterdata: {
+    products: {
+      list: "/masterdata/products",
+      create: "/masterdata/products/new",
+      detail: (productId: string) => `/masterdata/products/${productId}`,
+      edit: (productId: string) => `/masterdata/products/${productId}/edit`,
+    },
+    contacts: {
+      list: "/masterdata/contacts",
+      create: "/masterdata/contacts/new",
+      detail: (contactId: string) => `/masterdata/contacts/${contactId}`,
+      edit: (contactId: string) => `/masterdata/contacts/${contactId}/edit`,
+    },
+    taxRules: {
+      list: "/masterdata/tax-rules",
+      create: "/masterdata/tax-rules/new",
+      detail: (taxRuleId: string) => `/masterdata/tax-rules/${taxRuleId}`,
+      edit: (taxRuleId: string) => `/masterdata/tax-rules/${taxRuleId}/edit`,
+    },
+    companies: {
+      // No company list or create endpoint: the menu entry redirects to the
+      // detail of companyId from the signed-in user's session (ADR-0010).
+      list: "/masterdata/companies",
+      detail: (companyId: string) => `/masterdata/companies/${companyId}`,
+      edit: (companyId: string) => `/masterdata/companies/${companyId}/edit`,
+    },
+  },
 } as const;
