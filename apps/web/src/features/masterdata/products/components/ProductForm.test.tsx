@@ -260,7 +260,7 @@ describe("ProductForm prices and purchase rules", () => {
     renderForm({ ...priced, minStock: "20", maxStock: "10" });
 
     expect(screen.getByLabelText("Stok minimum (Tablet)")).toBeInTheDocument();
-    expect(screen.getByText(/0 berarti 30 hari\. Defecta belum memakai periode ini/)).toBeInTheDocument();
+    expect(screen.getByText(/0 berarti 30 hari\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
     expect(

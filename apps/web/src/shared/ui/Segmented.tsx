@@ -1,13 +1,14 @@
-import { useId } from "react";
+import { Fragment, useId } from "react";
 
 import { cn } from "@/shared/cn";
+import { Tooltip } from "@/shared/ui/Tooltip";
 
 export type SegmentedOption<T extends string> = {
   value: T;
   label: string;
   /** Shown but not selectable, for example a type that is not built yet. */
   disabled?: boolean;
-  /** Tooltip, for example why the option is disabled. */
+  /** Shown as a tooltip on hover, for example why the option is disabled. */
   title?: string;
 };
 
@@ -57,12 +58,8 @@ export function Segmented<T extends string>({
       >
         {options.map((option) => {
           const off = disabled || option.disabled;
-          return (
-            <label
-              key={option.value}
-              title={option.title}
-              className={cn("relative", off ? "cursor-not-allowed opacity-50" : "cursor-pointer")}
-            >
+          const item = (
+            <label className={cn("relative", off ? "cursor-not-allowed opacity-50" : "cursor-pointer")}>
               <input
                 type="radio"
                 name={name}
@@ -83,6 +80,17 @@ export function Segmented<T extends string>({
                 {option.label}
               </span>
             </label>
+          );
+          return (
+            <Fragment key={option.value}>
+              {option.title ? (
+                <Tooltip content={option.title} side="top">
+                  {item}
+                </Tooltip>
+              ) : (
+                item
+              )}
+            </Fragment>
           );
         })}
       </div>

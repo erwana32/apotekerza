@@ -8,6 +8,7 @@ import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
+import { Tooltip } from "@/shared/ui/Tooltip";
 import { useMediaQuery } from "@/shared/useMediaQuery";
 
 import { AccountMenu } from "./AccountMenu";
@@ -223,18 +224,19 @@ export function BaseLayout() {
             </div>
           )}
           {!wide && <AccountMenu compact className="ml-auto" />}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggle}
-            title={toggleLabel}
-            aria-label={toggleLabel}
-            aria-expanded={toggleExpanded}
-            aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
-            className={cn("text-ink-muted hover:text-ink", wide && (rail ? "ml-auto md:ml-0" : "ml-auto"))}
-          >
-            <ToggleIcon className="size-5" aria-hidden="true" />
-          </Button>
+          <Tooltip content={toggleLabel} className={cn(wide && (rail ? "ml-auto md:ml-0" : "ml-auto"))}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onToggle}
+              aria-label={toggleLabel}
+              aria-expanded={toggleExpanded}
+              aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
+              className="text-ink-muted hover:text-ink"
+            >
+              <ToggleIcon className="size-5" aria-hidden="true" />
+            </Button>
+          </Tooltip>
         </div>
 
         {wide ? (

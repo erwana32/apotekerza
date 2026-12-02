@@ -20,6 +20,7 @@ import { Textarea } from "@/shared/ui/Textarea";
 import { Select } from "@/shared/ui/Select";
 import { TabList, TabPanel } from "@/shared/ui/Tabs";
 import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
+import { Tooltip } from "@/shared/ui/Tooltip";
 
 import { generateSku } from "../generateSku";
 import { searchProductCodes } from "../hooks/useProducts";
@@ -34,7 +35,7 @@ import {
 } from "../schemas/productFormSchema";
 
 /** Jasa is decided but not built yet; it is shown dimmed so the row of types is complete. */
-const SERVICE_OPTION = { value: "service", label: "Jasa", disabled: true, title: "Belum tersedia" } as const;
+const SERVICE_OPTION = { value: "service", label: "Jasa (segera)", disabled: true, title: "Belum tersedia" } as const;
 
 /** Indonesian messages for server errors that belong to one form field. */
 const FIELD_MESSAGES: Record<string, string> = {
@@ -434,17 +435,18 @@ export function ProductForm({
                         {...register(`units.${index}.conversionFactor`, { valueAsNumber: true })}
                       />
                       {!readOnly && !isSmallest ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          className="mt-1 size-9 px-0 md:size-7"
-                          aria-label={`Hapus satuan ${label}`}
-                          title="Hapus satuan"
-                          onClick={() => remove(index)}
-                        >
-                          <Trash2 className="size-4 text-ink-muted" aria-hidden="true" />
-                        </Button>
+                        <Tooltip content="Hapus satuan" side="top" className="justify-self-end">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="mt-1 size-9 px-0 md:size-7"
+                            aria-label={`Hapus satuan ${label}`}
+                            onClick={() => remove(index)}
+                          >
+                            <Trash2 className="size-4 text-ink-muted" aria-hidden="true" />
+                          </Button>
+                        </Tooltip>
                       ) : (
                         <span />
                       )}
@@ -533,7 +535,7 @@ export function ProductForm({
                     </FieldError>
                   )}
                   <FieldHint>
-                    Bantu menetapkan harga jual. HPP penjualan tetap memakai biaya batch.
+                    Dasar menetapkan harga jual. HPP (harga pokok penjualan) mengikuti biaya batch, bukan angka ini.
                   </FieldHint>
                 </div>
                 {hetApplies ? (
@@ -562,8 +564,7 @@ export function ProductForm({
                       </FieldError>
                     )}
                     <FieldHint>
-                      Berlaku untuk Obat dan Alat kesehatan. Harga setiap satuan tidak boleh melebihi
-                      HET dikali faktornya.
+                      HET (harga eceran tertinggi). Harga tiap satuan tidak boleh melebihi HET dikali faktornya.
                     </FieldHint>
                   </div>
                 ) : (
@@ -616,7 +617,7 @@ export function ProductForm({
                       {errors.minStock.message}
                     </FieldError>
                   )}
-                  <FieldHint>Kosong berarti produk tidak masuk Defecta.</FieldHint>
+                  <FieldHint>Kosong berarti produk tidak masuk Defecta (daftar barang yang perlu dipesan).</FieldHint>
                 </div>
                 <div>
                   <Label htmlFor="product-max-stock">Stok maksimal ({smallestName})</Label>
@@ -654,7 +655,7 @@ export function ProductForm({
                     </FieldError>
                   )}
                   <FieldHint>
-                    0 berarti 30 hari. Defecta belum memakai periode ini.
+                    0 berarti 30 hari.
                   </FieldHint>
                 </div>
               </div>
@@ -721,10 +722,12 @@ export function ProductForm({
                       </option>
                     ))}
                   </Select>
-                  {errors.drugClass && (
+                  {errors.drugClass ? (
                     <FieldError id="product-drug-class-error">
                       {errors.drugClass.message}
                     </FieldError>
+                  ) : (
+                    <FieldHint>Golongan selain bebas dan bebas terbatas otomatis mewajibkan resep.</FieldHint>
                   )}
                 </div>
                 <div>

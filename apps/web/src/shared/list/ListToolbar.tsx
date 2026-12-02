@@ -40,7 +40,7 @@ export function ListToolbar({
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3 print:hidden">
       <div className="flex flex-1 flex-wrap items-end gap-3">
         {search && (
-          <div className="w-full sm:w-64">
+          <div className="w-full sm:w-80">
             <Label htmlFor="list-search">{search.label ?? "Cari"}</Label>
             <div className="relative mt-1">
               <Search

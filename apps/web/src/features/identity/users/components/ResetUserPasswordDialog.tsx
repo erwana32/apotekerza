@@ -9,7 +9,7 @@ import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { FieldError } from "@/shared/ui/FieldMessage";
+import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 
 import {
   newPasswordFormSchema,
@@ -94,10 +94,12 @@ export function ResetUserPasswordDialog({
             aria-describedby={errors.newPassword ? "reset-new-password-error" : undefined}
             {...register("newPassword")}
           />
-          {errors.newPassword && (
+          {errors.newPassword ? (
             <FieldError id="reset-new-password-error">
               {errors.newPassword.message}
             </FieldError>
+          ) : (
+            <FieldHint>Minimal 8 karakter.</FieldHint>
           )}
         </div>
 

@@ -158,7 +158,7 @@ export function ProductListPage() {
           value: search,
           onChange: setSearch,
           label: "Cari produk",
-          placeholder: "Nama, SKU, barcode, pabrik, atau zat aktif",
+          placeholder: "Nama, SKU, barcode, pabrik, zat aktif",
         }}
         filters={
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">

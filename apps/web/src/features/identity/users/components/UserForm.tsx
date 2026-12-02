@@ -186,8 +186,10 @@ export function UserForm({ mode, groups, cancelTo, defaultValues, onSubmit }: Us
                     aria-describedby={errors.password ? "user-password-error" : undefined}
                     {...register("password")}
                   />
-                  {errors.password && (
+                  {errors.password ? (
                     <FieldError id="user-password-error">{errors.password.message}</FieldError>
+                  ) : (
+                    <FieldHint>Minimal 8 karakter.</FieldHint>
                   )}
                 </div>
                 <div>

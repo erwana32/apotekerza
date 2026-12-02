@@ -116,11 +116,25 @@ export function ContactForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="contact-phone">Telepon</Label>
-                <Input id="contact-phone" className="mt-1" inputMode="tel" disabled={readOnly} {...register("phone")} />
+                <Input
+                  id="contact-phone"
+                  className="mt-1"
+                  inputMode="tel"
+                  placeholder="Misalnya 0812 3456 7890"
+                  disabled={readOnly}
+                  {...register("phone")}
+                />
               </div>
               <div>
                 <Label htmlFor="contact-email">Email</Label>
-                <Input id="contact-email" className="mt-1" type="email" disabled={readOnly} {...register("email")} />
+                <Input
+                  id="contact-email"
+                  className="mt-1"
+                  type="email"
+                  placeholder="Misalnya kontak@contoh.id"
+                  disabled={readOnly}
+                  {...register("email")}
+                />
               </div>
             </div>
 

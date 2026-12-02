@@ -120,8 +120,10 @@ export function ChangeOwnPasswordForm({ cancelTo, onSubmit }: ChangeOwnPasswordF
                   aria-describedby={errors.newPassword ? "new-password-error" : undefined}
                   {...register("newPassword")}
                 />
-                {errors.newPassword && (
+                {errors.newPassword ? (
                   <FieldError id="new-password-error">{errors.newPassword.message}</FieldError>
+                ) : (
+                  <FieldHint>Minimal 8 karakter.</FieldHint>
                 )}
               </div>
               <div>
