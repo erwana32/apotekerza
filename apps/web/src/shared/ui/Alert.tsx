@@ -2,12 +2,13 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 import { cn } from "@/shared/cn";
 
-export type AlertTone = "danger" | "warning" | "info";
+export type AlertTone = "danger" | "warning" | "info" | "success";
 
 const ALERT_TONES: Record<AlertTone, string> = {
   danger: "border-danger/30 bg-danger-soft text-danger",
   warning: "border-warning/30 bg-warning-soft text-warning",
-  info: "border-brand-blue/30 bg-brand-blue/5 text-ink",
+  info: "border-brand-blue/30 bg-brand-blue-tint text-ink",
+  success: "border-brand-green-dark/30 bg-brand-green-tint text-ink",
 };
 
 /** Alert shows a message. `tone` picks the colour; the text stays Indonesian. */

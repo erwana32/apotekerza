@@ -5,10 +5,35 @@ import type {
 } from "react";
 
 import { cn } from "@/shared/cn";
+import { formatNumber } from "@/shared/format";
 
-export function Table({ className, ...props }: TableHTMLAttributes<HTMLTableElement>) {
+export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
+  /**
+   * Keeps the header row on screen while a long list scrolls. The table then
+   * scrolls inside its own frame (at most 70 % of the window height), because a
+   * sticky header cannot work inside a container that scrolls sideways only.
+   * Use it for lists that load many rows; leave it off in forms and dialogs.
+   */
+  stickyHeader?: boolean;
+  /**
+   * One line per cell and frozen edges: the first two columns (the row number "No." and the name, so the 3.5 rem of the number column is also the left offset of the name) and the last column (the actions): a table wider than its frame
+   * scrolls sideways instead of breaking money, codes, and headings over several
+   * lines. Use it for lists with many columns.
+   */
+  scrollX?: boolean;
+};
+
+export function Table({ className, stickyHeader = false, scrollX = false, ...props }: TableProps) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div
+      className={cn(
+        "w-full overflow-x-auto",
+        stickyHeader &&
+          "max-h-[70dvh] overflow-y-auto [&_th]:sticky [&_th]:top-0 [&_th]:z-1 [&_th]:bg-surface [&_th]:shadow-[0_1px_0_0] [&_th]:shadow-line",
+        scrollX &&
+          "[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td:nth-child(-n+2)]:sticky [&_td:nth-child(-n+2)]:bg-surface [&_th:nth-child(-n+2)]:sticky [&_th:nth-child(-n+2)]:z-2 [&_th:nth-child(-n+2)]:bg-surface [&_td:nth-child(1)]:left-0 [&_th:nth-child(1)]:left-0 [&_td:nth-child(2)]:left-14 [&_th:nth-child(2)]:left-14 [&_td:nth-child(2)]:shadow-[1px_0_0_0] [&_td:nth-child(2)]:shadow-line [&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-surface [&_td:last-child]:shadow-[-1px_0_0_0] [&_td:last-child]:shadow-line [&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-2 [&_th:last-child]:bg-surface",
+      )}
+    >
       <table className={cn("w-full border-collapse text-left text-sm", className)} {...props} />
     </div>
   );
@@ -40,5 +65,23 @@ export function TableHeaderCell({
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-3 align-middle text-ink", className)} {...props} />;
+  return <td className={cn("px-3 py-2.5 align-middle text-ink", className)} {...props} />;
+}
+
+/**
+ * NumberHeaderCell and NumberCell are the "No." column of every list: the
+ * position of the row in what is shown (after a search or filter, and across
+ * every page loaded with "Muat lebih banyak"), counted from 1. They are a
+ * counter for reading and for talking about a row, not a record number.
+ */
+export function NumberHeaderCell() {
+  return <TableHeaderCell className="w-14 min-w-14 text-right">No.</TableHeaderCell>;
+}
+
+export function NumberCell({ index }: { index: number }) {
+  return (
+    <TableCell className="w-14 min-w-14 text-right text-ink-muted tabular-nums">
+      {formatNumber(index + 1)}
+    </TableCell>
+  );
 }

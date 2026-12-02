@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/shared/ui/Button";
@@ -20,6 +20,8 @@ export type ListToolbarProps = {
   /** Export the rows currently loaded (decision 3). */
   onExportCsv?: () => void;
   exportDisabled?: boolean;
+  /** Extra controls before the export button, for example the column picker. */
+  extraActions?: ReactNode;
 };
 
 /**
@@ -27,12 +29,18 @@ export type ListToolbarProps = {
  * filters, CSV export of the loaded rows, and browser print. Screens compose it
  * instead of building their own, so every list looks and behaves the same.
  */
-export function ListToolbar({ search, filters, onExportCsv, exportDisabled }: ListToolbarProps) {
+export function ListToolbar({
+  search,
+  filters,
+  onExportCsv,
+  exportDisabled,
+  extraActions,
+}: ListToolbarProps) {
   return (
-    <div className="mb-4 flex flex-col gap-3 print:hidden sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-3 print:hidden">
+      <div className="flex flex-1 flex-wrap items-end gap-3">
         {search && (
-          <div className="w-full sm:max-w-xs">
+          <div className="w-full sm:w-64">
             <Label htmlFor="list-search">{search.label ?? "Cari"}</Label>
             <div className="relative mt-1">
               <Search
@@ -52,8 +60,10 @@ export function ListToolbar({ search, filters, onExportCsv, exportDisabled }: Li
         {filters}
       </div>
       <div className="flex items-center gap-2">
+        {extraActions}
         {onExportCsv && (
           <Button variant="secondary" onClick={onExportCsv} disabled={exportDisabled}>
+            <Download className="size-4" aria-hidden="true" />
             Ekspor CSV
           </Button>
         )}

@@ -67,6 +67,12 @@
  * remaining chrome and keep the table readable on paper.
  */
 @media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+  }
+
   body {
     background: #ffffff;
     color: #000000;
@@ -78,3 +84,56 @@
   }
 }
 
+
+/*
+ * View mode: a form shown read-only (`.view-mode`, set by the form when the
+ * user may not edit) reads as a record, not as a greyed-out form. Disabled
+ * fields lose their box and their grey; the text keeps the normal ink colour.
+ * Checkboxes and switches keep their own look. These rules are outside any
+ * layer on purpose: they must beat the utility classes of the disabled inputs.
+ */
+.view-mode input:disabled:not([type="checkbox"]):not([type="radio"]),
+.view-mode select:disabled {
+  border-color: transparent;
+  background-color: transparent;
+  padding-left: 0;
+  color: var(--color-ink);
+  -webkit-text-fill-color: var(--color-ink);
+  opacity: 1;
+}
+
+.view-mode input[data-money]:disabled {
+  padding-left: 2.25rem;
+}
+
+.view-mode select:disabled {
+  appearance: none;
+  padding-right: 0;
+}
+
+.view-mode select:disabled + svg {
+  display: none;
+}
+
+.view-mode textarea:disabled {
+  border-color: transparent;
+  background-color: transparent;
+  padding-left: 0;
+  color: var(--color-ink);
+  -webkit-text-fill-color: var(--color-ink);
+  opacity: 1;
+  resize: none;
+}
+
+/* View mode keeps the type row and the switches at full strength: the selected value must be readable. */
+.view-mode [role="radiogroup"] label {
+  opacity: 1;
+}
+
+.view-mode [role="radiogroup"] label:has(input:not(:checked)) span {
+  color: var(--color-ink-muted);
+}
+
+.view-mode input[role="switch"]:disabled + span {
+  opacity: 1;
+}

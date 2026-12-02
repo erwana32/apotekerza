@@ -55,7 +55,7 @@ export function Dialog({ open, title, onClose, children, className }: DialogProp
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          "w-full max-w-md rounded-lg border border-line bg-surface p-5 shadow-lg",
+          "w-full max-w-md rounded-2xl border border-line bg-surface p-5 shadow-lg",
           className,
         )}
       >
