@@ -3,16 +3,19 @@ import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { CreateAction } from "@/shared/components/CreateAction";
+import { EditAction } from "@/shared/components/EditAction";
+import { ViewAction } from "@/shared/components/ViewAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime, formatNumber } from "@/shared/format";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
@@ -23,7 +26,7 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
-  TableRow,
+  TableRow, NumberCell, NumberHeaderCell
 } from "@/shared/ui/Table";
 
 import { useAccessGroupList } from "../hooks/useAccessGroups";
@@ -68,16 +71,16 @@ export function AccessGroupListPage() {
   return (
     <div>
       <PageHeader
-        title="Grup Akses"
+        title="Grup akses"
         description="Nama grup dan izin yang diberikan kepada penggunanya."
         actions={
           <PermissionGate permission="identity.group.write">
-            <Button asChild>
-              <Link to={PATHS.identity.accessGroups.create}>Grup baru</Link>
-            </Button>
+            <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" />
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <ListToolbar
         search={{
@@ -118,6 +121,7 @@ export function AccessGroupListPage() {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <NumberHeaderCell />
                     <TableHeaderCell>Nama</TableHeaderCell>
                     <TableHeaderCell>Status</TableHeaderCell>
                     <TableHeaderCell>Izin</TableHeaderCell>
@@ -126,8 +130,9 @@ export function AccessGroupListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((group) => (
+                  {filtered.map((group, index) => (
                     <TableRow key={group.id}>
+                      <NumberCell index={index} />
                       <TableCell>
                         <Link
                           className="font-medium text-brand-blue-dark hover:underline"
@@ -150,20 +155,10 @@ export function AccessGroupListPage() {
                       <TableCell>{formatDateTime(group.updatedAt)}</TableCell>
                       <TableCell className="text-right">
                         {group.isBuiltin ? (
-                          <Link
-                            className="text-sm font-medium text-brand-blue-dark hover:underline"
-                            to={PATHS.identity.accessGroups.detail(group.id)}
-                          >
-                            Lihat
-                          </Link>
+                          <ViewAction to={PATHS.identity.accessGroups.detail(group.id)} subject={group.name} />
                         ) : (
                           <PermissionGate permission="identity.group.write">
-                            <Link
-                              className="text-sm font-medium text-brand-blue-dark hover:underline"
-                              to={PATHS.identity.accessGroups.edit(group.id)}
-                            >
-                              Ubah
-                            </Link>
+                            <EditAction compact to={PATHS.identity.accessGroups.edit(group.id)} subject={group.name} />
                           </PermissionGate>
                         )}
                       </TableCell>

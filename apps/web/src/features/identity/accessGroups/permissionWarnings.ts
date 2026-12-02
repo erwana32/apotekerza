@@ -4,13 +4,15 @@
  * This is guidance, not enforcement: the backend allows these grants because
  * the Administrator decides who receives them (docs/modules/identity.md,
  * "Known limitations"). The sentences live here only, so a screen never
- * hard-codes them and another module can add its own entry later.
+ * hard-codes them and another module can add its own entry later. Each is one
+ * short sentence: what the holder can do. The "Hak tinggi" badge beside it and
+ * the note above the checklist say that it is Administrator-level.
  */
 export const PERMISSION_WARNINGS: Record<string, string> = {
   "identity.user.write":
-    "Hak tinggi: pemegang izin ini dapat mengatur ulang kata sandi pengguna mana pun dan menambahkan pengguna ke grup mana pun, termasuk Administrator. Anggap setara Administrator; jangan berikan ke peran biasa.",
+    "Dapat mengatur ulang kata sandi dan mengubah grup pengguna mana pun.",
   "identity.group.write":
-    "Hak tinggi: pemegang izin ini dapat mengubah izin grup, termasuk grup miliknya sendiri. Anggap setara Administrator; jangan berikan ke peran biasa.",
+    "Dapat mengubah izin grup mana pun, termasuk grupnya sendiri.",
 };
 
 /** warningForPermission returns the Indonesian warning for a permission code. */

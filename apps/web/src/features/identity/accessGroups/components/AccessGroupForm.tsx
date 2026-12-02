@@ -6,11 +6,13 @@ import { isApiError } from "@/shared/apiClient";
 import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
+import { FieldError } from "@/shared/ui/FieldMessage";
+import { FormToolbar } from "@/shared/components/FormToolbar";
+import { Switch } from "@/shared/ui/Switch";
+import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
 import { isHighPrivilegePermission } from "../permissionWarnings";
 import {
@@ -28,6 +30,8 @@ export type AccessGroupFormProps = {
   defaultValues?: AccessGroupFormValues;
   /** Read-only view of the built-in Administrator group. */
   readOnly?: boolean;
+  /** Where "Batal" goes; without it the toolbar has no cancel button. */
+  cancelTo?: string;
   /** Show the built-in explanation; default true in read-only mode. */
   showBuiltinNotice?: boolean;
   onSubmit?: (values: AccessGroupFormValues) => Promise<void> | void;
@@ -44,6 +48,7 @@ export function AccessGroupForm({
   permissions,
   defaultValues,
   readOnly = false,
+  cancelTo,
   showBuiltinNotice = readOnly,
   onSubmit,
 }: AccessGroupFormProps) {
@@ -53,12 +58,13 @@ export function AccessGroupForm({
     watch,
     setValue,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<AccessGroupFormValues>({
     resolver: zodResolver(accessGroupFormSchema),
     defaultValues: defaultValues ?? defaultAccessGroupFormValues,
   });
 
+  useUnsavedChangesWarning(isDirty && !isSubmitting && !readOnly);
   const [hintArmed, setHintArmed] = useState(false);
   const selectedPermissions = watch("permissions") ?? [];
   const highPrivileges = selectedPermissions.filter(isHighPrivilegePermission);
@@ -102,90 +108,94 @@ export function AccessGroupForm({
   });
 
   return (
-    <form className="space-y-6" onSubmit={submit} noValidate>
-      {readOnly && showBuiltinNotice && (
-        <Alert tone="info">{messageForCode("BUILTIN_GROUP_IMMUTABLE")}</Alert>
+    <form onSubmit={submit} noValidate>
+      {!readOnly && (
+        <FormToolbar
+          dirty={isDirty}
+          pending={isSubmitting}
+          submitLabel={mode === "create" ? "Simpan" : "Simpan perubahan"}
+          cancelTo={cancelTo}
+        />
       )}
-      {errors.root?.message && <Alert>{errors.root.message}</Alert>}
+      <div className="space-y-6">
+        {readOnly && showBuiltinNotice && (
+          <Alert tone="info">{messageForCode("BUILTIN_GROUP_IMMUTABLE")}</Alert>
+        )}
+        {errors.root?.message && <Alert>{errors.root.message}</Alert>}
 
-      <Card>
-        <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="access-group-name">Nama grup</Label>
-            {readOnly ? (
-              <p className="mt-1 text-sm text-ink">{defaultValues?.name}</p>
-            ) : (
-              <>
-                <Input
-                  id="access-group-name"
-                  className="mt-1"
-                  invalid={Boolean(errors.name)}
-                  aria-describedby={errors.name ? "access-group-name-error" : undefined}
-                  {...register("name")}
-                />
-                {errors.name && (
-                  <p id="access-group-name-error" className="mt-1 text-sm text-danger">
-                    {errors.name.message}
-                  </p>
-                )}
-              </>
-            )}
-          </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Grup</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <div>
+              {readOnly ? (
+                <>
+                  <p className="text-sm font-medium text-ink">Nama grup</p>
+                  <p className="mt-1 text-sm text-ink">{defaultValues?.name}</p>
+                </>
+              ) : (
+                <>
+                  <Label htmlFor="access-group-name" required>
+                    Nama grup
+                  </Label>
+                  <Input
+                    id="access-group-name"
+                    className="mt-1"
+                    invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? "access-group-name-error" : undefined}
+                    {...register("name")}
+                  />
+                  {errors.name && (
+                    <FieldError id="access-group-name-error">{errors.name.message}</FieldError>
+                  )}
+                </>
+              )}
+            </div>
 
-          <div>
-            <Label htmlFor="access-group-active">Status</Label>
-            {readOnly ? (
-              <div className="mt-1">
-                <Badge tone={defaultValues?.isActive ? "success" : "neutral"}>
-                  {defaultValues?.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </div>
-            ) : (
-              <label className="mt-1 flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="access-group-active"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
+            <div>
+              {readOnly ? (
+                <>
+                  <p className="text-sm font-medium text-ink">Status</p>
+                  <div className="mt-1">
+                    <Badge tone={defaultValues?.isActive ? "success" : "neutral"}>
+                      {defaultValues?.isActive ? "Aktif" : "Nonaktif"}
+                    </Badge>
+                  </div>
+                </>
+              ) : (
+                <Switch
+                  className="sm:pt-6"
+                  label="Aktif"
+                  description="Grup dinonaktifkan, tidak dihapus."
                   {...register("isActive")}
                 />
-                Aktif
-              </label>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Izin</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="mb-3 text-sm text-ink-muted">
-            Centang izin yang diberikan kepada grup ini. Izin dengan tanda “Hak tinggi” setara
-            Administrator.
-          </p>
-          <PermissionChecklist
-            permissions={permissions}
-            value={selectedPermissions}
-            onChange={readOnly ? undefined : onPermissionsChange}
-            readOnly={readOnly}
-          />
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Izin</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <PermissionChecklist
+              intro="Centang izin untuk grup ini. “Hak tinggi” berarti setara Administrator, jadi berikan dengan hati-hati."
+              permissions={permissions}
+              value={selectedPermissions}
+              onChange={readOnly ? undefined : onPermissionsChange}
+              readOnly={readOnly}
+            />
+          </CardContent>
+        </Card>
 
-      {showHint && (
-        <Alert tone="warning" className="text-sm">
-          Grup ini memberi hak setara Administrator: {highPrivileges.join(", ")}.
-        </Alert>
-      )}
-
-      {!readOnly && (
-        <div className="flex items-center gap-2">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? <Spinner label="Menyimpan…" /> : mode === "create" ? "Simpan" : "Simpan perubahan"}
-          </Button>
-        </div>
-      )}
+        {showHint && (
+          <Alert tone="warning" className="text-sm">
+            Grup ini memberi hak setara Administrator: {highPrivileges.join(", ")}.
+          </Alert>
+        )}
+      </div>
     </form>
   );
 }

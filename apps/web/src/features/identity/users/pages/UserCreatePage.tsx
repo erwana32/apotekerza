@@ -5,6 +5,7 @@ import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { flash } from "@/shared/list/flashState";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -35,10 +36,12 @@ export function UserCreatePage() {
   return (
     <div>
       <PageHeader
-        title="Pengguna Baru"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        title="Pengguna baru"
         description="Buat akun untuk petugas apotek dan pilih grup aksesnya."
       />
       <UserForm
+        cancelTo={PATHS.identity.users.list}
         mode="create"
         groups={groups.data ?? []}
         defaultValues={defaultCreateUserFormValues}
@@ -52,7 +55,7 @@ export function UserCreatePage() {
             password: values.password,
             groupIds: values.groupIds,
           });
-          navigate(PATHS.identity.users.detail(user.id));
+          navigate(PATHS.identity.users.list, flash(`Pengguna "${user.displayName}" disimpan.`));
         }}
       />
     </div>

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { flash } from "@/shared/list/flashState";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -27,10 +28,12 @@ export function AccessGroupCreatePage() {
   return (
     <div>
       <PageHeader
-        title="Grup Akses Baru"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        title="Grup akses baru"
         description="Beri nama grup dan centang izin yang boleh dipakai penggunanya."
       />
       <AccessGroupForm
+        cancelTo={PATHS.identity.accessGroups.list}
         mode="create"
         permissions={permissions.data ?? []}
         onSubmit={async (values) => {
@@ -38,7 +41,7 @@ export function AccessGroupCreatePage() {
             name: values.name,
             permissions: values.permissions,
           });
-          navigate(PATHS.identity.accessGroups.detail(group.id));
+          navigate(PATHS.identity.accessGroups.list, flash(`Grup akses "${group.name}" disimpan.`));
         }}
       />
     </div>

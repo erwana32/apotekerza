@@ -1,12 +1,13 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForError } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
-import { Button } from "@/shared/ui/Button";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
@@ -47,17 +48,23 @@ export function AccessGroupDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={data.name}
         description={data.isBuiltin ? "Grup bawaan Administrator." : "Detail grup akses."}
         actions={
           data.isBuiltin ? undefined : (
             <PermissionGate permission="identity.group.write">
-              <Button asChild>
-                <Link to={PATHS.identity.accessGroups.edit(data.id)}>Ubah</Link>
-              </Button>
+              <EditAction to={PATHS.identity.accessGroups.edit(data.id)} />
             </PermissionGate>
           )
         }
+      />
+
+      <RecordMeta
+        createdAt={data.createdAt}
+        updatedAt={data.updatedAt}
+        createdBy={data.createdBy}
+        updatedBy={data.updatedBy}
       />
       <AccessGroupForm
         mode="edit"
