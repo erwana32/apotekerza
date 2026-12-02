@@ -4,9 +4,10 @@ import { isApiError } from "./apiClient";
  * Backend error code -> Indonesian message shown to the user.
  *
  * The API answers with an English `message` for developers; the UI never shows
- * it. Every code documented in `docs/modules/identity.md` has an entry here,
- * and an unknown code falls back to a generic Indonesian sentence instead of
- * leaking English text (apps/web/AGENTS.md, "UI language").
+ * it. Every code documented in `docs/modules/identity.md` and
+ * `docs/modules/masterdata.md` has an entry here, and an unknown code falls
+ * back to a generic Indonesian sentence instead of leaking English text
+ * (apps/web/AGENTS.md, "UI language").
  *
  * `INTERNAL_ERROR` is the platform-wide 500 and `NETWORK_ERROR` is a transport
  * failure; both are part of the same user-facing set.
@@ -27,6 +28,24 @@ export const ERROR_MESSAGES = {
     "Tindakan ini akan menghilangkan Administrator aktif terakhir. Tambahkan Administrator lain terlebih dahulu.",
   UNKNOWN_PERMISSION: "Izin yang dipilih tidak dikenal oleh sistem.",
   VALIDATION_FAILED: "Data yang dikirim belum lengkap atau tidak valid.",
+
+  // masterdata (docs/modules/masterdata.md)
+  PRODUCT_NOT_FOUND: "Produk tidak ditemukan.",
+  CONTACT_NOT_FOUND: "Kontak tidak ditemukan.",
+  COMPANY_NOT_FOUND: "Data perusahaan tidak ditemukan.",
+  TAX_RULE_NOT_FOUND: "Aturan pajak tidak ditemukan.",
+  PRODUCT_CODE_TAKEN: "SKU sudah dipakai produk lain.",
+  BARCODE_TAKEN: "Barcode sudah dipakai produk lain.",
+  TAX_RULE_NAME_TAKEN: "Nama aturan pajak sudah dipakai. Pilih nama lain.",
+  LICENCE_NUMBER_TAKEN: "Nomor SIA sudah dipakai apotek lain.",
+  SMALLEST_UNIT_REQUIRED: "Produk harus memiliki satu satuan terkecil dengan faktor 1.",
+  DUPLICATE_SMALLEST_UNIT: "Hanya boleh ada satu satuan terkecil dengan faktor 1.",
+  UNIT_FACTOR_INVALID:
+    "Faktor konversi satuan harus bilangan bulat, berbeda, dan bertambah dari satuan terkecil.",
+  UNIT_NAME_DUPLICATE: "Nama satuan tidak boleh sama dalam satu produk.",
+  PRICE_EXCEEDS_HET: "Harga jual satuan melebihi HET dikali faktor konversinya.",
+  SMALLEST_UNIT_LOCKED:
+    "Satuan terkecil tidak dapat diubah karena produk sudah memiliki pergerakan stok.",
 
   // platform / transport
   INTERNAL_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi.",

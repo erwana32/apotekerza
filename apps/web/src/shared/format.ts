@@ -93,6 +93,20 @@ export function formatTime(iso: string | null | undefined): string {
   return date ? timeFormatter.format(date) : EMPTY_PLACEHOLDER;
 }
 
+/**
+ * formatScaledDecimal formats an integer scaled by 10^decimals as an id-ID
+ * decimal. It is the safe way to show a BigInt computation (money, margin) in
+ * one decimal place without turning it into a float.
+ */
+export function formatScaledDecimal(value: bigint, decimals: number): string {
+  const negative = value < 0n;
+  const absolute = negative ? -value : value;
+  const scale = 10n ** BigInt(decimals);
+  const whole = (absolute / scale).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const fraction = (absolute % scale).toString().padStart(decimals, "0");
+  return `${negative ? "-" : ""}${whole}${decimals > 0 ? `,${fraction}` : ""}`;
+}
+
 /** formatPercent renders a ratio (0..1) as `12,5%`. */
 export function formatPercent(ratio: number): string {
   if (!Number.isFinite(ratio)) {

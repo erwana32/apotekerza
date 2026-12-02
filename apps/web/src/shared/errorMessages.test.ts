@@ -7,32 +7,37 @@ import { ERROR_MESSAGE_FALLBACK, ERROR_MESSAGES, messageForCode, messageForError
 import { ApiError } from "./apiClient";
 
 /**
- * The documented identity error codes, read from the module doc so a code added
- * to `docs/modules/identity.md` without a message fails this test.
+ * Error codes are read from both module docs, so a code added to
+ * `docs/modules/identity.md` or `docs/modules/masterdata.md` without an
+ * Indonesian message fails this test (apps/web/AGENTS.md, "Errors").
  */
-const identityDoc = readFileSync(
-  fileURLToPath(new URL("../../../../docs/modules/identity.md", import.meta.url)),
-  "utf8",
-);
+function documentedCodes(docPath: string): string[] {
+  const doc = readFileSync(fileURLToPath(new URL(docPath, import.meta.url)), "utf8");
+  return [
+    ...new Set([...doc.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \|/gm)].map((match) => match[1])),
+  ];
+}
 
-const documentedIdentityCodes = [
-  ...new Set(
-    [...identityDoc.matchAll(/^\| `([A-Z][A-Z0-9_]+)` \|/gm)].map((match) => match[1]),
-  ),
+const documentedIdentityCodes = documentedCodes("../../../../docs/modules/identity.md");
+const documentedMasterdataCodes = documentedCodes("../../../../docs/modules/masterdata.md");
+const documentedCodesAll = [
+  ...new Set([...documentedIdentityCodes, ...documentedMasterdataCodes]),
 ];
 
 /** Codes the prompt requires in addition to the identity table. */
 const EXTRA_CODES = ["INTERNAL_ERROR", "NETWORK_ERROR"];
 
 describe("errorMessages completeness", () => {
-  it("finds the documented identity error codes", () => {
+  it("finds the documented identity and masterdata error codes", () => {
     expect(documentedIdentityCodes.length).toBeGreaterThanOrEqual(12);
     expect(documentedIdentityCodes).toContain("INVALID_CREDENTIALS");
-    expect(documentedIdentityCodes).toContain("VALIDATION_FAILED");
+    expect(documentedMasterdataCodes.length).toBeGreaterThanOrEqual(15);
+    expect(documentedMasterdataCodes).toContain("PRODUCT_CODE_TAKEN");
+    expect(documentedMasterdataCodes).toContain("SMALLEST_UNIT_LOCKED");
   });
 
   it("has an Indonesian message for every documented code", () => {
-    for (const code of [...documentedIdentityCodes, ...EXTRA_CODES]) {
+    for (const code of [...documentedCodesAll, ...EXTRA_CODES]) {
       expect(messageForCode(code), code).not.toBe(ERROR_MESSAGE_FALLBACK);
     }
   });
@@ -45,6 +50,12 @@ describe("errorMessages completeness", () => {
     const error = new ApiError("USER_INACTIVE", 403);
     expect(messageForError(error)).toBe(ERROR_MESSAGES.USER_INACTIVE);
     expect(messageForError(error)).not.toContain("inactive");
+  });
+
+  it("shows the agreed Indonesian text for a masterdata code, never the English body", () => {
+    const error = new ApiError("PRODUCT_CODE_TAKEN", 409, { reason: "product code already exists" });
+    expect(messageForError(error)).toBe("SKU sudah dipakai produk lain.");
+    expect(messageForError(error)).not.toContain("taken");
   });
 
   it("falls back for a non-API failure", () => {

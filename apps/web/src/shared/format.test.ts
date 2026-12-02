@@ -8,6 +8,7 @@ import {
   formatMoney,
   formatNumber,
   formatPercent,
+  formatScaledDecimal,
   formatTime,
 } from "./format";
 
@@ -47,6 +48,15 @@ describe("formatMoney", () => {
     expect(formatMoney("")).toBe(EMPTY_PLACEHOLDER);
     expect(formatMoney("12,5")).toBe(EMPTY_PLACEHOLDER);
     expect(formatMoney("1.234.567")).toBe(EMPTY_PLACEHOLDER);
+  });
+});
+
+describe("formatScaledDecimal", () => {
+  it("formats a BigInt scaled to one decimal with an Indonesian comma", () => {
+    expect(formatScaledDecimal(400n, 1)).toBe("40,0");
+    expect(formatScaledDecimal(-35n, 1)).toBe("-3,5");
+    expect(formatScaledDecimal(12345678n, 2)).toBe("123.456,78");
+    expect(formatScaledDecimal(100n, 2)).toBe("1,00");
   });
 });
 

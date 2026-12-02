@@ -2,6 +2,7 @@ import { LayoutDashboard } from "lucide-react";
 
 import { DashboardPage } from "@/app/pages/DashboardPage";
 import { identityRoutes } from "@/features/identity/routes";
+import { masterdataRoutes } from "@/features/masterdata/routes";
 import { PATHS } from "@/paths";
 import { buildMenu, filterMenu, type MenuGroup } from "@/shared/menu";
 import type { AppRoute } from "@/shared/routes";
@@ -19,6 +20,7 @@ export const appRoutes: AppRoute[] = [
     menu: { group: "Beranda", label: "Dashboard", icon: LayoutDashboard },
   },
   ...identityRoutes,
+  ...masterdataRoutes,
 ];
 
 /**

@@ -1,0 +1,76 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ProductDetailPage } from "./ProductDetailPage";
+
+const useProduct = vi.hoisted(() => vi.fn());
+const useTaxRuleList = vi.hoisted(() => vi.fn());
+const historyProps = vi.hoisted(() => vi.fn());
+
+vi.mock("../hooks/useProducts", () => ({ useProduct }));
+vi.mock("@/features/masterdata/taxRules/hooks/useTaxRules", () => ({ useTaxRuleList }));
+vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => ({ hasPermission: () => true }) }));
+vi.mock("@/shared/history/HistoryPanel", () => ({
+  HistoryPanel: (props: { entity: string; entityId: string }) => {
+    historyProps(props);
+    return <p>Riwayat produk</p>;
+  },
+}));
+
+const id = "01a230ac-0000-7000-8000-0000000000a1";
+const product = {
+  id,
+  code: "OB-PAR500MG",
+  name: "Paracetamol 500 mg",
+  productType: "drug" as const,
+  drugClass: "otc" as const,
+  requiresPrescription: false,
+  tracksBatch: true,
+  referenceCostAmount: "300.00",
+  hetAmount: "600.00",
+  buyPeriodDays: 0,
+  minStock: "20.0000",
+  isSold: true,
+  units: [{ id: "u1", unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+  createdAt: "2026-12-01T09:00:00Z",
+  updatedAt: "2026-12-02T09:00:00Z",
+  createdBy: { id: "u1", displayName: "Administrator" },
+  updatedBy: { id: "u2", displayName: "Staf Apotek" },
+};
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={[`/masterdata/products/${id}`]}>
+      <Routes>
+        <Route path="/masterdata/products/:productId" element={<ProductDetailPage />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useProduct.mockReturnValue({ isLoading: false, isError: false, data: product });
+  useTaxRuleList.mockReturnValue({ isLoading: false, isError: false, data: { items: [] } });
+});
+
+describe("ProductDetailPage", () => {
+  it("shows who created and last changed the product", () => {
+    renderPage();
+
+    expect(screen.getByText("Administrator")).toBeInTheDocument();
+    expect(screen.getByText("Staf Apotek")).toBeInTheDocument();
+    expect(screen.getByText("Dibuat oleh / Diubah oleh")).toBeInTheDocument();
+  });
+
+  it("renders the read-only form and the product history", () => {
+    renderPage();
+
+    expect(screen.getByLabelText("SKU")).toBeDisabled();
+    expect(screen.getByLabelText("SKU")).toHaveValue("OB-PAR500MG");
+    expect(screen.queryByRole("button", { name: /Simpan/ })).not.toBeInTheDocument();
+    expect(screen.getByText("Riwayat produk")).toBeInTheDocument();
+    expect(historyProps).toHaveBeenCalledWith({ entity: "product", entityId: id });
+  });
+});

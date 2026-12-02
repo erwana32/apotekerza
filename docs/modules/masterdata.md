@@ -2,7 +2,7 @@
 
 Shared kernel: contacts, products, tiered units, tax, and the `company` (the pharmacy). The only module every other module may import.
 
-- **Status:** In progress (backend done in Phase 1.4; screens come in Phase 1.5)
+- **Status:** In progress (backend done in Phase 1.4; screens done in Phase 1.5; Stable when the Phase 1 exit criteria are met)
 - **Depends on:** `identity`
 - **Table prefix:** `masterdata_` (one schema, ADR-0001)
 
@@ -32,7 +32,7 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 |---|---|---|
 | Tipe produk | `product_type` | `drug`, `medical_device`, `general_goods`. `service` (Jasa) is deferred |
 | Nama produk | `name` | Required |
-| SKU (kode produk) | `code` | Required, unique across the installation (per company while there is one), normalised by trim and uppercase. The form can generate one (`OBT-0001`, `ALK-0001`, `UMM-0001`: type prefix + next free number) |
+| SKU (kode produk) | `code` | Required, unique across the installation, normalised by trim and uppercase. The create form generates `<PREFIX>-<BODY>` from the type and name (see "SKU generation" below); the edit form has no generator |
 | Nama pabrik | `manufacturer` | Optional text |
 | Barcode | `barcode` | One per product in version 1, optional, unique when present. A barcode per unit is deferred |
 | Pajak | `taxable` + tax rule | VAT per product, rate from `masterdata_tax_rules`. `Needs APJ confirmation` and accountant confirmation for which products are taxable |
@@ -45,7 +45,7 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 | Periode pembelian | `buy_period_days` | Whole days, 0 means the default of 30. **Proposal, not decided:** it only feeds the target stock shown in the analysis screens and is not part of the Defecta formula in version 1 |
 | Zat aktif | `active_ingredient` | Optional text |
 | Bentuk dan kekuatan sediaan | `dosage_form` | Optional text, for example `Tablet 500 mg` |
-| Kategori | `category` | Optional text from a fixed list in version 1 |
+| Kategori | `category` | Optional free text |
 | Rak penyimpanan | `rack` | Informational only |
 | Status penjualan | `is_sold` | Default true |
 | Memerlukan resep | `requires_prescription` | Always true when `drug_class` is `prescription`, `oot`, `psychotropic`, `narcotic`, or `precursor`; optional for the other classes |
@@ -55,6 +55,19 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 | Tanggal input | `created_at` | Shown in the list |
 
 Every change to a product is written to the audit log and shown in the form's history (ADR-0010). A unit price change is recorded per unit as `unit name` + `from → to`, so the history shows which price moved.
+
+Decided by the developer on 2026-12-02: `category` (Kategori) is optional free text, replacing the earlier fixed-list assumption.
+
+### SKU generation
+
+The create form offers "Buatkan SKU". The code is `<PREFIX>-<BODY>`:
+
+1. `PREFIX` by `product_type`: `OB` for `drug`, `AK` for `medical_device`, `UM` for `general_goods`. The deferred `service` type has no prefix and is disabled in the form.
+2. `BODY` comes from `name`: uppercase and strip diacritics. Any character that is not `A-Z` or `0-9` is a separator, except a `.` or `,` between two digits, which is removed (`1.000` → `1000`, `0,5` → `05`). Split where letters meet digits (`500mg` → `500`, `MG`). Each letter token keeps its first three letters (shorter tokens stay whole), but only the first four letter tokens are used. Every digit token is kept whole and all digit tokens are used. Tokens stay in their original order and are concatenated without a separator. If there are no letter or digit tokens, no code is generated and the button does nothing.
+3. A collision appends `-2`, `-3`, … (smallest free suffix ≥ 2). Used codes are found with `ListProducts` where `search` is the base code; follow `nextCursor` until exhausted and keep only codes equal to the base or `base-N`. `ListProducts` search matches the SKU (`p.code ILIKE`), so this is reliable. The backend remains the last line of defence: `PRODUCT_CODE_TAKEN` is shown under the SKU field and the generator then proposes the next free suffix.
+4. On the create form the code fills automatically once when the name field loses focus while SKU is still empty; "Buatkan SKU" regenerates on demand. A SKU typed by the user is never overwritten, and changing the name or type never changes a filled SKU. The edit form has no generator: renaming must not silently change a code printed on receipts. SKU stays editable as plain text.
+
+Decided by the developer on 2026-12-02 (after testing the reference system syf01): this name-based SKU rule replaces the earlier `OBT-0001` / `ALK-0001` / `UMM-0001` "next free number" proposal. Examples: `AK-ZIGTEL10MG`, `OB-PAR500MG`, `OB-VITC1000MG`, `OB-AMOTRIFOR500MG`, `OB-DEX05MG`, `UM-MAS`.
 
 ### Who created and last changed a row
 
@@ -66,10 +79,34 @@ All five masterdata tables (`masterdata_companies`, `masterdata_contacts`, `mast
 
 ### Screens
 
-- **List (Master produk):** search by name, code, barcode, manufacturer, or active ingredient; filters for type, drug class, and status; columns: name, SKU, barcode, manufacturer, smallest unit, all units, reference cost, HET, main selling price, rack, min stock, status, drug class, created date; CSV export and print. Bulk change and bulk add by CSV import are deferred (Phase 8).
+The routes live in `apps/web/src/features/masterdata/routes.tsx` and join the app route tree. The sidebar group **Master Data** is derived from them and filtered by permission (`buildMenu` + `filterMenu`); a direct URL without the `.read` permission shows the existing "Tidak punya akses" page. The tax-rule screens are built in Phase 1.5; the other routes still show the shared `PlaceholderPage` until their step of the phase.
+
+| Screen | Route | Permission | Notes |
+|---|---|---|---|
+| Produk (list) | `/masterdata/products` | `masterdata.product.read` | Menu entry. Product master, not the Product List of Phase 3. |
+| Produk baru | `/masterdata/products/new` | `masterdata.product.write` | SKU generator runs only here. |
+| Detail produk | `/masterdata/products/:productId` | `masterdata.product.read` | Read-only record with history. |
+| Ubah produk | `/masterdata/products/:productId/edit` | `masterdata.product.write` | No SKU generator; SKU stays editable text. |
+| Kontak (list) | `/masterdata/contacts` | `masterdata.contact.read` | Menu entry. |
+| Kontak baru | `/masterdata/contacts/new` | `masterdata.contact.write` | Roles: supplier and/or customer, PBF only for a supplier. |
+| Detail kontak | `/masterdata/contacts/:contactId` | `masterdata.contact.read` | Read-only record with history. |
+| Ubah kontak | `/masterdata/contacts/:contactId/edit` | `masterdata.contact.write` | Deactivate, never delete. |
+| Aturan pajak (list) | `/masterdata/tax-rules` | `masterdata.tax.read` | Menu entry; label "Aturan pajak". |
+| Aturan pajak baru | `/masterdata/tax-rules/new` | `masterdata.tax.write` | No tax rule is seeded. |
+| Detail aturan pajak | `/masterdata/tax-rules/:taxRuleId` | `masterdata.tax.read` | Read-only record with history. |
+| Ubah aturan pajak | `/masterdata/tax-rules/:taxRuleId/edit` | `masterdata.tax.write` | Full replace. |
+| Perusahaan / Apotek | `/masterdata/companies` | `masterdata.company.read` | Menu entry; redirects to the detail of `companyId` from the session. No company list endpoint in version 1. |
+| Detail perusahaan | `/masterdata/companies/:companyId` | `masterdata.company.read` | The one pharmacy: name, SIA, APJ, SIPA, STRA, address, phone, email, history. |
+| Ubah perusahaan | `/masterdata/companies/:companyId/edit` | `masterdata.company.write` | No branch creation; `parentId` is not editable. |
+
+- **List (Master produk):** server search by name, code, barcode, manufacturer, or active ingredient; server filters for type, drug class, and status; columns: name, SKU, barcode, manufacturer, smallest unit, all units (largest factor first, joined with ` > `), reference cost, HET, main selling price (the factor-1 unit), rack, min stock, status, drug class, created date; CSV export of the loaded rows and print. Status is the badge "Dijual" / "Tidak dijual" from `isSold`, and the actor column shows `updatedBy.displayName` (or "Sistem" when absent). Bulk change and bulk add by CSV import are deferred (Phase 8).
 - **Form:** four sections in this order: basic information (type, name, manufacturer, SKU with generator, barcode, tax, batch tracking, smallest unit, tiered units with price), product price (reference cost, HET, optional margin view per unit computed from the reference cost), purchase rules (min, max, purchase period), additional information (active ingredient, form and strength, category, rack, sales status, prescription requirement, drug class, NIE, indication, notes).
-- The form disables fields the user has no `masterdata.product.write` permission for and shows no save button.
+- Prices are decimal strings. HET is shown only for Obat and Alat kesehatan and every unit price must stay at or below HET × its conversion factor, with the error next to the offending unit row. The margin view is labelled "Pratinjau, tidak disimpan": amount and percent come from the reference cost with BigInt integer cents, the percent is rounded to one decimal at display, a zero selling price shows "-", and the result is never sent to the API. Min/max are entered only in the smallest unit, whose name is shown next to both fields; `buy_period_days = 0` means 30 days and the Defecta does not use it yet. Price tiers, online price and catalogue, and sales commission are shown disabled with a note (deferred).
+- The form disables fields the user has no `masterdata.product.write` permission for and shows no save button. `PRODUCT_CODE_TAKEN` is shown under the SKU field as "SKU sudah dipakai produk lain.", after which the generator proposes the next free suffix. Unit-name, factor, and price errors are shown next to the offending unit row; `SMALLEST_UNIT_LOCKED` disables the smallest unit name with an explanation. A controlled `drug_class` forces `requiresPrescription` on and disables it; a drug without a class is rejected. Kategori is free text. The create, edit, and read-only detail screens use this form; detail and edit show "Dibuat oleh" / "Diubah oleh" and the `product` history.
 - Deferred and shown as such in the form: alternative selling prices (price tiers), online selling price and catalogue, sales commission.
+- **Aturan pajak (list):** `ListTaxRules` is unpaged, so name search and the active/inactive filter run on the loaded rows; CSV export covers those rows, and print uses the shared button. An empty list says how to create the first rule, because none is seeded. The form edits the name, a decimal-string rate from 0 to 100 with a dot as the decimal separator, and the active switch; `TAX_RULE_NAME_TAKEN` is shown next to the name field. Detail and edit pages show the `tax_rule` history and "Dibuat oleh" / "Diubah oleh". A rule is deactivated, never deleted.
+- **Kontak (list):** server search and server supplier/customer filters; the PBF filter runs on the loaded rows and says so next to the checkbox (web decision 4). CSV export covers the loaded rows, and print uses the shared button. The form requires at least one of `isSupplier` / `isCustomer` and allows `isPbf` only for a supplier, both with Indonesian field messages; detail and edit pages show the `contact` history and "Dibuat oleh" / "Diubah oleh". A contact is deactivated, never deleted.
+- **Perusahaan / Apotek:** the menu route `/masterdata/companies` redirects to the detail of `companyId` from the session, because version 1 has no company list endpoint. The detail shows name, SIA, APJ name, SIPA, STRA, address, phone, email, status, the two actors, and the `company` history. The edit form changes those fields (no `parentId`: branch creation is deferred) and shows `LICENCE_NUMBER_TAKEN` next to the SIA field. A later change to SIA or APJ data does not rewrite a confirmed document, which snapshots them (ADR-0010).
 
 ## Default company id
 
