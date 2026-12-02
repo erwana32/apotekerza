@@ -35,10 +35,27 @@
   --color-ink-muted: #55617a;
   --color-line: #dfe5ee;
   --color-line-strong: #c3cddc;
+  /* Border of a control (input, choice row, switch track off): 3.51:1 on white, WCAG 1.4.11. */
+  --color-line-control: #7b8aa0;
+  /* Primary button hover and pressed: 7.98:1 and 10.69:1 with a white label. */
+  --color-brand-blue-deep: #054fa0;
+  --color-brand-blue-night: #043d7c;
+  /* A disabled control: readable, but clearly not available. Exempt from AA by WCAG. */
+  --color-disabled-bg: #eef1f6;
+  --color-disabled-text: #7d889b;
+  /* The dim layer behind a dialog or the mobile menu. */
+  --color-scrim: rgb(15 23 42 / 0.4);
   --color-danger: #b3261e;
   --color-danger-soft: #fdecea;
+  /* Danger button hover and pressed. */
+  --color-danger-deep: #8f1d17;
   --color-warning: #8a5a00;
   --color-warning-soft: #fdf3dc;
+
+  /* Elevation: a card, a menu or popover, a dialog. */
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --shadow-md: 0 8px 24px -8px rgb(15 23 42 / 0.18);
+  --shadow-lg: 0 16px 40px -12px rgb(15 23 42 / 0.28);
 
   --font-sans:
     "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,

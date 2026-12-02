@@ -9,10 +9,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // White on brand-blue-dark is 5.28:1 (WCAG AA).
-        primary: "bg-brand-blue-dark text-white hover:bg-brand-blue-dark/90",
-        secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-muted",
-        danger: "bg-danger text-white hover:opacity-90",
+        // White on brand-blue-dark is 5.28:1, on -deep 7.98:1, on -night 10.69:1 (WCAG AA).
+        primary: "bg-brand-blue-dark text-white hover:bg-brand-blue-deep active:bg-brand-blue-night",
+        secondary: "border border-line-strong bg-surface text-ink hover:bg-brand-pink-tint active:bg-brand-pink-tint",
+        danger: "bg-danger text-white hover:bg-danger-deep active:bg-danger-deep",
         ghost: "text-ink hover:bg-brand-pink-tint",
         link: "text-brand-blue-dark underline-offset-4 hover:underline",
       },

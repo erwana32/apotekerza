@@ -104,7 +104,7 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
           id={panelId}
           role="group"
           aria-label="Akun"
-          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-1 shadow-lg"
+          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-1 shadow-md"
         >
           <div className="flex items-center gap-3 px-3 py-3">
             {avatar("size-10 text-base")}

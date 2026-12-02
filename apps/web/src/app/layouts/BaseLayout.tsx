@@ -249,7 +249,7 @@ export function BaseLayout() {
                 tabIndex={-1}
                 aria-hidden="true"
                 onClick={() => setMenuOpen(false)}
-                className="fixed inset-x-0 top-14 bottom-0 -z-10 bg-ink/30"
+                className="fixed inset-x-0 top-14 bottom-0 -z-10 bg-scrim"
               />
               <div
                 id="main-sidebar-body"

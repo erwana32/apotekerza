@@ -93,7 +93,7 @@ export function ContactListPage() {
                 <input
                   id="contact-filter-supplier"
                   type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
+                  className="size-4 accent-brand-green-dark"
                   checked={supplier}
                   onChange={(event) => setSupplier(event.target.checked)}
                 />
@@ -103,7 +103,7 @@ export function ContactListPage() {
                 <input
                   id="contact-filter-customer"
                   type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
+                  className="size-4 accent-brand-green-dark"
                   checked={customer}
                   onChange={(event) => setCustomer(event.target.checked)}
                 />
@@ -113,7 +113,7 @@ export function ContactListPage() {
                 <input
                   id="contact-filter-pbf"
                   type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
+                  className="size-4 accent-brand-green-dark"
                   checked={pbf}
                   onChange={(event) => setPbf(event.target.checked)}
                 />

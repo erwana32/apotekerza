@@ -53,7 +53,7 @@ export function Segmented<T extends string>({
         aria-labelledby={labelId}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
-        className="mt-1 inline-flex flex-wrap gap-1 rounded-lg border border-line-strong bg-surface p-1"
+        className="mt-1 inline-flex flex-wrap gap-1 rounded-lg border border-line-control bg-surface p-1"
       >
         {options.map((option) => {
           const off = disabled || option.disabled;
@@ -75,7 +75,7 @@ export function Segmented<T extends string>({
               <span
                 className={cn(
                   "block rounded-md px-3 py-1.5 text-sm text-ink",
-                  "peer-checked:bg-brand-green-soft peer-checked:font-semibold",
+                  "border border-transparent peer-checked:border-brand-green-dark peer-checked:bg-brand-green-soft peer-checked:font-semibold",
                   "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-brand-blue-dark",
                   !off && "peer-not-checked:hover:bg-brand-pink-tint",
                 )}

@@ -79,13 +79,13 @@ export function ColumnPicker({ columns, isVisible, onToggle, onSetAll, onReset }
           id={panelId}
           role="group"
           aria-label="Kolom yang ditampilkan"
-          className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-lg"
+          className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-md"
         >
           <label className={`${rowClass} cursor-pointer border-b border-line font-semibold hover:bg-brand-pink-tint`}>
             <input
               ref={allRef}
               type="checkbox"
-              className="size-4 accent-brand-blue-dark"
+              className="size-4 accent-brand-green-dark"
               checked={all}
               onChange={() => onSetAll(!all)}
             />
@@ -107,7 +107,7 @@ export function ColumnPicker({ columns, isVisible, onToggle, onSetAll, onReset }
                   <label className={`${rowClass} cursor-pointer hover:bg-brand-pink-tint`}>
                     <input
                       type="checkbox"
-                      className="size-4 accent-brand-blue-dark"
+                      className="size-4 accent-brand-green-dark"
                       checked={isVisible(column.id)}
                       onChange={() => onToggle(column.id)}
                     />

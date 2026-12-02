@@ -14,7 +14,7 @@ export function Textarea({ className, invalid = false, rows = 2, ...props }: Tex
       rows={rows}
       aria-invalid={invalid || undefined}
       className={cn(
-        "w-full resize-y rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted",
+        "w-full resize-y rounded-lg border border-line-control bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-muted",
         "focus-visible:border-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-blue-dark",
         "disabled:cursor-not-allowed disabled:bg-surface-muted",
         invalid && "border-danger",

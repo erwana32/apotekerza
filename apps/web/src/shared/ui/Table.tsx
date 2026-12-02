@@ -48,7 +48,7 @@ export function TableBody({ className, ...props }: TableHTMLAttributes<HTMLTable
 }
 
 export function TableRow({ className, ...props }: TableHTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("hover:bg-surface-muted/60", className)} {...props} />;
+  return <tr className={cn("hover:bg-brand-pink-tint hover:*:bg-brand-pink-tint!", className)} {...props} />;
 }
 
 export function TableHeaderCell({

@@ -154,7 +154,7 @@ export function ContactForm({
                   <input
                     id="contact-supplier"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isSupplier) || undefined}
                     aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
@@ -166,7 +166,7 @@ export function ContactForm({
                   <input
                     id="contact-customer"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isSupplier) || undefined}
                     aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
@@ -178,7 +178,7 @@ export function ContactForm({
                   <input
                     id="contact-pbf"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isPbf) || undefined}
                     aria-describedby={errors.isPbf ? "contact-pbf-error" : undefined}
