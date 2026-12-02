@@ -509,8 +509,8 @@ The tasks above have screens now. Open `http://localhost/login` and sign in with
 
 - **Pengguna** (`/identity/users`) lists users with search, an active/inactive filter, CSV export, and print. **Pengguna baru** creates an account; the username rule is shown under the field.
 - The user's detail page shows the account, its groups, and its **Riwayat** (history). "Ubah" changes the display name, the status switch, and the groups; "Atur ulang kata sandi" sets a new password and ends every session of that user.
-- **Grup Akses** (`/identity/access-groups`) works the same way. The permission checklist marks Administrator-equivalent permissions with "Hak tinggi".
-- The user area at the bottom left has **Ubah kata sandi** for your own password (`/identity/me/password`). Other devices are signed out; this browser stays signed in.
+- **Grup akses** (`/identity/access-groups`) works the same way. The permission checklist is one box: the note on top, then a section for each module (**finance**, **identity**, **masterdata**) that you can open and close, with **Tutup semua** / **Buka semua** at the top right. A module header says how many of its permissions the group has ("1 dari 4 diberikan") and shows **Hak tinggi** if one of them is Administrator-level, even when the module is closed. Those permissions carry a **Hak tinggi** badge and one short sentence beside their name.
+- Your account is at the top right (your initial and name): click it for **Ubah kata sandi** (your own password, `/identity/me/password`) and **Keluar**. Other devices are signed out; this browser stays signed in.
 - Sign in as the `kasir.satu` user you created: the sidebar shows only **Dashboard** and **Pengguna**, and opening `/identity/access-groups` shows "Tidak punya akses". That is the permission check, not a hidden menu.
 
 The history panel needs `identity.audit.read`; without it, it is not shown at all.
@@ -523,14 +523,74 @@ Open `http://localhost/login` in Chrome and sign in as the Administrator. The si
 
 | Menu entry | Route | What the screen offers |
 |---|---|---|
-| **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual); the agreed columns; CSV export of loaded rows and print. It is not the Product List of Phase 3. |
+| **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual); nine everyday columns on screen and the rest under the **Kolom** button (remembered in your browser; **Kembalikan bawaan** resets it); the header stays while you scroll; CSV export of loaded rows (always every column) and print. It is not the Product List of Phase 3. |
 | **Kontak** | `/masterdata/contacts` | List with server search and Pemasok/Pelanggan filters; PBF filters the rows already loaded and says so next to the checkbox. The form requires at least one role and allows PBF only for a supplier. |
 | **Aturan pajak** | `/masterdata/tax-rules` | List of tax rules with a decimal-string rate (0–100); empty list explains how to create the first rule. |
 | **Perusahaan / Apotek** | `/masterdata/companies` | Redirects to the detail of the company id from the session. The detail shows SIA, APJ, SIPA, STRA, address, phone, and email; the edit form changes them. No branch creation. |
 
-On **Produk baru** (`/masterdata/products/new`) the form has four sections: Informasi dasar, Harga produk, Aturan pembelian, Informasi tambahan. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a SKU typed by hand is not overwritten. Tiered units each have their own price; anything deferred is shown disabled with a note. On edit, the smallest unit becomes read-only if the server answers `SMALLEST_UNIT_LOCKED`. Detail and edit show "Dibuat oleh" / "Diubah oleh" and the **Riwayat** panel built from `identity_audit_log`.
+On **Produk baru** (`/masterdata/products/new`) the form has three tabs: **Umum** (basic information beside the units), **Harga & pembelian** (cost, HET, the price calculator, the purchase rules), and **Informasi tambahan**. Fields marked with a red * are required. The bar above the tabs stays on screen while you scroll and holds **Batal**, **Simpan**, and the note **Belum disimpan** when you have unsaved changes. If saving fails, the first tab with a problem opens and each tab shows how many fields need fixing. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a SKU typed by hand is not overwritten. Tiered units each have their own price; deferred features (price tiers, online price, commission) are not drawn in the form; they are listed in `docs/modules/masterdata.md`. On edit, the smallest unit becomes read-only if the server answers `SMALLEST_UNIT_LOCKED`. Detail and edit show "Dibuat oleh" / "Diubah oleh" and the **Riwayat** panel built from `identity_audit_log`.
 
 Sign in as the `kasir.satu` user from the API steps above: a user without `masterdata.*.read` should see no **Master Data** group, and a direct URL such as `/masterdata/products` should show "Tidak punya akses" (the route guard). Permission-filtered menus and write buttons follow `masterdata.<resource>.read|write`.
+
+### The shell after the design migration (Prompt 1.6, step 1)
+
+**Looked at in a test browser with a mocked session on 2026-12-02 (not against the real API); the walk-through with the real data is still yours.** The sidebar is a light panel with the logo as it is, small capital group headings, and the blue of the primary buttons on the selected item; there is no coloured stripe along the top edge. The menu has three groups, **Dashboard** (today only "Ringkasan"), **Identitas**, and **Master Data**; each group has a chevron and opens or closes when you click its heading, and **all of them can be open at the same time**. The heading never changes the screen. The group of the screen you are on is open when you arrive, and the open groups are remembered in this browser. The current item has a pale blue background, bold text, and its bar on the left, its icon, and its label in the same blue as the primary buttons; hovering an item or a heading tints it pink. The first version of this shell was a full blue frame; it was replaced the same day after a design review (`docs/branding.md`, interface rule 3, says why).
+
+The button in the header, beside the logo, collapses the sidebar to a 72 px icon rail. In the rail every screen is an icon with a name tooltip, with a hairline between groups, and the choice is remembered in this browser, so the rail stays collapsed after a reload. If the browser blocks storage, the sidebar simply opens expanded with the current group open. The user area stays at the bottom left: the initial of the signed-in user, "Ubah kata sandi", and Keluar, which become icons with the same tooltips and the same permission check when the rail is collapsed.
+
+On a phone (below the `md` breakpoint, 768 px; the sidebar is a fixed side panel from that width up) the collapsed sidebar is a slim top bar with the logo and the toggle; the icon rail appears only on wider screens. Both were looked at in a test browser with a mocked session on 2026-12-02 (not against the real API).
+
+### Top bar and account menu (2026-12-02)
+
+**Looked at in a test browser with a mocked session (not against the real API).** From a 768 px wide window up, a bar stays at the top of the content. On the left it says where you are (for example **Master Data / Produk**, and the same on the new, detail, and edit screens of that menu entry). Both names are links: **Master Data** opens the first screen of that group, and **Produk** opens the list (on the list itself it is the current page). The sidebar and the top bar are fixed to the window: when you scroll a long page, or pull it past its top or bottom edge so the browser bounces, only the content moves. On the right is your account: your initial and name open a panel with your name and username, **Ubah kata sandi**, and **Keluar** (red). Press Esc, click elsewhere, or open another screen to close it; Esc puts the focus back on the button. The sidebar no longer has a user area at the bottom. On a phone the initial alone sits in the top bar beside the menu button. Without the permission `identity.session.write`, **Ubah kata sandi** is not shown.
+
+### Shared UI blocks after the migration (Prompt 1.6, step 2)
+
+**Not yet run in a browser.** All shared components now use the interface tokens from `src/index.css`:
+
+- **Cards, table containers, dialogs** have `rounded-2xl` (16 px), a 1 px `line` border, and a very light shadow.
+- **Controls** (buttons, inputs, selects, badges) have `rounded-lg` (8 px).
+- **Primary buttons** are `brand-blue-dark` with a white label; **ghost/tab/list-option hover** uses `brand-pink-tint` with `ink` text; **selected segments and confirm buttons** use `brand-green-soft` with `ink` text.
+- **Badges** use the tints: success = `brand-green-tint` with `brand-green-dark` text, accent = `brand-pink-tint` with `brand-pink-dark`, danger stays `danger-soft` with `danger` text.
+- **Info alerts** use `brand-blue-tint` with `ink` text; warning and danger alerts unchanged.
+- All colours come from the Tailwind `@theme` tokens in `src/index.css`; `make check-design` rejects any literal or accent-only colour used as text.
+
+### Forms and lists after the design review (2026-12-02)
+
+**Looked at in a test browser with a mocked session and invented products (not against the real API); the walk-through with real data is still yours.** Open **Master Data → Produk** and **Produk baru**:
+
+- **List:** nine columns at first. **Kolom** opens a checklist of the others (Barcode, Satuan terkecil, Harga pokok acuan, HET, Stok minimum, Dibuat, Diubah oleh); close it with Esc or a click outside, and **Kembalikan bawaan** undoes your choice. The header stays on screen while you scroll the rows. **Ekspor CSV** still has every column.
+- **Form:** the bar under the page title stays at the top of the window while you scroll. Tabs on the left; **Batal**, **Simpan**, and **Belum disimpan** (only when you changed something) on the right. Press **Simpan** with an empty name: the **Umum** tab shows a number for the fields that need fixing and opens first. The arrow keys, Home, and End move between tabs.
+- **Price calculator:** on the **Harga** tab of **Produk baru**, type a cost (say 1000) and a **% Margin** of 25: the selling price becomes `1.333,33` and **% Markup** `33,33`. Change the price, the margin, or the markup and the other two follow. Only the selling price is saved.
+- **Jenis:** a row of choices (Obat, Alat kesehatan, Barang umum; Jasa is shown dimmed) instead of a drop-down.
+- **Buttons:** **Ubah** in a list row is a small outlined button with a pencil; on a detail page it is the blue button with the pencil.
+- **No.:** every list (Produk, Kontak, Aturan pajak, Pengguna, Grup akses) starts with a **No.** column that counts the rows you see from 1; after a search or filter it counts again from 1. In **Produk**, **No.** and **Nama** stay at the left when you scroll sideways. It is not in the CSV file.
+- **Kolom menu:** every column is listed (the name and **Aksi** are ticked and locked), with **Pilih semua** on top. With every column on, the **Aksi** column stays at the right edge while you scroll sideways.
+- **Wide list:** turn on every column under **Kolom**: the table scrolls sideways inside its frame, each cell stays on one line, and the **Nama** column stays in place.
+- **After saving:** **Simpan** on a new or edited product returns you to the list with a green message ("Produk … disimpan.") you can close. The product detail shows who created and changed it on one line under the title.
+- **Sidebar:** from a 768 px wide window up (a half-width window or a zoomed laptop screen included) it never moves: only the content area scrolls.
+- **Amounts:** in **Produk baru**, type `12500` in a price field: it shows `Rp 12.500` as you type and `12.500,00` when you leave the field. The comma starts the decimals (`5000,5` becomes `5.000,50`). The form sends `12500.00`.
+- **Wide window:** from 1280 px the units card sits beside the basic information.
+- **Units:** the unit section asks only for a name and a factor and says what it means ("1 Strip = 10 Tablet"); the selling price of each unit is entered on **Harga & pembelian**. A trash icon removes a unit.
+- **Settings:** **Lacak per batch**, **Dijual**, and **Memerlukan resep** are switches. **Indikasi** and **Catatan lainnya** are multi-line boxes.
+- **Detail page:** opens the same tabs as a record (values, not greyed boxes), with a **‹ Produk** link above the title.
+- **Closing the tab** with unsaved changes asks the browser to confirm.
+- **Every other form** (Kontak, Aturan pajak, Pengguna, Grup akses, Apotek, Ubah kata sandi) now looks and works the same: a **‹ back** link, **Batal** and **Simpan** in the bar under the title, red * on required fields, switches for **Aktif**, and under each field a small line with an information icon (the rule) or a warning icon (the error).
+- **Buttons:** every "… baru" button has a plus, **Ubah** a pencil, **Lihat** an eye (the built-in Administrator group), **Ekspor CSV** and **Cetak** their own icons. **Atur ulang kata sandi** in the dialog is red, because it ends every session of that user.
+- **Other masters:** Kontak, Aturan pajak, Pengguna, and Grup akses also return to their list with a green message after saving, and show who created and changed them on one line under the title.
+- **Phone (below 768 px):** the sidebar is a bar at the top with a menu button; the menu opens as a panel and closes when you choose a screen or press Esc.
+- **Sizes:** inputs, selects, and buttons are 36 px high; the primary button darkens a little on hover instead of turning light blue.
+- Run `pnpm exec vitest run` in `apps/web` (about 290 tests at the time of writing) to check the blocks `Tabs`, `FormToolbar`, `ColumnPicker`, and `useColumnVisibility`.
+
+### Font: Inter bundled (Prompt 1.6, step 3)
+
+**Not yet run in a browser.** The app now bundles Inter (weights 400, 600, 700, Latin subset only) via `@fontsource/inter`, imported once in the app entry. The CSS token `--font-sans` already listed Inter first; the build now emits the font files, so no runtime fetch occurs. Tabular figures are used for money, quantity, and date columns (`tabular-nums`). One size scale and one spacing/density scale are recorded in `docs/design-system.md` (see above).
+
+### Dashboard cards and load bar (Prompt 1.6, step 4)
+
+**Checked in a test browser with a mocked session (not against the real API).** The four card kinds from `docs/branding.md` (growth, hero, mini, transaction summary) and the 6 px load bar exist as shared components in `shared/dashboard/`, each with Vitest tests. The Dashboard page does **not** use them yet: it shows only what exists today, a welcome line and one short note. It has no shortcuts: the sidebar is the only navigation, because Dashboard is a menu group that will hold more screens. Placeholder cards and demo load bars were removed on review, because a card with a made-up title or a made-up bar value looks like a feature that does not exist. The cards appear on the Dashboard when real figures exist (Phases 2 to 6).
+
+A bug found in that review: the load bar built its height as a class name at run time (`h-[${height}px]`), which Tailwind cannot see, so the bar had no height. The height is now an inline style, and a test asserts it.
 
 Run the front-end checks with `pnpm --filter @apotekerza/web test` and `make check`; the full gate also runs `make check-docs-diff` and `make check-design` before a PR.
 
