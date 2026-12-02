@@ -7,7 +7,8 @@ import { BaseLayout } from "./BaseLayout";
 
 const auth = vi.hoisted(() => ({
   user: { displayName: "Admin Utama", username: "admin" },
-  hasPermission: () => true,
+  // Typed with a parameter so a test can swap in a permission rule.
+  hasPermission: (() => true) as (permission: string) => boolean,
   logout: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false },
 }));
 
