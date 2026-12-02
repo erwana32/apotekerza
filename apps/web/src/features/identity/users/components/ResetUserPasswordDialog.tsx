@@ -10,6 +10,7 @@ import { Dialog } from "@/shared/ui/Dialog";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { Spinner } from "@/shared/ui/Spinner";
+import { FieldError } from "@/shared/ui/FieldMessage";
 
 import {
   newPasswordFormSchema,
@@ -82,7 +83,9 @@ export function ResetUserPasswordDialog({
         {errors.root?.message && <Alert>{errors.root.message}</Alert>}
 
         <div>
-          <Label htmlFor="reset-new-password">Kata sandi baru</Label>
+          <Label htmlFor="reset-new-password" required>
+            Kata sandi baru
+          </Label>
           <Input
             id="reset-new-password"
             type="password"
@@ -93,14 +96,16 @@ export function ResetUserPasswordDialog({
             {...register("newPassword")}
           />
           {errors.newPassword && (
-            <p id="reset-new-password-error" className="mt-1 text-sm text-danger">
+            <FieldError id="reset-new-password-error">
               {errors.newPassword.message}
-            </p>
+            </FieldError>
           )}
         </div>
 
         <div>
-          <Label htmlFor="reset-password-confirm">Konfirmasi kata sandi baru</Label>
+          <Label htmlFor="reset-password-confirm" required>
+            Konfirmasi kata sandi baru
+          </Label>
           <Input
             id="reset-password-confirm"
             type="password"
@@ -113,9 +118,9 @@ export function ResetUserPasswordDialog({
             {...register("confirmPassword")}
           />
           {errors.confirmPassword && (
-            <p id="reset-password-confirm-error" className="mt-1 text-sm text-danger">
+            <FieldError id="reset-password-confirm-error">
               {errors.confirmPassword.message}
-            </p>
+            </FieldError>
           )}
         </div>
 
@@ -123,7 +128,7 @@ export function ResetUserPasswordDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" variant="danger" disabled={isSubmitting}>
             {isSubmitting ? <Spinner label="Menyimpan…" /> : "Atur ulang kata sandi"}
           </Button>
         </div>

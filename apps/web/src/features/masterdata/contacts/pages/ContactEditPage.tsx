@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -46,13 +47,14 @@ export function ContactEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Ubah ${data.name}`} description="Peran dan data kontak dapat diubah." />
+      <PageHeader back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }} title={`Ubah ${data.name}`} description="Peran dan data kontak dapat diubah." />
       <ContactForm
+        cancelTo={PATHS.masterdata.contacts.list}
         mode="edit"
         defaultValues={defaultValues}
         onSubmit={async (values) => {
           const contact = await updateContact.mutateAsync(values);
-          navigate(PATHS.masterdata.contacts.detail(contact.id));
+          navigate(PATHS.masterdata.contacts.list, flash(`Perubahan kontak "${contact.name}" disimpan.`));
         }}
       />
       <HistoryPanel entity="contact" entityId={data.id} />

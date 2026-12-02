@@ -1,6 +1,11 @@
-import { Badge } from "@/shared/ui/Badge";
-import { Label } from "@/shared/ui/Label";
+import { ChevronDown } from "lucide-react";
+import { useState, type ReactNode } from "react";
+
 import { cn } from "@/shared/cn";
+import { Badge } from "@/shared/ui/Badge";
+import { Button } from "@/shared/ui/Button";
+import { FieldHint } from "@/shared/ui/FieldMessage";
+import { Label } from "@/shared/ui/Label";
 
 import { warningForPermission } from "../permissionWarnings";
 
@@ -13,6 +18,8 @@ export type PermissionChecklistProps = {
   onChange?: (permissions: string[]) => void;
   /** Shows the granted permissions without editable checkboxes. */
   readOnly?: boolean;
+  /** One short note shown at the top of the same box as the permissions. */
+  intro?: ReactNode;
 };
 
 type ActionEntry = { action: string; code: string };
@@ -78,33 +85,43 @@ export function groupPermissions(permissions: string[]): ModuleGroup[] {
     }));
 }
 
+/**
+ * PermissionWarning is the one-line marker of an Administrator-equivalent
+ * permission: the "Hak tinggi" badge and a short sentence, on the same line as
+ * the permission when there is room. It is outside the label, so it does not
+ * become part of the checkbox's name, and the checkbox points at it with
+ * `aria-describedby`.
+ */
 function PermissionWarning({ id, text }: { id: string; text: string }) {
   return (
-    <div
-      id={id}
-      className="mt-1 flex items-start gap-2 rounded-md border border-brand-pink/30 bg-brand-pink/5 px-2 py-1"
-    >
+    <span id={id} className="inline-flex items-center gap-1.5 text-xs">
       <Badge tone="accent" className="shrink-0">
         Hak tinggi
       </Badge>
-      <p className="text-xs text-brand-pink-dark">{text}</p>
-    </div>
+      <span className="text-brand-pink-dark">{text}</span>
+    </span>
   );
 }
 
 /**
- * PermissionChecklist is the permission picker of the access group form,
- * grouped by module, resource, and action. A permission with an
- * Administrator-equivalent warning shows it under the label, whether or not the
- * box is ticked, so the decision is informed.
+ * PermissionChecklist is the permission picker of the access group form, in one
+ * box: the note on top, then one section per module that opens and closes
+ * (all open at first, with "Tutup semua" and "Buka semua"), each section
+ * grouped by resource and action. A section header says how many of its
+ * permissions are granted and marks a granted "Hak tinggi" permission even when
+ * the section is closed. An Administrator-equivalent permission shows its short
+ * warning beside its name, whether or not the box is ticked, so the decision is
+ * informed.
  */
 export function PermissionChecklist({
   permissions,
   value,
   onChange,
   readOnly = false,
+  intro,
 }: PermissionChecklistProps) {
   const groups = groupPermissions(permissions);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
 
   const toggle = (code: string) => {
     if (!onChange) {
@@ -113,75 +130,126 @@ export function PermissionChecklist({
     onChange(value.includes(code) ? value.filter((item) => item !== code) : [...value, code]);
   };
 
+  const toggleModule = (module: string) =>
+    setClosed((current) => {
+      const next = new Set(current);
+      if (next.has(module)) {
+        next.delete(module);
+      } else {
+        next.add(module);
+      }
+      return next;
+    });
+
+  const anyClosed = closed.size > 0;
+  const toggleAll = () =>
+    setClosed(anyClosed ? new Set() : new Set(groups.map((group) => group.module)));
+
   return (
-    <div className="space-y-4">
-      {groups.map((module) => (
-        <fieldset key={module.module} className="rounded-md border border-line px-3 py-2">
-          <legend className="px-1 text-sm font-semibold text-ink">{module.module}</legend>
-          <div className="space-y-3">
-            {module.resources.map((resource) => (
-              <div key={`${module.module}.${resource.resource}`}>
-                <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                  {resource.resource || "lainnya"}
-                </p>
-                <ul className="mt-1 space-y-2">
-                  {resource.actions.map(({ action, code }) => {
-                    const warning = warningForPermission(code);
-                    const checkboxId = `permission-${objectId(code)}`;
-                    const warningId = `permission-warning-${objectId(code)}`;
-                    const checked = value.includes(code);
+    <div className="rounded-lg border border-line">
+      <div className="flex items-start justify-between gap-3 border-b border-line bg-surface-muted px-3 py-2">
+        {intro ? <FieldHint className="mt-0">{intro}</FieldHint> : <span />}
+        <Button variant="ghost" size="sm" className="shrink-0" onClick={toggleAll}>
+          {anyClosed ? "Buka semua" : "Tutup semua"}
+        </Button>
+      </div>
 
-                    if (readOnly) {
-                      return (
-                        <li key={code} className="flex items-start gap-2">
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "mt-0.5 text-sm font-semibold",
-                              checked ? "text-brand-green-dark" : "text-ink-muted",
-                            )}
-                          >
-                            {checked ? "✓" : "—"}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-sm text-ink">
-                              <span className="font-medium">{actionLabel(action)}</span>{" "}
-                              <code className="text-xs text-ink-muted">{code}</code>
-                            </p>
-                            {warning && <PermissionWarning id={warningId} text={warning} />}
-                          </div>
-                        </li>
-                      );
-                    }
+      <div className="divide-y divide-line">
+        {groups.map((module) => {
+          const codes = module.resources.flatMap((resource) =>
+            resource.actions.map((entry) => entry.code),
+          );
+          const granted = codes.filter((code) => value.includes(code));
+          const grantedHigh = granted.some((code) => warningForPermission(code));
+          const open = !closed.has(module.module);
+          const panelId = `permission-module-${module.module}`;
+          return (
+            <section key={module.module}>
+              <h3>
+                <button
+                  type="button"
+                  onClick={() => toggleModule(module.module)}
+                  aria-expanded={open}
+                  aria-controls={open ? panelId : undefined}
+                  className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-brand-pink-tint"
+                >
+                  <ChevronDown
+                    className={cn("size-4 shrink-0 text-ink-muted transition-transform", !open && "-rotate-90")}
+                    aria-hidden="true"
+                  />
+                  <span className="text-sm font-semibold text-ink">{module.module}</span>
+                  <span className="text-xs text-ink-muted">
+                    {granted.length} dari {codes.length} diberikan
+                  </span>
+                  {grantedHigh && (
+                    <Badge tone="accent" className="ml-auto">
+                      Hak tinggi
+                    </Badge>
+                  )}
+                </button>
+              </h3>
+              {open && (
+                <div id={panelId} className="space-y-3 px-3 pt-1 pb-3">
+                  {module.resources.map((resource) => (
+                    <div key={`${module.module}.${resource.resource}`}>
+                      <p className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                        {resource.resource || "lainnya"}
+                      </p>
+                      <ul className="mt-1 space-y-1.5">
+                        {resource.actions.map(({ action, code }) => {
+                          const warning = warningForPermission(code);
+                          const checkboxId = `permission-${objectId(code)}`;
+                          const warningId = `permission-warning-${objectId(code)}`;
+                          const checked = value.includes(code);
 
-                    return (
-                      <li key={code}>
-                        <div className="flex items-start gap-2">
-                          <input
-                            id={checkboxId}
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggle(code)}
-                            aria-describedby={warning ? warningId : undefined}
-                            className="mt-1 size-4 accent-brand-blue-dark"
-                          />
-                          <div className="min-w-0">
-                            <Label htmlFor={checkboxId} className="font-normal">
-                              <span className="font-medium">{actionLabel(action)}</span>{" "}
-                              <code className="text-xs text-ink-muted">{code}</code>
-                            </Label>
-                            {warning && <PermissionWarning id={warningId} text={warning} />}
-                          </div>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </fieldset>
-      ))}
+                          if (readOnly) {
+                            return (
+                              <li key={code} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={cn(
+                                    "text-sm font-semibold",
+                                    checked ? "text-brand-green-dark" : "text-ink-muted",
+                                  )}
+                                >
+                                  {checked ? "✓" : "—"}
+                                </span>
+                                <p className="text-sm text-ink">
+                                  <span className="font-medium">{actionLabel(action)}</span>{" "}
+                                  <code className="text-xs text-ink-muted">{code}</code>
+                                </p>
+                                {warning && <PermissionWarning id={warningId} text={warning} />}
+                              </li>
+                            );
+                          }
+
+                          return (
+                            <li key={code} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                              <input
+                                id={checkboxId}
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggle(code)}
+                                aria-describedby={warning ? warningId : undefined}
+                                className="size-4 accent-brand-blue-dark"
+                              />
+                              <Label htmlFor={checkboxId} className="font-normal">
+                                <span className="font-medium">{actionLabel(action)}</span>{" "}
+                                <code className="text-xs text-ink-muted">{code}</code>
+                              </Label>
+                              {warning && <PermissionWarning id={warningId} text={warning} />}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

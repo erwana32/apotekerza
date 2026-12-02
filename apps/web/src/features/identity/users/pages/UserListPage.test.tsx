@@ -92,6 +92,22 @@ describe("UserListPage", () => {
     expect(screen.getByText("kasir.dua")).toBeInTheDocument();
   });
 
+  it("numbers the shown rows from 1, and renumbers after a filter", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    const numbers = () =>
+      screen
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => row.querySelector("td")?.textContent);
+    expect(screen.getByRole("columnheader", { name: "No." })).toBeInTheDocument();
+    expect(numbers()).toEqual(["1", "2"]);
+
+    await user.selectOptions(screen.getByLabelText("Status"), "inactive");
+    expect(numbers()).toEqual(["1"]);
+  });
+
   it("exports the loaded rows as CSV", async () => {
     const user = userEvent.setup();
     renderPage();

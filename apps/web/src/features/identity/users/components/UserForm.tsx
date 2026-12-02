@@ -4,11 +4,13 @@ import { useForm, type Resolver } from "react-hook-form";
 import { isApiError } from "@/shared/apiClient";
 import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
-import { Button } from "@/shared/ui/Button";
-import { Card, CardContent } from "@/shared/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
+import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
+import { FormToolbar } from "@/shared/components/FormToolbar";
+import { Switch } from "@/shared/ui/Switch";
+import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
 import {
   createUserFormSchema,
@@ -36,6 +38,8 @@ export type UserFormProps = {
   mode: "create" | "edit";
   /** Every access group from ListAccessGroups. */
   groups: GroupOption[];
+  /** Where "Batal" goes; without it the toolbar has no cancel button. */
+  cancelTo?: string;
   defaultValues: UserFormValues;
   onSubmit?: (values: UserFormSubmitValues) => Promise<void> | void;
 };
@@ -47,14 +51,14 @@ export type UserFormProps = {
  * the user's sessions. A user is deactivated with the active switch, never
  * deleted.
  */
-export function UserForm({ mode, groups, defaultValues, onSubmit }: UserFormProps) {
+export function UserForm({ mode, groups, cancelTo, defaultValues, onSubmit }: UserFormProps) {
   const {
     register,
     handleSubmit,
     watch,
     setValue,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<UserFormValues>({
     // The two modes validate different fields, so the resolver follows the
     // mode. Both parse into the same UserFormValues; the cast only bridges the
@@ -66,6 +70,7 @@ export function UserForm({ mode, groups, defaultValues, onSubmit }: UserFormProp
   });
 
   const groupIds = watch("groupIds") ?? [];
+  useUnsavedChangesWarning(isDirty && !isSubmitting);
 
   const submit = handleSubmit(async (values) => {
     if (!onSubmit) {
@@ -107,146 +112,137 @@ export function UserForm({ mode, groups, defaultValues, onSubmit }: UserFormProp
   });
 
   return (
-    <form className="space-y-6" onSubmit={submit} noValidate>
-      {errors.root?.message && <Alert>{errors.root.message}</Alert>}
+    <form onSubmit={submit} noValidate>
+      <FormToolbar
+        editable={true}
+        dirty={isDirty}
+        pending={isSubmitting}
+        submitLabel={mode === "create" ? "Simpan" : "Simpan perubahan"}
+        cancelTo={cancelTo}
+      />
+      {errors.root?.message && <Alert className="mb-6">{errors.root.message}</Alert>}
 
-      <Card>
-        <CardContent className="space-y-4">
-          {mode === "create" ? (
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader>
+            <CardTitle>Akun</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {mode === "create" ? (
+              <div>
+                <Label htmlFor="user-username" required>
+                  Nama pengguna
+                </Label>
+                <Input
+                  id="user-username"
+                  className="mt-1"
+                  autoComplete="off"
+                  invalid={Boolean(errors.username)}
+                  aria-describedby={errors.username ? "user-username-error" : "user-username-hint"}
+                  {...register("username")}
+                />
+                {errors.username ? (
+                  <FieldError id="user-username-error">{errors.username.message}</FieldError>
+                ) : (
+                  <FieldHint id="user-username-hint">{USERNAME_RULE}</FieldHint>
+                )}
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm font-medium text-ink">Nama pengguna</p>
+                <p className="mt-1 text-sm text-ink">{defaultValues.username}</p>
+                <FieldHint>Nama pengguna tidak dapat diubah setelah akun dibuat.</FieldHint>
+              </div>
+            )}
+
             <div>
-              <Label htmlFor="user-username">Nama pengguna</Label>
+              <Label htmlFor="user-display-name" required>
+                Nama tampilan
+              </Label>
               <Input
-                id="user-username"
+                id="user-display-name"
                 className="mt-1"
-                autoComplete="off"
-                invalid={Boolean(errors.username)}
-                aria-describedby={errors.username ? "user-username-error" : "user-username-hint"}
-                {...register("username")}
+                invalid={Boolean(errors.displayName)}
+                aria-describedby={errors.displayName ? "user-display-name-error" : undefined}
+                {...register("displayName")}
               />
-              {errors.username ? (
-                <p id="user-username-error" className="mt-1 text-sm text-danger">
-                  {errors.username.message}
-                </p>
-              ) : (
-                <p id="user-username-hint" className="mt-1 text-sm text-ink-muted">
-                  {USERNAME_RULE}
-                </p>
+              {errors.displayName && (
+                <FieldError id="user-display-name-error">{errors.displayName.message}</FieldError>
               )}
             </div>
-          ) : (
-            <div>
-              <p className="text-sm font-medium text-ink">Nama pengguna</p>
-              <p className="mt-1 text-sm text-ink">{defaultValues.username}</p>
-              <p className="mt-1 text-sm text-ink-muted">
-                Nama pengguna tidak dapat diubah setelah akun dibuat.
-              </p>
-            </div>
-          )}
 
-          <div>
-            <Label htmlFor="user-display-name">Nama tampilan</Label>
-            <Input
-              id="user-display-name"
-              className="mt-1"
-              invalid={Boolean(errors.displayName)}
-              aria-describedby={errors.displayName ? "user-display-name-error" : undefined}
-              {...register("displayName")}
-            />
-            {errors.displayName && (
-              <p id="user-display-name-error" className="mt-1 text-sm text-danger">
-                {errors.displayName.message}
-              </p>
+            {mode === "create" && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="user-password" required>
+                    Kata sandi
+                  </Label>
+                  <Input
+                    id="user-password"
+                    type="password"
+                    className="mt-1"
+                    autoComplete="new-password"
+                    invalid={Boolean(errors.password)}
+                    aria-describedby={errors.password ? "user-password-error" : undefined}
+                    {...register("password")}
+                  />
+                  {errors.password && (
+                    <FieldError id="user-password-error">{errors.password.message}</FieldError>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="user-password-confirm" required>
+                    Konfirmasi kata sandi
+                  </Label>
+                  <Input
+                    id="user-password-confirm"
+                    type="password"
+                    className="mt-1"
+                    autoComplete="new-password"
+                    invalid={Boolean(errors.confirmPassword)}
+                    aria-describedby={
+                      errors.confirmPassword ? "user-password-confirm-error" : undefined
+                    }
+                    {...register("confirmPassword")}
+                  />
+                  {errors.confirmPassword && (
+                    <FieldError id="user-password-confirm-error">
+                      {errors.confirmPassword.message}
+                    </FieldError>
+                  )}
+                </div>
+              </div>
             )}
-          </div>
 
-          {mode === "create" && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <Label htmlFor="user-password">Kata sandi</Label>
-                <Input
-                  id="user-password"
-                  type="password"
-                  className="mt-1"
-                  autoComplete="new-password"
-                  invalid={Boolean(errors.password)}
-                  aria-describedby={errors.password ? "user-password-error" : undefined}
-                  {...register("password")}
-                />
-                {errors.password && (
-                  <p id="user-password-error" className="mt-1 text-sm text-danger">
-                    {errors.password.message}
-                  </p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="user-password-confirm">Konfirmasi kata sandi</Label>
-                <Input
-                  id="user-password-confirm"
-                  type="password"
-                  className="mt-1"
-                  autoComplete="new-password"
-                  invalid={Boolean(errors.confirmPassword)}
-                  aria-describedby={
-                    errors.confirmPassword ? "user-password-confirm-error" : undefined
-                  }
-                  {...register("confirmPassword")}
-                />
-                {errors.confirmPassword && (
-                  <p id="user-password-confirm-error" className="mt-1 text-sm text-danger">
-                    {errors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
+            {mode === "edit" && (
+              <Switch
+                label="Aktif"
+                description="Menonaktifkan akun mengakhiri semua sesinya. Pengguna tidak pernah dihapus."
+                {...register("isActive")}
+              />
+            )}
+          </CardContent>
+        </Card>
 
-          <div>
-            <Label htmlFor="user-groups">Grup akses</Label>
-            <p className="text-sm text-ink-muted">
+        <Card>
+          <CardHeader>
+            <CardTitle>Grup akses</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <FieldHint className="mt-0 mb-3">
               Izin pengguna adalah gabungan izin dari semua grup yang dipilih.
-            </p>
+            </FieldHint>
             <GroupCheckboxList
+              aria-describedby={errors.groupIds ? "user-groups-error" : undefined}
               groups={groups}
               value={groupIds}
               onChange={(next) => setValue("groupIds", next, { shouldDirty: true, shouldValidate: true })}
             />
             {errors.groupIds && (
-              <p id="user-groups-error" className="mt-1 text-sm text-danger">
-                {errors.groupIds.message}
-              </p>
+              <FieldError id="user-groups-error">{errors.groupIds.message}</FieldError>
             )}
-          </div>
-
-          {mode === "edit" && (
-            <div>
-              <Label htmlFor="user-active">Status</Label>
-              <label className="mt-1 flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="user-active"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  {...register("isActive")}
-                />
-                Aktif
-              </label>
-              <p className="mt-1 text-sm text-ink-muted">
-                Menonaktifkan akun mengakhiri semua sesinya. Pengguna tidak pernah dihapus.
-              </p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? (
-            <Spinner label="Menyimpan…" />
-          ) : mode === "create" ? (
-            "Simpan"
-          ) : (
-            "Simpan perubahan"
-          )}
-        </Button>
+          </CardContent>
+        </Card>
       </div>
     </form>
   );

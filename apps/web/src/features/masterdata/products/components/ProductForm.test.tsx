@@ -115,8 +115,10 @@ describe("ProductForm units", () => {
     await user.type(screen.getByLabelText("Nama satuan tingkat 2"), "Strip");
     await user.clear(screen.getByLabelText("Faktor konversi tingkat 2"));
     await user.type(screen.getByLabelText("Faktor konversi tingkat 2"), "10");
+    expect(screen.getByText("1 Strip = 10 Tablet")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
     await user.clear(screen.getByLabelText("Harga jual tingkat 2"));
-    await user.type(screen.getByLabelText("Harga jual tingkat 2"), "5000.00");
+    await user.type(screen.getByLabelText("Harga jual tingkat 2"), "5000");
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
@@ -214,12 +216,15 @@ describe("ProductForm prices and purchase rules", () => {
     ],
   };
 
-  it("shows a BigInt margin preview per unit, labelled as not stored", () => {
+  it("shows cost, profit, margin, and markup per unit from the reference cost", () => {
     renderForm(priced);
 
-    expect(screen.getByText("Pratinjau, tidak disimpan")).toBeInTheDocument();
-    expect(screen.getByText("Rp 200,00 (40,0%)")).toBeInTheDocument();
-    expect(screen.getByText("Rp 2.000,00 (40,0%)")).toBeInTheDocument();
+    expect(screen.getByText("Harga jual dan margin")).toBeInTheDocument();
+    expect(screen.getByText("Rp 200,00")).toBeInTheDocument(); // Tablet profit
+    expect(screen.getByText("Rp 2.000,00")).toBeInTheDocument(); // Strip profit: 5000 - 300 x 10
+    expect(screen.getByLabelText("% Margin terkecil")).toHaveValue("40");
+    expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("66,67");
+    expect(screen.getByLabelText("% Margin tingkat 2")).toHaveValue("40");
   });
 
   it("shows a dash when a unit's selling price is zero", () => {
@@ -229,6 +234,7 @@ describe("ProductForm prices and purchase rules", () => {
     });
 
     expect(screen.getAllByText("-").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("% Margin terkecil")).toHaveValue("");
   });
 
   it("hides and clears HET for Barang umum", async () => {
@@ -240,6 +246,13 @@ describe("ProductForm prices and purchase rules", () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].hetAmount).toBe("");
+  });
+
+  it("says \"satuan terkecil\" while the smallest unit has no name yet", () => {
+    renderForm();
+    expect(screen.getByText("Harga pokok acuan (per satuan terkecil)")).toBeInTheDocument();
+    expect(screen.getByText("HET (per satuan terkecil)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Stok minimum (satuan terkecil)")).toBeInTheDocument();
   });
 
   it("shows the smallest unit name next to min/max and rejects max below min", async () => {
@@ -288,6 +301,7 @@ describe("ProductForm prices and purchase rules", () => {
     const user = userEvent.setup();
     const onSubmit = renderForm(priced);
 
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
     await user.type(screen.getByLabelText("Kategori"), "Suplemen");
     await user.type(screen.getByLabelText("NIE (nomor izin edar)"), "NIE-001");
     await user.click(screen.getByLabelText("Dijual"));
@@ -301,12 +315,354 @@ describe("ProductForm prices and purchase rules", () => {
     });
   });
 
-  it("shows deferred price features as disabled with a note", () => {
+  it("does not show deferred price features as disabled inputs", () => {
     renderForm(priced);
 
-    expect(screen.getByLabelText("Tingkat harga")).toBeDisabled();
-    expect(screen.getByLabelText("Harga dan katalog online")).toBeDisabled();
-    expect(screen.getByLabelText("Komisi penjualan")).toBeDisabled();
-    expect(screen.getByText(/Ditunda: harga per jumlah/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Tingkat harga")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Harga dan katalog online")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Komisi penjualan")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductForm tabs and toolbar", () => {
+  const priced = {
+    code: "OB-PAR500MG",
+    name: "Paracetamol 500 mg",
+    drugClass: "otc" as const,
+    referenceCostAmount: "300.00",
+    units: [
+      { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
+      { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+    ],
+  };
+
+  it("shows one tab at a time and keeps the others mounted", async () => {
+    const user = userEvent.setup();
+    renderForm(priced);
+
+    expect(screen.getByRole("tab", { name: "Umum" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByLabelText("Nama produk")).toBeVisible();
+    expect(screen.getByLabelText("Stok minimum (Tablet)")).not.toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByLabelText("Stok minimum (Tablet)")).toBeVisible();
+    expect(screen.getByLabelText("Nama produk")).not.toBeVisible();
+  });
+
+  it("moves between tabs with the arrow keys", async () => {
+    const user = userEvent.setup();
+    renderForm(priced);
+
+    screen.getByRole("tab", { name: "Umum" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("tab", { name: /Harga & pembelian/ })).toHaveAttribute("aria-selected", "true");
+    await user.keyboard("{End}");
+    expect(screen.getByRole("tab", { name: "Informasi tambahan" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  it("keeps Simpan in the toolbar and saves values typed in another tab", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm(priced);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.type(screen.getByLabelText("Stok minimum (Tablet)"), "10");
+    await user.click(screen.getByRole("tab", { name: "Umum" }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].minStock).toBe("10");
+  });
+
+  it("opens the first tab with an error and counts the errors on the tab", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...priced, minStock: "20", maxStock: "5" });
+
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: /Harga & pembelian/ })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
+    expect(screen.getByRole("tab", { name: /Harga & pembelian/ })).toHaveTextContent("1");
+    expect(screen.getByLabelText("Stok maksimal (Tablet)")).toBeVisible();
+  });
+
+  it("says when there are unsaved changes", async () => {
+    const user = userEvent.setup();
+    renderForm(priced);
+
+    expect(screen.queryByText("Belum disimpan")).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText("Pabrik"), "PT Contoh");
+    expect(screen.getByText("Belum disimpan")).toBeInTheDocument();
+  });
+
+  it("has no save button when the record is read-only", () => {
+    render(
+      <ProductForm
+        mode="edit"
+        readOnly
+        taxRules={[]}
+        defaultValues={{ ...defaultProductFormValues, ...priced }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Simpan/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Umum" })).toBeInTheDocument();
+  });
+});
+
+describe("ProductForm amounts", () => {
+  it("formats an amount while it is typed and completes it on leaving the field", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm({ name: "Masker", code: "UM-MASKER", productType: "general_goods" });
+
+    await user.type(screen.getByLabelText("Nama satuan terkecil"), "Pcs");
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("Harga jual terkecil"));
+    await user.keyboard("1250000");
+    expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("1.250.000");
+    await user.tab();
+    expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("1.250.000,00");
+
+    await user.click(screen.getByLabelText("Harga pokok acuan (per Pcs)"));
+    await user.keyboard("900000,5");
+    await user.tab();
+    expect(screen.getByLabelText("Harga pokok acuan (per Pcs)")).toHaveValue("900.000,50");
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    const values = onSubmit.mock.calls[0][0];
+    expect(values.units[0].sellingPriceAmount).toBe("1250000.00");
+    expect(values.referenceCostAmount).toBe("900000.50");
+  });
+
+  it("shows a loaded amount in the Indonesian format and keeps HET optional", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      code: "OB-PAR500MG",
+      name: "Paracetamol 500 mg",
+      drugClass: "otc",
+      referenceCostAmount: "3200.00",
+      units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "5000.00" }],
+    });
+
+    expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("5.000,00");
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByLabelText("HET (per Tablet)")).toHaveValue("");
+    expect(screen.getByLabelText("Harga pokok acuan (per Tablet)")).toHaveValue("3.200,00");
+  });
+});
+
+describe("ProductForm margin calculator", () => {
+  const base = {
+    code: "OB-PAR500MG",
+    name: "Paracetamol 500 mg",
+    drugClass: "otc" as const,
+    referenceCostAmount: "1000.00",
+    units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "0.00" }],
+  };
+
+  it("sets the selling price from a typed margin and shows the markup", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm(base);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("% Margin terkecil"));
+    await user.keyboard("25");
+
+    expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("1.333,33");
+    expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("33,33");
+    expect(screen.getByLabelText("% Margin terkecil")).toHaveValue("25");
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].units[0].sellingPriceAmount).toBe("1333.33");
+  });
+
+  it("sets the selling price from a typed markup", async () => {
+    const user = userEvent.setup();
+    renderForm(base);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("% Markup terkecil"));
+    await user.keyboard("50");
+
+    expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("1.500,00");
+    expect(screen.getByLabelText("% Margin terkecil")).toHaveValue("33,33");
+  });
+
+  it("updates margin and markup when the selling price is typed", async () => {
+    const user = userEvent.setup();
+    renderForm(base);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("Harga jual terkecil"));
+    await user.keyboard("1500");
+    expect(screen.getByLabelText("% Margin terkecil")).toHaveValue("33,33");
+    expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("50");
+  });
+
+  it("follows a change of the reference cost", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...base, units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "1500.00" }] });
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("50");
+    await user.click(screen.getByLabelText("Harga pokok acuan (per Tablet)"));
+    await user.keyboard("750");
+    expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("100");
+  });
+
+  it("asks for the reference cost first when it is zero", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...base, referenceCostAmount: "0.00" });
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByLabelText("% Margin terkecil")).toBeDisabled();
+    expect(screen.getByLabelText("% Markup terkecil")).toBeDisabled();
+    expect(screen.getByText(/Isi harga pokok acuan lebih dulu/)).toBeInTheDocument();
+  });
+
+  it("uses the unit's own cost for a tiered unit", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      ...base,
+      units: [
+        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "1250.00" },
+        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "0.00" },
+      ],
+    });
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("% Markup tingkat 2"));
+    await user.keyboard("25");
+    // cost of a Strip is 1000 x 10, so a 25 % markup is 12.500
+    expect(screen.getByLabelText("Harga jual tingkat 2")).toHaveValue("12.500,00");
+  });
+});
+
+describe("ProductForm design details", () => {
+  const filled = {
+    code: "OB-PAR500MG",
+    name: "Paracetamol 500 mg",
+    drugClass: "otc" as const,
+    units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+  };
+
+  it("has three tabs, with the purchase rules under the prices", async () => {
+    const user = userEvent.setup();
+    renderForm(filled);
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Umum",
+      "Harga & pembelian",
+      "Informasi tambahan",
+    ]);
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByText("Aturan pembelian")).toBeVisible();
+    expect(screen.getByText("Harga jual dan margin")).toBeVisible();
+  });
+
+  it("keeps the selling price out of the unit section", () => {
+    renderForm(filled);
+    expect(screen.getByLabelText("Nama satuan terkecil")).toBeVisible();
+    expect(screen.getByLabelText("Harga jual terkecil")).not.toBeVisible();
+  });
+
+  it("says what a factor means, and removes a unit with an icon button named after it", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      ...filled,
+      units: [
+        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      ],
+    });
+
+    expect(screen.getByText("1 Strip = 10 Tablet")).toBeInTheDocument();
+    expect(screen.getByText("Satuan terkecil: menyimpan stok dan harga pokok.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hapus satuan terkecil" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Hapus satuan tingkat 2" }));
+    expect(screen.queryByLabelText("Nama satuan tingkat 2")).not.toBeInTheDocument();
+  });
+
+  it("marks the required fields, and Golongan obat only for a drug", async () => {
+    const user = userEvent.setup();
+    renderForm(filled);
+
+    const star = (text: string) => screen.getByText(text, { selector: "label" }).className;
+    expect(star("Nama produk")).toContain("after:content-['*']");
+    expect(star("SKU")).toContain("after:content-['*']");
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+    expect(star("Golongan obat")).toContain("after:content-['*']");
+
+    await user.click(screen.getByRole("tab", { name: "Umum" }));
+    await user.click(screen.getByRole("radio", { name: "Barang umum" }));
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+    expect(star("Golongan obat")).not.toContain("after:content-['*']");
+  });
+
+  it("shows the yes/no settings as switches with a line of explanation", async () => {
+    const user = userEvent.setup();
+    renderForm(filled);
+
+    const batch = screen.getByRole("switch", { name: "Lacak per batch" });
+    expect(batch).not.toBeChecked();
+    await user.click(batch);
+    expect(batch).toBeChecked();
+    expect(batch).toHaveAccessibleDescription("Nomor batch dan kedaluwarsa wajib diisi saat penerimaan.");
+
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+    expect(screen.getByRole("switch", { name: "Dijual" })).toBeChecked();
+  });
+
+  it("is marked as view mode when it is read-only (the look itself is CSS)", () => {
+    const { container } = render(
+      <ProductForm mode="edit" readOnly taxRules={[]} defaultValues={{ ...defaultProductFormValues, ...filled }} />,
+    );
+    expect(container.querySelector("form")).toHaveClass("view-mode");
+  });
+
+  it("asks the browser to confirm closing the tab only while there are unsaved changes", async () => {
+    const user = userEvent.setup();
+    renderForm(filled);
+
+    const closing = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(closing()).toBe(false);
+    await user.type(screen.getByLabelText("Pabrik"), "PT Contoh");
+    expect(closing()).toBe(true);
+  });
+});
+
+describe("ProductForm review fixes", () => {
+  it("survives a fractional factor and says the factor must be whole", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      code: "OB-PAR500MG",
+      name: "Paracetamol 500 mg",
+      drugClass: "otc",
+      units: [
+        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      ],
+    });
+
+    const factor = screen.getByLabelText("Faktor konversi tingkat 2");
+    await user.clear(factor);
+    await user.type(factor, "2.5");
+    // The form is still on screen (before the fix this threw a RangeError and blanked it).
+    expect(screen.getByLabelText("Nama produk")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText("Faktor konversi harus bilangan bulat.")).toBeInTheDocument();
   });
 });

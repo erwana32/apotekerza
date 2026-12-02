@@ -1,3 +1,4 @@
+import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 import { ChangeOwnPasswordForm } from "../components/ChangeOwnPasswordForm";
@@ -14,10 +15,11 @@ export function ChangeOwnPasswordPage() {
   return (
     <div>
       <PageHeader
-        title="Ubah Kata Sandi"
+        title="Ubah kata sandi"
         description="Ganti kata sandi akun Anda sendiri."
       />
       <ChangeOwnPasswordForm
+        cancelTo={PATHS.home}
         onSubmit={async (values) => {
           await changePassword.mutateAsync({
             currentPassword: values.currentPassword,

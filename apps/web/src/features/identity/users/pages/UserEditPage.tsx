@@ -6,6 +6,7 @@ import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -63,10 +64,12 @@ export function UserEditPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={`Ubah ${data.username}`}
         description="Ubah nama tampilan, status, dan grup. Kata sandi diatur dari halaman detail pengguna."
       />
       <UserForm
+        cancelTo={PATHS.identity.users.list}
         mode="edit"
         groups={groups.data ?? []}
         defaultValues={defaultValues}
@@ -79,7 +82,7 @@ export function UserEditPage() {
             isActive: values.isActive,
             groupIds: values.groupIds,
           });
-          navigate(PATHS.identity.users.detail(updated.id));
+          navigate(PATHS.identity.users.list, flash(`Perubahan pengguna "${updated.displayName}" disimpan.`));
         }}
       />
       <HistoryPanel entity="user" entityId={data.id} groupNames={names} />

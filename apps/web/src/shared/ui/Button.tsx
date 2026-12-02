@@ -5,20 +5,20 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/shared/cn";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-dark disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center gap-2 rounded-lg text-sm whitespace-nowrap font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-dark disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         // White on brand-blue-dark is 5.28:1 (WCAG AA).
-        primary: "bg-brand-blue-dark text-white hover:bg-brand-blue",
+        primary: "bg-brand-blue-dark text-white hover:bg-brand-blue-dark/90",
         secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-muted",
         danger: "bg-danger text-white hover:opacity-90",
-        ghost: "text-ink hover:bg-surface-muted",
+        ghost: "text-ink hover:bg-brand-pink-tint",
         link: "text-brand-blue-dark underline-offset-4 hover:underline",
       },
       size: {
-        sm: "h-8 px-3",
-        md: "h-10 px-4",
+        sm: "h-7 px-2.5",
+        md: "h-9 px-4",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

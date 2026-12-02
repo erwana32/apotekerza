@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { Spinner } from "@/shared/ui/Spinner";
+import { FieldError } from "@/shared/ui/FieldMessage";
 
 import { loginFormSchema, type LoginFormValues } from "../schemas/loginFormSchema";
 
@@ -83,9 +84,9 @@ export function LoginPage() {
                   {...register("username")}
                 />
                 {errors.username && (
-                  <p id="username-error" className="mt-1 text-sm text-danger">
+                  <FieldError id="username-error">
                     {errors.username.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
 
@@ -101,9 +102,9 @@ export function LoginPage() {
                   {...register("password")}
                 />
                 {errors.password && (
-                  <p id="password-error" className="mt-1 text-sm text-danger">
+                  <FieldError id="password-error">
                     {errors.password.message}
-                  </p>
+                  </FieldError>
                 )}
               </div>
 

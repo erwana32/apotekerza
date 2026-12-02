@@ -3,14 +3,16 @@ import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { CreateAction } from "@/shared/components/CreateAction";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { messageForError } from "@/shared/errorMessages";
 import { formatDecimalString } from "@/shared/format";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
@@ -21,7 +23,7 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
-  TableRow,
+  TableRow, NumberCell, NumberHeaderCell
 } from "@/shared/ui/Table";
 
 import { useTaxRuleList } from "../hooks/useTaxRules";
@@ -71,12 +73,12 @@ export function TaxRuleListPage() {
         description="Tarif PPN yang dapat dipilih pada produk. Tidak ada aturan yang dibawakan bawaan."
         actions={
           <PermissionGate permission="masterdata.tax.write">
-            <Button asChild>
-              <Link to={PATHS.masterdata.taxRules.create}>Aturan pajak baru</Link>
-            </Button>
+            <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" />
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <ListToolbar
         search={{
@@ -121,6 +123,7 @@ export function TaxRuleListPage() {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <NumberHeaderCell />
                     <TableHeaderCell>Nama</TableHeaderCell>
                     <TableHeaderCell className="text-right">Tarif</TableHeaderCell>
                     <TableHeaderCell>Status</TableHeaderCell>
@@ -130,8 +133,9 @@ export function TaxRuleListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((rule) => (
+                  {filtered.map((rule, index) => (
                     <TableRow key={rule.id}>
+                      <NumberCell index={index} />
                       <TableCell>
                         <Link
                           className="font-medium text-brand-blue-dark hover:underline"
@@ -152,12 +156,7 @@ export function TaxRuleListPage() {
                       <TableCell>{rule.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell className="text-right">
                         <PermissionGate permission="masterdata.tax.write">
-                          <Link
-                            className="text-sm font-medium text-brand-blue-dark hover:underline"
-                            to={PATHS.masterdata.taxRules.edit(rule.id)}
-                          >
-                            Ubah
-                          </Link>
+                          <EditAction compact to={PATHS.masterdata.taxRules.edit(rule.id)} subject={rule.name} />
                         </PermissionGate>
                       </TableCell>
                     </TableRow>

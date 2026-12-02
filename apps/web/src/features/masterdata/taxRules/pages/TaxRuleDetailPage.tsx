@@ -1,14 +1,15 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForError } from "@/shared/errorMessages";
-import { formatDateTime, formatDecimalString } from "@/shared/format";
+import { formatDecimalString } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -36,15 +37,21 @@ export function TaxRuleDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title={data.name}
         description={`Tarif ${formatDecimalString(data.ratePercent, 2)}%`}
         actions={
           <PermissionGate permission="masterdata.tax.write">
-            <Button asChild>
-              <Link to={PATHS.masterdata.taxRules.edit(data.id)}>Ubah</Link>
-            </Button>
+            <EditAction to={PATHS.masterdata.taxRules.edit(data.id)} />
           </PermissionGate>
         }
+      />
+
+      <RecordMeta
+        createdAt={data.createdAt}
+        updatedAt={data.updatedAt}
+        createdBy={data.createdBy}
+        updatedBy={data.updatedBy}
       />
 
       <Card>
@@ -70,18 +77,6 @@ export function TaxRuleDetailPage() {
                   {data.isActive ? "Aktif" : "Nonaktif"}
                 </Badge>
               </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Dibuat</dt>
-              <dd className="mt-1 text-sm text-ink">{formatDateTime(data.createdAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Dibuat oleh</dt>
-              <dd className="mt-1 text-sm text-ink">{data.createdBy?.displayName ?? "Sistem"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Diubah oleh</dt>
-              <dd className="mt-1 text-sm text-ink">{data.updatedBy?.displayName ?? "Sistem"}</dd>
             </div>
           </dl>
         </CardContent>

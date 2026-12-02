@@ -73,3 +73,17 @@ describe("CompanyForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });
+
+describe("CompanyForm review fixes", () => {
+  it("never fails silently: a server error for an APJ field shows at the top", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "pharmacistSipaNumber" }));
+    render(<CompanyForm defaultValues={defaultValues} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Nomor SIPA tidak valid.");
+  });
+});

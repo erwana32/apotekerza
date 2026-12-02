@@ -108,3 +108,25 @@ describe("ContactForm", () => {
     expect(screen.queryByRole("button", { name: /Simpan/ })).not.toBeInTheDocument();
   });
 });
+
+describe("ContactForm review fixes", () => {
+  it("groups the roles under one legend instead of naming a single checkbox", () => {
+    renderCreate();
+    expect(screen.getByRole("group", { name: "Peran" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Pemasok" })).toBeInTheDocument();
+  });
+
+  it("never fails silently: a server error for a field without a message box shows at the top", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "isActive" }));
+    renderCreate(onSubmit);
+
+    await user.type(screen.getByLabelText("Nama kontak"), "Toko Sehat");
+    await user.click(screen.getByRole("checkbox", { name: "Pelanggan" }));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Status kontak tidak valid.");
+  });
+});

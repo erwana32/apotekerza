@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { flash } from "@/shared/list/flashState";
 import { PageHeader } from "@/shared/components/PageHeader";
 
 import { TaxRuleForm } from "../components/TaxRuleForm";
@@ -15,15 +16,17 @@ export function TaxRuleCreatePage() {
   return (
     <div>
       <PageHeader
+        back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title="Aturan pajak baru"
         description="Tentukan nama dan tarif dalam persen. Aturan dipilih pada produk yang kena pajak."
       />
       <TaxRuleForm
+        cancelTo={PATHS.masterdata.taxRules.list}
         mode="create"
         defaultValues={defaultTaxRuleFormValues}
         onSubmit={async (values) => {
           const rule = await createTaxRule.mutateAsync(values);
-          navigate(PATHS.masterdata.taxRules.detail(rule.id));
+          navigate(PATHS.masterdata.taxRules.list, flash(`Aturan pajak "${rule.name}" disimpan.`));
         }}
       />
     </div>

@@ -2,7 +2,10 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { cn } from "@/shared/cn";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { CreateAction } from "@/shared/components/CreateAction";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { messageForError } from "@/shared/errorMessages";
@@ -12,12 +15,14 @@ import {
   formatDecimalString,
   formatMoney,
 } from "@/shared/format";
+import { ColumnPicker } from "@/shared/list/ColumnPicker";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
+import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
@@ -28,7 +33,7 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
-  TableRow,
+  TableRow, NumberCell
 } from "@/shared/ui/Table";
 
 import { useProductList, type ProductListParams } from "../hooks/useProducts";
@@ -36,6 +41,34 @@ import { DRUG_CLASS_LABELS, DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../
 import { allUnitsLabel, mainSellingPrice, smallestUnit } from "../productUnits";
 
 type StatusFilter = "" | "true" | "false";
+
+/**
+ * The columns of the list. Nine are on screen at first; the others are one click
+ * away under "Kolom" (the choice is remembered per browser). The CSV export
+ * always carries all of them. Name and Aksi are always shown.
+ */
+const COLUMNS: ColumnDef[] = [
+  { id: "no", label: "No.", defaultVisible: true, locked: true },
+  { id: "name", label: "Nama", defaultVisible: true, locked: true },
+  { id: "code", label: "SKU", defaultVisible: true },
+  { id: "barcode", label: "Barcode", defaultVisible: false },
+  { id: "manufacturer", label: "Pabrik", defaultVisible: true },
+  { id: "smallestUnit", label: "Satuan terkecil", defaultVisible: false },
+  { id: "allUnits", label: "Semua satuan", defaultVisible: true },
+  { id: "referenceCost", label: "Harga pokok acuan", defaultVisible: false },
+  { id: "het", label: "HET", defaultVisible: false },
+  { id: "mainPrice", label: "Harga jual utama", defaultVisible: true },
+  { id: "rack", label: "Rak", defaultVisible: true },
+  { id: "minStock", label: "Stok minimum", defaultVisible: false },
+  { id: "status", label: "Status", defaultVisible: true },
+  { id: "drugClass", label: "Golongan obat", defaultVisible: true },
+  { id: "createdAt", label: "Dibuat", defaultVisible: false },
+  { id: "updatedBy", label: "Diubah oleh", defaultVisible: false },
+  { id: "actions", label: "Aksi", defaultVisible: true, locked: true },
+];
+
+/** Columns whose figures are right-aligned. */
+const NUMERIC_COLUMNS = new Set(["no", "referenceCost", "het", "mainPrice", "minStock", "actions"]);
 
 /**
  * ProductListPage is the product MASTER list (ADR-0010), not the Product List
@@ -54,6 +87,8 @@ export function ProductListPage() {
     drugClass: drugClass ? (drugClass as ProductListParams["drugClass"]) : undefined,
     isSold: status === "" ? undefined : status === "true",
   };
+  const columns = useColumnVisibility("apotekerza.list.products.columns", COLUMNS);
+  const show = columns.isVisible;
   const query = useProductList(params);
   const products = query.data?.pages.flatMap((page) => page.items) ?? [];
 
@@ -104,12 +139,12 @@ export function ProductListPage() {
         description="Master produk: definisi barang, satuan, dan harga. Bukan Daftar Produk yang mengikuti stok."
         actions={
           <PermissionGate permission="masterdata.product.write">
-            <Button asChild>
-              <Link to={PATHS.masterdata.products.create}>Produk baru</Link>
-            </Button>
+            <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" />
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <ListToolbar
         search={{
@@ -119,7 +154,7 @@ export function ProductListPage() {
           placeholder: "Nama, SKU, barcode, pabrik, atau zat aktif",
         }}
         filters={
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <div className="w-full sm:w-40">
               <Label htmlFor="product-type">Jenis</Label>
               <Select
@@ -167,6 +202,15 @@ export function ProductListPage() {
             </div>
           </div>
         }
+        extraActions={
+          <ColumnPicker
+            columns={COLUMNS}
+            isVisible={columns.isVisible}
+            onToggle={columns.toggle}
+            onSetAll={columns.setAll}
+            onReset={columns.reset}
+          />
+        }
         onExportCsv={exportCsv}
         exportDisabled={products.length === 0}
       />
@@ -183,30 +227,26 @@ export function ProductListPage() {
                 Belum ada produk. Pilih "Produk baru" untuk menambah produk pertama.
               </EmptyState>
             ) : (
-              <Table>
+              <Table stickyHeader scrollX>
                 <TableHead>
                   <TableRow>
-                    <TableHeaderCell>Nama</TableHeaderCell>
-                    <TableHeaderCell>SKU</TableHeaderCell>
-                    <TableHeaderCell>Barcode</TableHeaderCell>
-                    <TableHeaderCell>Pabrik</TableHeaderCell>
-                    <TableHeaderCell>Satuan terkecil</TableHeaderCell>
-                    <TableHeaderCell>Semua satuan</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Harga pokok acuan</TableHeaderCell>
-                    <TableHeaderCell className="text-right">HET</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Harga jual utama</TableHeaderCell>
-                    <TableHeaderCell>Rak</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Stok minimum</TableHeaderCell>
-                    <TableHeaderCell>Status</TableHeaderCell>
-                    <TableHeaderCell>Golongan obat</TableHeaderCell>
-                    <TableHeaderCell>Dibuat</TableHeaderCell>
-                    <TableHeaderCell>Diubah oleh</TableHeaderCell>
-                    <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
+                    {COLUMNS.filter((column) => show(column.id)).map((column) => (
+                      <TableHeaderCell
+                        key={column.id}
+                        className={cn(
+                          NUMERIC_COLUMNS.has(column.id) && "text-right",
+                          column.id === "no" && "w-14 min-w-14",
+                        )}
+                      >
+                        {column.label}
+                      </TableHeaderCell>
+                    ))}
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {products.map((product) => (
+                  {products.map((product, index) => (
                     <TableRow key={product.id}>
+                      <NumberCell index={index} />
                       <TableCell>
                         <Link
                           className="font-medium text-brand-blue-dark hover:underline"
@@ -215,44 +255,61 @@ export function ProductListPage() {
                           {product.name}
                         </Link>
                       </TableCell>
-                      <TableCell>{product.code}</TableCell>
-                      <TableCell>{product.barcode ?? EMPTY_PLACEHOLDER}</TableCell>
-                      <TableCell>{product.manufacturer ?? EMPTY_PLACEHOLDER}</TableCell>
-                      <TableCell>
-                        {smallestUnit(product.units)?.unitName ?? EMPTY_PLACEHOLDER}
-                      </TableCell>
-                      <TableCell>{allUnitsLabel(product.units)}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(product.referenceCostAmount)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(product.hetAmount)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatMoney(mainSellingPrice(product))}
-                      </TableCell>
-                      <TableCell>{product.rack ?? EMPTY_PLACEHOLDER}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatDecimalString(product.minStock)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge tone={product.isSold ? "success" : "neutral"}>
-                          {product.isSold ? "Dijual" : "Tidak dijual"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {product.drugClass ? DRUG_CLASS_LABELS[product.drugClass] : EMPTY_PLACEHOLDER}
-                      </TableCell>
-                      <TableCell>{formatDate(product.createdAt)}</TableCell>
-                      <TableCell>{product.updatedBy?.displayName ?? "Sistem"}</TableCell>
+                      {show("code") && <TableCell>{product.code}</TableCell>}
+                      {show("barcode") && (
+                        <TableCell>{product.barcode ?? EMPTY_PLACEHOLDER}</TableCell>
+                      )}
+                      {show("manufacturer") && (
+                        <TableCell>{product.manufacturer ?? EMPTY_PLACEHOLDER}</TableCell>
+                      )}
+                      {show("smallestUnit") && (
+                        <TableCell>
+                          {smallestUnit(product.units)?.unitName ?? EMPTY_PLACEHOLDER}
+                        </TableCell>
+                      )}
+                      {show("allUnits") && <TableCell>{allUnitsLabel(product.units)}</TableCell>}
+                      {show("referenceCost") && (
+                        <TableCell className="text-right tabular-nums">
+                          {formatMoney(product.referenceCostAmount)}
+                        </TableCell>
+                      )}
+                      {show("het") && (
+                        <TableCell className="text-right tabular-nums">
+                          {formatMoney(product.hetAmount)}
+                        </TableCell>
+                      )}
+                      {show("mainPrice") && (
+                        <TableCell className="text-right tabular-nums">
+                          {formatMoney(mainSellingPrice(product))}
+                        </TableCell>
+                      )}
+                      {show("rack") && <TableCell>{product.rack ?? EMPTY_PLACEHOLDER}</TableCell>}
+                      {show("minStock") && (
+                        <TableCell className="text-right tabular-nums">
+                          {formatDecimalString(product.minStock)}
+                        </TableCell>
+                      )}
+                      {show("status") && (
+                        <TableCell>
+                          <Badge tone={product.isSold ? "success" : "neutral"}>
+                            {product.isSold ? "Dijual" : "Tidak dijual"}
+                          </Badge>
+                        </TableCell>
+                      )}
+                      {show("drugClass") && (
+                        <TableCell>
+                          {product.drugClass
+                            ? DRUG_CLASS_LABELS[product.drugClass]
+                            : EMPTY_PLACEHOLDER}
+                        </TableCell>
+                      )}
+                      {show("createdAt") && <TableCell>{formatDate(product.createdAt)}</TableCell>}
+                      {show("updatedBy") && (
+                        <TableCell>{product.updatedBy?.displayName ?? "Sistem"}</TableCell>
+                      )}
                       <TableCell className="text-right">
                         <PermissionGate permission="masterdata.product.write">
-                          <Link
-                            className="text-sm font-medium text-brand-blue-dark hover:underline"
-                            to={PATHS.masterdata.products.edit(product.id)}
-                          >
-                            Ubah
-                          </Link>
+                          <EditAction compact to={PATHS.masterdata.products.edit(product.id)} subject={product.name} />
                         </PermissionGate>
                       </TableCell>
                     </TableRow>

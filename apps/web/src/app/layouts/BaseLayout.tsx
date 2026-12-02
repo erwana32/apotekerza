@@ -1,105 +1,309 @@
-import { LogOut } from "lucide-react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { baseMenuGroups } from "@/app/routes";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
 import { cn } from "@/shared/cn";
-import { Button } from "@/shared/ui/Button";
+import { useMediaQuery } from "@/shared/useMediaQuery";
+
+import { AccountMenu } from "./AccountMenu";
+import { useExpandedGroups } from "./useExpandedGroups";
+import { useSidebarCollapsed } from "./useSidebarCollapsed";
+
+const CRUMB =
+  "rounded-md px-1.5 py-0.5 hover:bg-brand-pink-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-blue-dark";
 
 /**
- * BaseLayout is the signed-in shell: the company mark and name, the sidebar
- * menu filtered by the user's permissions, and a user menu with logout.
+ * Classes shared by the menu items of the expanded sidebar and the icon rail.
+ * The selected item is on a blue tint, with its bar, icon, and label in
+ * `brand-blue-dark`, the colour of the primary buttons (the developer's choice
+ * of 2026-12-02), bold, and carries a bar on its left edge, so the state is
+ * never colour alone; hover is a pink tint (docs/branding.md, interface rules
+ * 2 and 3).
+ */
+function itemClass(isActive: boolean, size: string) {
+  return cn(
+    "relative flex items-center rounded-lg text-sm",
+    size,
+    isActive
+      ? "bg-brand-blue-tint font-semibold text-brand-blue-dark before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-brand-blue-dark"
+      : "text-ink hover:bg-brand-pink-tint",
+  );
+}
+
+/**
+ * BaseLayout is the signed-in shell: the company mark, the sidebar menu derived
+ * from the route tree and filtered by permission, and (from 768 px) a top bar
+ * with the position of the current screen and the account menu.
  *
- * The menu is derived from the route tree, so hiding an entry is the same
- * permission check the route guard performs. Printing hides the shell and keeps
- * only the screen content (`index.css`, `@media print`).
+ * The sidebar follows docs/design-system.md section 2. From 768 px up it is a
+ * light side panel that stays in place while the page scrolls (a thin blue,
+ * pink, and green line on top; blue for the logo and links; green for the
+ * selected item; pink on hover), with groups that open and close independently
+ * and a 72 px icon rail when collapsed. On a phone it is a bar that stays at
+ * the top with a menu button; the menu opens as a panel under the bar and closes
+ * when the user picks a screen. Printing hides the shell (`index.css`).
  */
 export function BaseLayout() {
-  const { user, hasPermission, logout } = useAuth();
-  const navigate = useNavigate();
+  const { hasPermission } = useAuth();
+  const { pathname } = useLocation();
+  const { collapsed, toggle } = useSidebarCollapsed();
+  const wide = useMediaQuery("(min-width: 768px)", true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const groups = baseMenuGroups(hasPermission);
+  // The icon rail is a wide-screen layout; a phone always shows the full menu.
+  const rail = wide && collapsed;
 
-  const onLogout = async () => {
-    try {
-      await logout.mutateAsync();
-    } catch {
-      // Even if the server call fails, the local session is cleared; send the
-      // user to the login page rather than trapping them in the shell.
+  /*
+   * The group of the current route comes from the router, not a second state
+   * that could disagree with it. NavLink uses the same `end` rule, so the
+   * highlighted item and the opened group always point at the same screen.
+   */
+  const activeGroup = groups.find((group) =>
+    group.items.some((item) =>
+      matchPath({ path: item.path, end: item.path === PATHS.home }, pathname),
+    ),
+  );
+  const activeItem = activeGroup?.items.find((item) =>
+    matchPath({ path: item.path, end: item.path === PATHS.home }, pathname),
+  );
+  const activeGroupLabel = activeGroup?.label;
+  // On the list screen itself the last crumb is the current page; on a new, detail, or edit screen it links back to the list.
+  const onItemScreen = activeItem ? Boolean(matchPath({ path: activeItem.path, end: true }, pathname)) : false;
+  const { isOpen, toggle: toggleGroup } = useExpandedGroups(activeGroupLabel);
+
+  // The content area is the scroller (the shell never moves), so a new screen starts at its top.
+  const contentRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0;
     }
-    navigate(PATHS.login, { replace: true });
-  };
+  }, [pathname]);
+
+  // On a phone the menu closes by itself once a screen is chosen, and with Escape.
+  useEffect(() => setMenuOpen(false), [pathname]);
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
+  const toggleLabel = wide
+    ? collapsed
+      ? "Perbesar sidebar"
+      : "Perkecil sidebar"
+    : menuOpen
+      ? "Tutup menu"
+      : "Buka menu";
+  const ToggleIcon = wide ? (collapsed ? PanelLeftOpen : PanelLeftClose) : menuOpen ? X : Menu;
+  const onToggle = wide ? toggle : () => setMenuOpen((open) => !open);
+  const toggleExpanded = wide ? !collapsed : menuOpen;
+
+  const nav = (
+    <nav
+      aria-label="Menu utama"
+      className={cn("flex-1 overflow-y-auto py-2", rail ? "px-2" : "px-3")}
+    >
+      {rail
+        ? groups.map((group, index) => (
+            <ul
+              key={group.label}
+              className={cn("space-y-1", index > 0 && "mt-2 border-t border-line pt-2")}
+            >
+              {group.items.map((item) => (
+                <li key={item.path}>
+                  <NavLink
+                    to={item.path}
+                    end={item.path === PATHS.home}
+                    title={item.label}
+                    className={({ isActive }) => itemClass(isActive, "size-12 justify-center")}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <item.icon
+                          className={cn("size-5", isActive ? "text-brand-blue-dark" : "text-ink-muted")}
+                          aria-hidden="true"
+                        />
+                        <span className="sr-only">{item.label}</span>
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          ))
+        : groups.map((group, index) => {
+            const open = isOpen(group.label);
+            const panelId = `sidebar-group-${index}`;
+            return (
+              <div key={group.label} className="mb-1">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.label)}
+                  aria-expanded={open}
+                  aria-controls={open ? panelId : undefined}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold tracking-wide text-ink-muted uppercase hover:bg-brand-pink-tint hover:text-ink"
+                >
+                  {group.label}
+                  <ChevronDown
+                    className={cn("size-4 transition-transform", open && "rotate-180")}
+                    aria-hidden="true"
+                  />
+                </button>
+                {open && (
+                  <ul id={panelId} className="mt-1 space-y-1">
+                    {group.items.map((item) => (
+                      <li key={item.path}>
+                        <NavLink
+                          to={item.path}
+                          end={item.path === PATHS.home}
+                          className={({ isActive }) => itemClass(isActive, "gap-3 py-2 pr-3 pl-4")}
+                        >
+                          {({ isActive }) => (
+                            <>
+                              <item.icon
+                                className={cn(
+                                  "size-4 shrink-0",
+                                  isActive ? "text-brand-blue-dark" : "text-ink-muted",
+                                )}
+                                aria-hidden="true"
+                              />
+                              {item.label}
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+    </nav>
+  );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
-      <aside className="flex flex-col border-b border-line bg-surface lg:border-r lg:border-b-0 print:hidden">
-        <div className="flex items-center gap-2 px-4 py-4">
-          <AppLogo size={36} />
-          <div>
-            <p className="text-sm font-semibold text-ink">Apotek Erza</p>
-            <p className="text-xs text-ink-muted">Sistem ERP Apotek</p>
-          </div>
-        </div>
-
-        <nav aria-label="Menu utama" className="flex-1 px-2 py-2">
-          {groups.map((group) => (
-            <div key={group.label} className="mb-4">
-              <p className="px-2 pb-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">
-                {group.label}
-              </p>
-              <ul className="space-y-1">
-                {group.items.map((item) => (
-                  <li key={item.path}>
-                    <NavLink
-                      to={item.path}
-                      end={item.path === PATHS.home}
-                      className={({ isActive }) =>
-                        cn(
-                          "flex items-center gap-2 rounded-md px-2 py-2 text-sm",
-                          isActive
-                            ? "bg-brand-blue/10 font-medium text-brand-blue-dark"
-                            : "text-ink hover:bg-surface-muted",
-                        )
-                      }
-                    >
-                      <item.icon className="size-4" aria-hidden="true" />
-                      {item.label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-
-        <div className="border-t border-line px-4 py-3">
-          <p className="text-sm font-medium text-ink">{user?.displayName}</p>
-          <p className="text-xs text-ink-muted">{user?.username}</p>
-          {hasPermission("identity.session.write") && (
-            <NavLink
-              to={PATHS.identity.me.password}
-              className="mt-1 mb-2 block text-sm text-brand-blue-dark hover:underline"
-            >
-              Ubah kata sandi
-            </NavLink>
+    <div
+      className={cn(
+        "relative flex h-dvh flex-col overflow-hidden md:grid md:grid-rows-1 print:block print:h-auto print:overflow-visible",
+        collapsed ? "md:grid-cols-[4.5rem_1fr]" : "md:grid-cols-[16rem_1fr]",
+      )}
+    >
+      <aside
+        id="main-sidebar"
+        aria-label="Kerangka aplikasi"
+        className={cn(
+          "relative z-30 flex shrink-0 flex-col border-b border-line bg-surface text-ink print:hidden md:h-full md:min-h-0 md:border-r md:border-b-0",
+          rail && "md:w-18 md:items-center",
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-13 items-center gap-2 px-4 md:h-auto md:py-4",
+            rail && "md:flex-col md:px-0",
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full"
-            onClick={onLogout}
-            disabled={logout.isPending}
+        >
+          <AppLogo size={rail ? 32 : 36} />
+          {!rail && (
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold">Apotek Erza</p>
+              <p className="truncate text-xs text-ink-muted">Sistem ERP Apotek</p>
+            </div>
+          )}
+          {!wide && <AccountMenu compact className="ml-auto" />}
+          <button
+            type="button"
+            onClick={onToggle}
+            title={toggleLabel}
+            aria-label={toggleLabel}
+            aria-expanded={toggleExpanded}
+            aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
+            className={cn(
+              "flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-pink-tint hover:text-ink",
+              wide && (rail ? "ml-auto md:ml-0" : "ml-auto"),
+            )}
           >
-            <LogOut className="size-4" aria-hidden="true" />
-            Keluar
-          </Button>
+            <ToggleIcon className="size-5" aria-hidden="true" />
+          </button>
         </div>
+
+        {wide ? (
+          <div id="main-sidebar-body" className="flex min-h-0 flex-1 flex-col">
+            {nav}
+          </div>
+        ) : (
+          menuOpen && (
+            <>
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                onClick={() => setMenuOpen(false)}
+                className="fixed inset-x-0 top-14 bottom-0 -z-10 bg-ink/30"
+              />
+              <div
+                id="main-sidebar-body"
+                className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto border-b border-line bg-surface shadow-lg"
+              >
+                {nav}
+              </div>
+            </>
+          )
+        )}
       </aside>
 
-      <main className="min-w-0 p-4 lg:p-8">
-        <Outlet />
-      </main>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col print:block">
+        {wide && (
+          <header
+            aria-label="Bilah atas"
+            className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-6 print:hidden lg:px-8"
+          >
+            {activeGroup && activeItem ? (
+              <nav aria-label="Posisi layar">
+                <ol className="flex items-center gap-1 text-sm text-ink-muted">
+                  <li>
+                    {/* A group is not a screen: its link opens the first screen of the group. */}
+                    <Link to={activeGroup.items[0].path} className={CRUMB}>
+                      {activeGroup.label}
+                    </Link>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                  <li>
+                    {onItemScreen ? (
+                      <span aria-current="page" className="px-1.5 py-0.5 font-medium text-ink">
+                        {activeItem.label}
+                      </span>
+                    ) : (
+                      <Link to={activeItem.path} className={CRUMB}>
+                        {activeItem.label}
+                      </Link>
+                    )}
+                  </li>
+                </ol>
+              </nav>
+            ) : (
+              <span />
+            )}
+            <AccountMenu />
+          </header>
+        )}
+        <main
+          ref={contentRef}
+          className="relative min-h-0 flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 print:overflow-visible"
+        >
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

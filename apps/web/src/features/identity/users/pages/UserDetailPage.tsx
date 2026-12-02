@@ -1,14 +1,16 @@
+import { KeyRound } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/useAccessGroups";
 import { groupLabel, groupNameMap } from "@/features/identity/users/groupLabel";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForError } from "@/shared/errorMessages";
-import { formatDateTime } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
@@ -56,18 +58,25 @@ export function UserDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={data.displayName}
         description={`Akun ${data.username}`}
         actions={
           <PermissionGate permission="identity.user.write">
             <Button variant="secondary" onClick={() => setDialogOpen(true)}>
+              <KeyRound className="size-4 text-ink-muted" aria-hidden="true" />
               Atur ulang kata sandi
             </Button>
-            <Button asChild>
-              <Link to={PATHS.identity.users.edit(data.id)}>Ubah</Link>
-            </Button>
+            <EditAction to={PATHS.identity.users.edit(data.id)} />
           </PermissionGate>
         }
+      />
+
+      <RecordMeta
+        createdAt={data.createdAt}
+        updatedAt={data.updatedAt}
+        createdBy={data.createdBy}
+        updatedBy={data.updatedBy}
       />
 
       {resetDone && (
@@ -101,14 +110,6 @@ export function UserDetailPage() {
             <div>
               <dt className="text-sm text-ink-muted">Grup akses</dt>
               <dd className="mt-1 text-sm text-ink">{groupLabel(data.groupIds, names)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Dibuat</dt>
-              <dd className="mt-1 text-sm text-ink">{formatDateTime(data.createdAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Diperbarui</dt>
-              <dd className="mt-1 text-sm text-ink">{formatDateTime(data.updatedAt)}</dd>
             </div>
           </dl>
         </CardContent>

@@ -6,16 +6,18 @@ import { groupLabel } from "@/features/identity/users/groupLabel";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { CreateAction } from "@/shared/components/CreateAction";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime } from "@/shared/format";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
@@ -26,7 +28,7 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
-  TableRow,
+  TableRow, NumberCell, NumberHeaderCell
 } from "@/shared/ui/Table";
 
 import { useUserList } from "../hooks/useUsers";
@@ -81,12 +83,12 @@ export function UserListPage() {
         description="Akun yang dapat masuk ke apotek ini beserta grup aksesnya."
         actions={
           <PermissionGate permission="identity.user.write">
-            <Button asChild>
-              <Link to={PATHS.identity.users.create}>Pengguna baru</Link>
-            </Button>
+            <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" />
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <ListToolbar
         search={{
@@ -127,6 +129,7 @@ export function UserListPage() {
               <Table>
                 <TableHead>
                   <TableRow>
+                    <NumberHeaderCell />
                     <TableHeaderCell>Nama pengguna</TableHeaderCell>
                     <TableHeaderCell>Nama tampilan</TableHeaderCell>
                     <TableHeaderCell>Grup</TableHeaderCell>
@@ -136,8 +139,9 @@ export function UserListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((user) => (
+                  {filtered.map((user, index) => (
                     <TableRow key={user.id}>
+                      <NumberCell index={index} />
                       <TableCell>
                         <Link
                           className="font-medium text-brand-blue-dark hover:underline"
@@ -156,12 +160,7 @@ export function UserListPage() {
                       <TableCell>{formatDateTime(user.updatedAt)}</TableCell>
                       <TableCell className="text-right">
                         <PermissionGate permission="identity.user.write">
-                          <Link
-                            className="text-sm font-medium text-brand-blue-dark hover:underline"
-                            to={PATHS.identity.users.edit(user.id)}
-                          >
-                            Ubah
-                          </Link>
+                          <EditAction compact to={PATHS.identity.users.edit(user.id)} subject={user.displayName} />
                         </PermissionGate>
                       </TableCell>
                     </TableRow>

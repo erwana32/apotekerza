@@ -1,3 +1,5 @@
+import { Printer } from "lucide-react";
+
 import { Button } from "@/shared/ui/Button";
 
 /**
@@ -7,6 +9,7 @@ import { Button } from "@/shared/ui/Button";
 export function PrintButton({ label = "Cetak" }: { label?: string }) {
   return (
     <Button variant="secondary" className="print:hidden" onClick={() => window.print()}>
+      <Printer className="size-4" aria-hidden="true" />
       {label}
     </Button>
   );
