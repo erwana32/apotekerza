@@ -4,6 +4,7 @@ import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
+import { flash } from "@/shared/list/flashState";
 import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -28,15 +29,17 @@ export function ProductCreatePage() {
     <div>
       <PageHeader
         title="Produk baru"
-        description="Isi informasi dasar dan satuan. Satuan terkecil menyimpan stok dan harga pokok."
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        description="Isi nama, satuan, dan harga. Yang bertanda * wajib diisi."
       />
       <ProductForm
         mode="create"
+        cancelTo={PATHS.masterdata.products.list}
         taxRules={taxes.data?.items ?? []}
         defaultValues={defaultProductFormValues}
         onSubmit={async (values) => {
           const product = await createProduct.mutateAsync(toProductRequest(values));
-          navigate(PATHS.masterdata.products.detail(product.id));
+          navigate(PATHS.masterdata.products.list, flash(`Produk "${product.name}" disimpan.`));
         }}
       />
     </div>

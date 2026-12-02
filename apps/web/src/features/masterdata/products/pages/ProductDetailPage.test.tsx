@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,7 +61,8 @@ describe("ProductDetailPage", () => {
 
     expect(screen.getByText("Administrator")).toBeInTheDocument();
     expect(screen.getByText("Staf Apotek")).toBeInTheDocument();
-    expect(screen.getByText("Dibuat oleh / Diubah oleh")).toBeInTheDocument();
+    const meta = screen.getByRole("region", { name: "Dibuat oleh dan diubah oleh" });
+    expect(within(meta).getByText("Dijual")).toBeInTheDocument();
   });
 
   it("renders the read-only form and the product history", () => {
@@ -74,3 +75,13 @@ describe("ProductDetailPage", () => {
     expect(historyProps).toHaveBeenCalledWith({ entity: "product", entityId: id });
   });
 });
+
+describe("ProductDetailPage tax rule failure", () => {
+  it("shows the error instead of a wrong 'Tidak kena pajak'", () => {
+    useTaxRuleList.mockReturnValue({ isLoading: false, isError: true, error: new Error("x"), data: undefined });
+    renderPage();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Pajak")).not.toBeInTheDocument();
+  });
+});
+

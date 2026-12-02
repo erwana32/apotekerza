@@ -1,16 +1,15 @@
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForError } from "@/shared/errorMessages";
-import { formatDateTime } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
-import { Button } from "@/shared/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
@@ -32,6 +31,9 @@ export function ProductDetailPage() {
   if (query.isError) {
     return <Alert>{messageForError(query.error)}</Alert>;
   }
+  if (taxes.isError) {
+    return <Alert>{messageForError(taxes.error)}</Alert>;
+  }
   const product = query.data;
   if (!product) {
     return <Spinner label="Memuat produk…" />;
@@ -41,49 +43,25 @@ export function ProductDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={product.name}
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
         description={`SKU ${product.code}`}
         actions={
           <PermissionGate permission="masterdata.product.write">
-            <Button asChild>
-              <Link to={PATHS.masterdata.products.edit(product.id)}>Ubah</Link>
-            </Button>
+            <EditAction to={PATHS.masterdata.products.edit(product.id)} />
           </PermissionGate>
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Dibuat oleh / Diubah oleh</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Dibuat</dt>
-              <dd className="mt-1 text-sm text-ink">{formatDateTime(product.createdAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Dibuat oleh</dt>
-              <dd className="mt-1 text-sm text-ink">{product.createdBy?.displayName ?? "Sistem"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Diubah</dt>
-              <dd className="mt-1 text-sm text-ink">{formatDateTime(product.updatedAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Diubah oleh</dt>
-              <dd className="mt-1 text-sm text-ink">{product.updatedBy?.displayName ?? "Sistem"}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={product.isSold ? "success" : "neutral"}>
-                  {product.isSold ? "Dijual" : "Tidak dijual"}
-                </Badge>
-              </dd>
-            </div>
-          </dl>
-        </CardContent>
-      </Card>
+      <RecordMeta
+        createdAt={product.createdAt}
+        updatedAt={product.updatedAt}
+        createdBy={product.createdBy}
+        updatedBy={product.updatedBy}
+      >
+        <Badge tone={product.isSold ? "success" : "neutral"}>
+          {product.isSold ? "Dijual" : "Tidak dijual"}
+        </Badge>
+      </RecordMeta>
 
       <ProductForm
         mode="edit"

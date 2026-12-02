@@ -3,11 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForError } from "@/shared/errorMessages";
-import { formatDateTime } from "@/shared/format";
+import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
@@ -42,25 +42,23 @@ export function ProductEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={`Ubah ${product.name}`} description="Perubahan satuan dan harga disimpan bersamaan." />
+      <PageHeader title={`Ubah ${product.name}`} back={{ to: PATHS.masterdata.products.list, label: "Produk" }} />
+      <RecordMeta
+        createdAt={product.createdAt}
+        updatedAt={product.updatedAt}
+        createdBy={product.createdBy}
+        updatedBy={product.updatedBy}
+      />
       <ProductForm
         mode="edit"
+        cancelTo={PATHS.masterdata.products.list}
         taxRules={taxes.data?.items ?? []}
         defaultValues={productToFormValues(product)}
         onSubmit={async (values) => {
           const updated = await updateProduct.mutateAsync(toProductRequest(values));
-          navigate(PATHS.masterdata.products.detail(updated.id));
+          navigate(PATHS.masterdata.products.list, flash(`Perubahan produk "${updated.name}" disimpan.`));
         }}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Dibuat oleh / Diubah oleh</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-ink">
-          Dibuat {formatDateTime(product.createdAt)} oleh {product.createdBy?.displayName ?? "Sistem"};
-          diubah {formatDateTime(product.updatedAt)} oleh {product.updatedBy?.displayName ?? "Sistem"}.
-        </CardContent>
-      </Card>
       <HistoryPanel entity="product" entityId={product.id} />
     </div>
   );

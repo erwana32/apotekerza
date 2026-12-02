@@ -55,7 +55,7 @@ const unitSchema = z.object({
 });
 
 /**
- * productFormSchema holds every field of the four form sections. Cross-field
+ * productFormSchema holds every field of the form. Cross-field
  * rules add issues at the exact unit row or field, so the form can show the
  * message next to the control that caused it.
  */
@@ -111,6 +111,7 @@ export const productFormSchema = z
     if (values.hetAmount && isDecimalString(values.hetAmount, 2)) {
       values.units.forEach((unit, index) => {
         if (
+          Number.isInteger(unit.conversionFactor) &&
           isDecimalString(unit.sellingPriceAmount, 2) &&
           scaledDecimal(unit.sellingPriceAmount, 2) >
             scaledDecimal(values.hetAmount, 2) * BigInt(unit.conversionFactor)

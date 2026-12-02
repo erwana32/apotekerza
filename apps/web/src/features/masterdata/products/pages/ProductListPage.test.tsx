@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -62,9 +62,9 @@ const products = [
   },
 ];
 
-function renderPage() {
+function renderPage(state?: unknown) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[{ pathname: "/masterdata/products", state }]}>
       <ProductListPage />
     </MemoryRouter>,
   );
@@ -72,6 +72,7 @@ function renderPage() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
   hasPermission.mockReturnValue(true);
   useProductList.mockReturnValue({
     isLoading: false,
@@ -80,6 +81,125 @@ beforeEach(() => {
     hasNextPage: false,
     isFetchingNextPage: false,
     fetchNextPage: vi.fn(),
+  });
+});
+
+describe("ProductListPage after a save", () => {
+  it("shows the message the form handed over and can close it", async () => {
+    const user = userEvent.setup();
+    renderPage({ notice: 'Produk "Paracetamol 500 mg" disimpan.' });
+
+    expect(screen.getByRole("status")).toHaveTextContent('Produk "Paracetamol 500 mg" disimpan.');
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("shows nothing when the list is opened normally", () => {
+    renderPage();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+});
+
+describe("ProductListPage row numbers", () => {
+  it("counts the rows from 1 in the first column", () => {
+    renderPage();
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual(["1", "2"]);
+  });
+});
+
+describe("ProductListPage columns", () => {
+  const headers = () => screen.getAllByRole("columnheader").map((header) => header.textContent);
+
+  it("starts with the row number and the nine everyday columns, not all sixteen", () => {
+    renderPage();
+    expect(headers()).toEqual([
+      "No.",
+      "Nama",
+      "SKU",
+      "Pabrik",
+      "Semua satuan",
+      "Harga jual utama",
+      "Rak",
+      "Status",
+      "Golongan obat",
+      "Aksi",
+    ]);
+  });
+
+  it("adds a column from the Kolom menu and remembers the choice", async () => {
+    const user = userEvent.setup();
+    const first = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("checkbox", { name: "Barcode" }));
+    expect(headers()).toContain("Barcode");
+    expect(screen.getByText("8991234567890")).toBeInTheDocument();
+
+    first.unmount();
+    renderPage();
+    expect(headers()).toContain("Barcode");
+  });
+
+  it("lists every column, with the number, the name, and the action locked on", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    const menu = screen.getByRole("group", { name: "Kolom yang ditampilkan" });
+    expect(within(menu).getAllByRole("checkbox")).toHaveLength(18); // 17 columns and "Pilih semua"
+    for (const name of ["No. selalu tampil", "Nama selalu tampil", "Aksi selalu tampil"]) {
+      const locked = within(menu).getByRole("checkbox", { name });
+      expect(locked).toBeChecked();
+      expect(locked).toBeDisabled();
+    }
+  });
+
+  it("shows or hides every optional column with Pilih semua", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    const all = screen.getByRole("checkbox", { name: /Pilih semua/ });
+    expect(all).toHaveProperty("indeterminate", true); // nine of sixteen are on at first
+    expect(screen.getByText("7 dari 14")).toBeInTheDocument();
+
+    await user.click(all);
+    expect(headers()).toHaveLength(17);
+    expect(all).toBeChecked();
+    expect(screen.getByText("14 dari 14")).toBeInTheDocument();
+
+    await user.click(all);
+    expect(headers()).toEqual(["No.", "Nama", "Aksi"]);
+    expect(all).not.toBeChecked();
+  });
+
+  it("can go back to the defaults", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("checkbox", { name: "SKU" }));
+    expect(headers()).not.toContain("SKU");
+    await user.click(screen.getByRole("button", { name: "Kembalikan bawaan" }));
+    expect(headers()).toContain("SKU");
+  });
+
+  it("closes the menu with Escape", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    expect(screen.getByRole("group", { name: "Kolom yang ditampilkan" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Kolom yang ditampilkan" })).not.toBeInTheDocument();
+  });
+
+  it("keeps every column in the CSV export whatever is on screen", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Ekspor CSV" }));
+    expect(vi.mocked(downloadCsv).mock.calls[0][1]).toHaveLength(15);
   });
 });
 
