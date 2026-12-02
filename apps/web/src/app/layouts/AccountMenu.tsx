@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { cn } from "@/shared/cn";
+import { Button } from "@/shared/ui/Button";
 
 const ITEM =
   "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-0";
@@ -123,18 +124,16 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
               Ubah kata sandi
             </Link>
           )}
-          <button
-            type="button"
+          <Button
+            variant="danger-ghost"
+            size="menu"
             onClick={onLogout}
-            disabled={logout.isPending}
-            className={cn(
-              ITEM,
-              "text-danger hover:bg-danger-soft focus-visible:outline-danger disabled:opacity-50",
-            )}
+            loading={logout.isPending}
+            className="font-normal"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Keluar
-          </button>
+          </Button>
         </div>
       )}
     </div>

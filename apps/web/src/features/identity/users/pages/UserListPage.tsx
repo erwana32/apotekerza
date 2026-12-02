@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/useAccessGroups";
 import { groupLabel } from "@/features/identity/users/groupLabel";
@@ -22,6 +21,7 @@ import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
 import {
   Table,
   TableBody,
@@ -143,12 +143,10 @@ export function UserListPage() {
                     <TableRow key={user.id}>
                       <NumberCell index={index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.identity.users.detail(user.id)}
+                        <TextLink to={PATHS.identity.users.detail(user.id)}
                         >
                           {user.username}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       <TableCell>{user.displayName}</TableCell>
                       <TableCell>{groupLabel(user.groupIds, groupNames)}</TableCell>

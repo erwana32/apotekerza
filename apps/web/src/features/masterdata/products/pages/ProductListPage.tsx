@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { cn } from "@/shared/cn";
@@ -27,6 +26,7 @@ import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
 import {
   Table,
   TableBody,
@@ -248,12 +248,10 @@ export function ProductListPage() {
                     <TableRow key={product.id}>
                       <NumberCell index={index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.masterdata.products.detail(product.id)}
+                        <TextLink to={PATHS.masterdata.products.detail(product.id)}
                         >
                           {product.name}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       {show("code") && <TableCell>{product.code}</TableCell>}
                       {show("barcode") && (

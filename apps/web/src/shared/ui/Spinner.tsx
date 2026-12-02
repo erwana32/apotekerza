@@ -3,7 +3,7 @@ import { cn } from "@/shared/cn";
 /** Spinner is the loading indicator; the label is announced to screen readers. */
 export function Spinner({ label = "Memuat…", className }: { label?: string; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 text-sm text-ink-muted", className)}>
+    <span role="status" className={cn("inline-flex items-center gap-2 text-sm text-ink-muted", className)}>
       <span
         aria-hidden="true"
         className="size-4 animate-spin rounded-full border-2 border-line-strong border-t-brand-blue-dark"

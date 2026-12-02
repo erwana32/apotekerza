@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { contactRoles } from "@/features/masterdata/contacts/contactRoles";
 import { PATHS } from "@/paths";
@@ -18,6 +17,7 @@ import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
 import {
   Table,
   TableBody,
@@ -156,12 +156,10 @@ export function ContactListPage() {
                     <TableRow key={contact.id}>
                       <NumberCell index={index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.masterdata.contacts.detail(contact.id)}
+                        <TextLink to={PATHS.masterdata.contacts.detail(contact.id)}
                         >
                           {contact.name}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       <TableCell>{contactRoles(contact)}</TableCell>
                       <TableCell>{contact.phone ?? EMPTY_PLACEHOLDER}</TableCell>

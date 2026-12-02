@@ -9,7 +9,6 @@ import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
 import { FieldError } from "@/shared/ui/FieldMessage";
 
 import {
@@ -128,8 +127,8 @@ export function ResetUserPasswordDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" variant="danger" disabled={isSubmitting}>
-            {isSubmitting ? <Spinner label="Menyimpan…" /> : "Atur ulang kata sandi"}
+          <Button type="submit" variant="danger" loading={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : "Atur ulang kata sandi"}
           </Button>
         </div>
       </form>

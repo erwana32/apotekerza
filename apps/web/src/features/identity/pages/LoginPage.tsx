@@ -11,7 +11,6 @@ import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
 import { FieldError } from "@/shared/ui/FieldMessage";
 
 import { loginFormSchema, type LoginFormValues } from "../schemas/loginFormSchema";
@@ -108,8 +107,8 @@ export function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? <Spinner label="Memproses…" /> : "Masuk"}
+              <Button type="submit" className="w-full" loading={busy}>
+                {busy ? "Memproses…" : "Masuk"}
               </Button>
             </form>
 

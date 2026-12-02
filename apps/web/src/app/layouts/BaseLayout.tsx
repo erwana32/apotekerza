@@ -7,6 +7,7 @@ import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
 import { cn } from "@/shared/cn";
+import { Button } from "@/shared/ui/Button";
 import { useMediaQuery } from "@/shared/useMediaQuery";
 
 import { AccountMenu } from "./AccountMenu";
@@ -147,19 +148,20 @@ export function BaseLayout() {
             const panelId = `sidebar-group-${index}`;
             return (
               <div key={group.label} className="mb-1">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="menu"
                   onClick={() => toggleGroup(group.label)}
                   aria-expanded={open}
                   aria-controls={open ? panelId : undefined}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold tracking-wide text-ink-muted uppercase hover:bg-brand-pink-tint hover:text-ink"
+                  className="justify-between text-xs font-semibold tracking-wide text-ink-muted uppercase hover:text-ink"
                 >
                   {group.label}
                   <ChevronDown
                     className={cn("size-4 transition-transform", open && "rotate-180")}
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
                 {open && (
                   <ul id={panelId} className="mt-1 space-y-1">
                     {group.items.map((item) => (
@@ -221,20 +223,18 @@ export function BaseLayout() {
             </div>
           )}
           {!wide && <AccountMenu compact className="ml-auto" />}
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onToggle}
             title={toggleLabel}
             aria-label={toggleLabel}
             aria-expanded={toggleExpanded}
             aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
-            className={cn(
-              "flex size-9 items-center justify-center rounded-lg text-ink-muted hover:bg-brand-pink-tint hover:text-ink",
-              wide && (rail ? "ml-auto md:ml-0" : "ml-auto"),
-            )}
+            className={cn("text-ink-muted hover:text-ink", wide && (rail ? "ml-auto md:ml-0" : "ml-auto"))}
           >
             <ToggleIcon className="size-5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
 
         {wide ? (

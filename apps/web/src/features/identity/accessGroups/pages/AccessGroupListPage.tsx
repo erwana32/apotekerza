@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
@@ -20,6 +19,7 @@ import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
 import {
   Table,
   TableBody,
@@ -134,12 +134,10 @@ export function AccessGroupListPage() {
                     <TableRow key={group.id}>
                       <NumberCell index={index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.identity.accessGroups.detail(group.id)}
+                        <TextLink to={PATHS.identity.accessGroups.detail(group.id)}
                         >
                           {group.name}
-                        </Link>
+                        </TextLink>
                         {group.isBuiltin && (
                           <Badge tone="neutral" className="ml-2">
                             Default

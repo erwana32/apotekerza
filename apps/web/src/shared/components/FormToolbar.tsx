@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
-import { Spinner } from "@/shared/ui/Spinner";
 
 export type FormToolbarProps = {
   /** Left side, usually the `TabList` of the form. */
@@ -56,8 +55,8 @@ export function FormToolbar({
                 <Link to={cancelTo}>Batal</Link>
               </Button>
             )}
-            <Button type="submit" disabled={pending}>
-              {pending ? <Spinner label="Menyimpan…" /> : submitLabel}
+            <Button type="submit" loading={pending}>
+              {pending ? "Menyimpan…" : submitLabel}
             </Button>
           </div>
         )}
