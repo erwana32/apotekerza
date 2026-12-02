@@ -2,7 +2,8 @@
 # Checks that the documents match the code. Rules: docs/README.md ("Keeping documents current").
 # Usage: bash scripts/check-docs.sh                         (static checks, run by `make check-docs` and `make check`)
 #        DOCS_BASE=origin/main bash scripts/check-docs.sh   (also: changed code must come with its document;
-#                                                            run by `make check-docs-diff` before a PR)
+#                                                            run by `make check-docs-diff` before a PR;
+#                                                            a prompt marked done also needs source/learn.md)
 set -u
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -143,6 +144,10 @@ if [ -n "${DOCS_BASE:-}" ]; then
   fi
   if printf '%s\n' "$changed" | grep -qE '^apps/backend/migrations/' && ! printf '%s\n' "$changed" | grep -qE '^docs/'; then
     err "a migration changed, but no document under docs/ did"
+  fi
+  # A prompt marked done in the Progress table: the learning guide must change in the same diff.
+  if git -C "$ROOT" diff "$DOCS_BASE" -- source/start-setup.md | grep -E '^\+' | grep -v '^+++' | grep -qiE 'done \(PR #[0-9]+'; then
+    doc_changed "source/learn.md" || err "source/start-setup.md marks a prompt as done, but source/learn.md did not change (see \"Closing a phase\" in docs/README.md)"
   fi
   if printf '%s\n' "$changed" | grep -qE '^Makefile$|^deploy/' && ! printf '%s\n' "$changed" | grep -qE '^source/learn\.md$|^deploy/AGENTS\.md$'; then
     err "Makefile or deploy/ changed, but neither source/learn.md nor deploy/AGENTS.md did"

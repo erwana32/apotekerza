@@ -4,7 +4,7 @@ A hands-on tour of this repository: install the tools, run the quality gate, sta
 
 This guide is for **learning and operating** the project. The prompts that **build** the application (phase by phase, for the AI) are in `source/start-setup.md`. Rules for AI and for humans are in `AGENTS.md` and `docs/`.
 
-Every command and every expected output below was run on macOS (Apple silicon) on 2026-11-27 against the state of `main` at that time. Lines starting with `$` are what you type. Lines without `$` are what you should see (shortened where it says `...`).
+Every command and every expected output below was run on macOS (Apple silicon) against the state of `main` at that time: sections 1 to 10 on 2026-11-27, the database listings in section 9 refreshed on 2026-12-02 (Phase 1.4). The masterdata API examples in section 10 are written from `api/openapi.yaml` and are marked as such until they are run. Lines starting with `$` are what you type. Lines without `$` are what you should see (shortened where it says `...`).
 
 ## Contents
 
@@ -128,13 +128,14 @@ This is the gate every change must pass before merging. It runs five checks in o
 |---|---|
 | `check-naming` | File names follow the prefix rules (`model_`, `service_`, `handler_`, ...) |
 | `check-docs` | The documents match the code: module status, every table, permission, operation, and error code is in its module document, no dead links or leftover placeholders |
+| `check-design` | UI rules of `docs/design-system.md`: no colour literal in `apps/web/src` outside `index.css`, no arbitrary Tailwind colour, accent-only colours never used as text |
 | `gen-check` | Generated code is in sync with `api/openapi.yaml` and the SQL queries |
 | `lint` | `go vet`, `golangci-lint` (including the module-boundary rules), and ESLint for the web |
 | `test` | Go unit tests and the web unit tests (Vitest) |
 
 Expected: it ends without `Error` and the exit code is `0` (`echo $?`).
 
-You can run any part alone: `make check-naming`, `make check-docs`, `make lint`, `make test`. Before opening a PR also run `make check-docs-diff`: it fails when the code of a module, a migration, `api/openapi.yaml`, the `Makefile`, or `deploy/` changed without its document.
+You can run any part alone: `make check-naming`, `make check-docs`, `make check-design`, `make lint`, `make test`. Before opening a PR also run `make check-docs-diff`: it fails when the code of a module, a migration, `api/openapi.yaml`, the `Makefile`, or `deploy/` changed without its document.
 
 > `gen-check` compares generated files with what is committed in git. On a clean checkout it passes. If you have uncommitted changes to generated files it reports "out of sync" until you commit them. That is expected, not a bug.
 
@@ -323,11 +324,16 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt"'
  public | identity_sessions          | table | apotekerza
  public | identity_user_groups       | table | apotekerza
  public | identity_users             | table | apotekerza
+ public | masterdata_companies       | table | apotekerza
+ public | masterdata_contacts        | table | apotekerza
+ public | masterdata_product_units   | table | apotekerza
+ public | masterdata_products        | table | apotekerza
+ public | masterdata_tax_rules       | table | apotekerza
 ```
 
 Things to notice (they come straight from `docs/conventions/naming.md`):
 
-- **One schema, `public`.** The owner of a table is visible from its prefix: `identity_...`. Other modules will add `inventory_...`, `finance_...`, and so on in the same schema.
+- **One schema, `public`.** The owner of a table is visible from its prefix: `identity_...`. `masterdata_...` tables (companies, contacts, tax rules, products, product units) arrived in Phase 1.4. Other modules will add `inventory_...`, `finance_...`, and so on in the same schema.
 - `goose_db_version` is the migration tool's own table, the only one without a module prefix.
 
 See the built-in group that a migration seeded:
@@ -349,6 +355,23 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select 
  20261126120000 | t
  20261126121000 | t
  20261127100000 | t
+ 20261201120000 | t
+ 20261201121000 | t
+ 20261201122000 | t
+ 20261201123000 | t
+ 20261201124000 | t
+ 20261201125000 | t
+```
+
+The migrations from `20261201...` belong to Phase 1.4: the four `masterdata_create_*` tables, `identity_add_created_by_updated_by` (who created and last changed a user or group), and `identity_grant_masterdata_permissions` (gives the eight `masterdata.*` permissions to Administrator). `make dev-up` applies them through the `migrate` service; you never run goose by hand.
+
+See the one pharmacy that the first masterdata migration seeded (the fixed id is the default company):
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select id, name from masterdata_companies"'
+                  id                  |    name
+--------------------------------------+-------------
+ 0193b7a0-0000-7000-8000-000000000002 | Apotek Erza
 ```
 
 Why there is **no user yet**: the first Administrator needs a real password, so it is created by a command, never seeded with a default password. That is the next step.
@@ -451,6 +474,35 @@ $ curl -s -b cookies.txt 'http://localhost/api/v1/identity/audit-events?limit=5'
 
 Delete `cookies.txt` and `kasir.txt` when you finish; they hold live session tokens.
 
+### Master data over the API (Phase 1.4)
+
+Sign in as Administrator first (`cookies.txt` from the commands above). **After upgrading to Phase 1.4, sign in again**: the eight new `masterdata.*` permissions are read at login, so an old session does not have them. These examples come from `api/openapi.yaml` and `docs/modules/masterdata.md`; they have not been run in this guide yet, so compare the output with the error table of that document if something differs.
+
+```sh
+# 1. A tax rule (no tax rule is seeded; a product without one is not taxable). Rate is a decimal string.
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"PPN 11%","ratePercent":"11.00","isActive":true}' \
+    http://localhost/api/v1/masterdata/tax-rules
+
+# 2. A product with tiered units. Exactly one unit has conversionFactor 1 (the smallest unit);
+#    other factors are whole numbers, and every unit has its own selling price.
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' -d '{
+    "code":"obt-0001","name":"Paracetamol 500 mg","productType":"drug","tracksBatch":true,
+    "isSold":true,"referenceCostAmount":"300.00","hetAmount":"600.00",
+    "units":[{"unitName":"Tablet","conversionFactor":1,"sellingPriceAmount":"500.00"},
+             {"unitName":"Strip","conversionFactor":10,"sellingPriceAmount":"5000.00"}]}' \
+    http://localhost/api/v1/masterdata/products
+```
+
+What to notice:
+
+- The SKU comes back as `OBT-0001`: the server trims and uppercases it. Create it again and you get `PRODUCT_CODE_TAKEN` (409).
+- Change the Strip price to `7000.00` and the call fails with `PRICE_EXCEEDS_HET` (422): a unit price may not exceed HET times its conversion factor (10 x 600).
+- Send two units with factor 1 and you get `DUPLICATE_SMALLEST_UNIT`; send none and you get `SMALLEST_UNIT_REQUIRED`.
+- Every response carries `createdBy` and `updatedBy`; every write also adds a row to the audit log. Deactivating a product means `isSold: false`, never a delete (there is no delete endpoint).
+- `GET /api/v1/masterdata/products?search=parasetamol` and `GET .../contacts` use the same keyset pagination as the identity lists.
+- The pharmacy itself is `GET` or `PATCH /api/v1/masterdata/companies/0193b7a0-0000-7000-8000-000000000002` (SIA, APJ, SIPA, STRA); there is no endpoint to create a company.
+
 ### The same flow in the browser
 
 The tasks above have screens now. Open `http://localhost/login` and sign in with the Administrator you just created:
@@ -537,6 +589,7 @@ Commit messages look like `feat(inventory): add FEFO allocation` or `fix(identit
 - **Teaching mode:** the AI explains its plan in small steps and waits for your OK before it writes code or tables.
 - `source/start-setup.md` holds the phased prompts, from Phase 0 to Phase 8, with a progress table at the top.
 - The AI never runs `git push` and asks before committing.
+- **Closing a phase:** when a phase or numbered prompt ends, the AI also updates this guide and the module documents before the pull request (`docs/README.md`, "Closing a phase"). `make check-docs-diff` fails if a prompt is marked done without a change to `source/learn.md`.
 
 When a decision changes, update the ADR in `docs/adr/` (they are living documents with a change log), not just the code.
 
@@ -561,10 +614,11 @@ When a decision changes, update the ADR in `docs/adr/` (they are living document
 
 ```sh
 # Quality
-make check                 # the gate: naming + docs + generated code + lint + unit tests
+make check                 # the gate: naming + docs + design + generated code + lint + unit tests
 make check-naming          # file naming rules only
 make check-docs            # documents match the code
 make check-docs-diff       # also: changed code must come with its document (before a PR)
+make check-design          # UI rules: no colour literals outside index.css, accent colours not as text
 make lint                  # go vet, golangci-lint, ESLint
 make test                  # unit tests (Go + web)
 make test-integration      # Go tests on a real PostgreSQL (Docker)
@@ -591,7 +645,7 @@ curl -s -b cookies.txt http://localhost/api/v1/identity/me
 
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.3: the web app shell and identity screens).
+- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.5: the masterdata screens).
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

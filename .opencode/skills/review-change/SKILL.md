@@ -31,7 +31,14 @@ Read-only. Use `git diff`, `git log`, `git show`. Do not edit files.
 
 **Documents (docs/README.md, "Keeping documents current")**
 - Walk the table: for each kind of change in the diff, was the document in the same change (module doc, glossary, error table, Progress table, `source/learn.md`, branding)? Run the equivalent of `make check-docs-diff` by reading `git diff --name-only` against the base.
+- If the change closes a phase or numbered prompt: is "Closing a phase" (`docs/README.md`) done, that is `source/learn.md` refreshed (new steps, migration list, "Where to go next"), module documents, Progress row?
 - Does a module status line still tell the truth (`Planned` only without code)? Is a placeholder such as `PR #<number>` left in a document? Does a document and the code disagree (report, do not choose)?
+
+**UI (docs/design-system.md)**
+- Does the screen reuse the shared blocks (`shared/ui`, `shared/list`, `shared/history`, `PageHeader`) instead of a second implementation? Does it follow the list, form, and document patterns, with empty, loading, and error states in Indonesian?
+- Colours only from tokens (`make check-design` passes)? Blue = action, pink = hover, green = selected; state not by colour alone; focus ring kept; keyboard reachable?
+- Write actions hidden or disabled without the permission; deferred features shown disabled with a note; deactivation is a status, not a delete?
+- Numbers, money, and dates through `shared/format`; error text through `shared/errorMessages`; the home screen is named Dashboard?
 
 **Money and numbers**
 - Any `float` for money or quantity? Decimal strings in the API?

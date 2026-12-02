@@ -6,7 +6,7 @@ React + TypeScript, Vite SPA, Tailwind + shadcn/ui. General rules are in the roo
 
 ```
 src/
-  app/                  bootstrap, providers, root router, layouts (BaseLayout, PosLayout)
+  app/                  bootstrap, providers, root router, layouts (BaseLayout; PosLayout is the content layout of the POS screens inside the shell)
   features/<module>/<resource>/
     pages/              <Resource><Action>Page.tsx
     components/         <Name>.tsx (Table, Form, FormModal, ...)
@@ -30,8 +30,9 @@ src/
 - **Dev proxy:** Vite forwards `/api` to `http://localhost` (Caddy from `make dev-up`, port 80, which proxies to the backend), so the SPA and the API share one origin in development exactly as in a deployment. `VITE_API_PROXY_TARGET` overrides the target, e.g. `http://127.0.0.1:8080` when the backend runs directly on the host.
 - **Brand assets:** `/brand/logo.svg` is a build-time copy of `source/logo.svg` (`scripts/copy-brand.mjs`, run by `predev`/`prebuild`). Never draw, recolour, or re-export the mark; the component sets the accessible name "Apotek Erza" because the SVG's own title is not the company name (`docs/branding.md`).
 - **UI language:** all user-visible text is Indonesian. Numbers, money decimal strings, and dates (Asia/Jakarta) are formatted through `shared/format`; never format by hand. Backend error codes are mapped to Indonesian messages in one place (`shared/errorMessages`).
+- **Design rules:** read `docs/design-system.md` (shell, screen patterns, shared components, accessibility) and `docs/branding.md` (tokens) before building or changing a screen. `make check-design` rejects colour literals outside `src/index.css` and accent-only colours used as text.
 - **Styling:** Tailwind + shadcn/ui. Brand colours come from the `@theme` tokens in `src/index.css`; text and buttons use `brand-blue-dark`, never `brand-blue` (2.30:1 on white, below AA — `docs/branding.md`).
-- **POS** (`/pos`) uses the full-screen touch-friendly `PosLayout` and a keyboard-type barcode scanner. Receipts and drug labels are printed with browser print CSS (58/80 mm paper, label stickers), not a local print agent.
+- **POS** (`/pos`) renders inside `BaseLayout`, so the sidebar still expands and collapses (`docs/design-system.md`, section 2); `PosLayout` is its touch-friendly content layout, with a keyboard-type barcode scanner. Receipts and drug labels are printed with browser print CSS (58/80 mm paper, label stickers), not a local print agent.
 - **Tests:** Vitest for logic and components (`<name>.test.tsx` next to the file), Playwright for critical paths (login, POS sale, journal posting). Vitest runs two projects: `*.test.tsx` in jsdom (with `vitest.setup.ts`, which registers jest-dom and unmounts after each test) and every other `*.test.ts` in node.
 
 ## Naming
