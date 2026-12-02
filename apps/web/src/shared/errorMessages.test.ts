@@ -54,7 +54,7 @@ describe("errorMessages completeness", () => {
 
   it("shows the agreed Indonesian text for a masterdata code, never the English body", () => {
     const error = new ApiError("PRODUCT_CODE_TAKEN", 409, { reason: "product code already exists" });
-    expect(messageForError(error)).toBe("SKU sudah dipakai produk lain.");
+    expect(messageForError(error)).toBe("SKU sudah dipakai produk lain. Pakai SKU yang berbeda atau pilih Buatkan SKU.");
     expect(messageForError(error)).not.toContain("taken");
   });
 

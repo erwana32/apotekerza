@@ -2,12 +2,12 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
@@ -24,16 +24,36 @@ export function ProductEditPage() {
   const updateProduct = useUpdateProduct(productId);
 
   if (!productId) {
-    return <Alert>Produk tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        message={messageForCode("PRODUCT_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading || taxes.isLoading) {
     return <Spinner label="Memuat produk…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   if (taxes.isError) {
-    return <Alert>{messageForError(taxes.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={taxes.error}
+        onRetry={() => void taxes.refetch()}
+      />
+    );
   }
   const product = query.data;
   if (!product) {

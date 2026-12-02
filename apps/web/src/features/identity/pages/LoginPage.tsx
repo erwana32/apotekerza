@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
@@ -15,7 +15,8 @@ import { FieldError } from "@/shared/ui/FieldMessage";
 
 import { loginFormSchema, type LoginFormValues } from "../schemas/loginFormSchema";
 
-type LoginLocationState = { from?: string } | null;
+/** `reason: "expired"` is set when a running session ended (see `SessionExpiredListener`). */
+type LoginLocationState = { from?: string; reason?: "expired" } | null;
 
 /**
  * LoginPage signs a user in with react-hook-form + zod. A failed sign-in shows
@@ -29,7 +30,9 @@ export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as LoginLocationState)?.from ?? PATHS.home;
+  const locationState = location.state as LoginLocationState;
+  const from = locationState?.from ?? PATHS.home;
+  const expired = locationState?.reason === "expired";
 
   const {
     register,
@@ -69,6 +72,7 @@ export function LoginPage() {
         <Card>
           <CardContent>
             <form className="space-y-4" onSubmit={onSubmit} noValidate>
+              {expired && !errors.root?.message && <Alert tone="warning">{messageForCode("SESSION_EXPIRED")}</Alert>}
               {errors.root?.message && <Alert>{errors.root.message}</Alert>}
 
               <div>

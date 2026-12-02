@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { TaxRuleForm } from "../components/TaxRuleForm";
@@ -20,13 +20,26 @@ export function TaxRuleEditPage() {
   const updateTaxRule = useUpdateTaxRule(taxRuleId);
 
   if (!taxRuleId) {
-    return <Alert>Aturan pajak tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah aturan pajak"
+        back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+        message={messageForCode("TAX_RULE_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading) {
     return <Spinner label="Memuat aturan pajak…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah aturan pajak"
+        back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   const data = query.data;
   if (!data) {

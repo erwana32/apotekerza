@@ -4,11 +4,11 @@ import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Spinner } from "@/shared/ui/Spinner";
 
@@ -23,16 +23,36 @@ export function ProductDetailPage() {
   const taxes = useTaxRuleList();
 
   if (!productId) {
-    return <Alert>Produk tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        message={messageForCode("PRODUCT_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading || taxes.isLoading) {
     return <Spinner label="Memuat produk…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   if (taxes.isError) {
-    return <Alert>{messageForError(taxes.error)}</Alert>;
+    return (
+      <PageError
+        title="Produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={taxes.error}
+        onRetry={() => void taxes.refetch()}
+      />
+    );
   }
   const product = query.data;
   if (!product) {

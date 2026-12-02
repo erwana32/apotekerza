@@ -71,7 +71,7 @@ export function ResetUserPasswordDialog({
   });
 
   return (
-    <Dialog open={open} title={`Atur ulang kata sandi ${username}`} onClose={onClose}>
+    <Dialog open={open} title={`Atur ulang kata sandi ${username}`} onClose={onClose} busy={isSubmitting}>
       <form className="space-y-4" onSubmit={submit} noValidate>
         <Alert tone="warning">
           {isSelf

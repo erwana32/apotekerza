@@ -95,7 +95,7 @@ describe("ProductForm SKU", () => {
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
-    expect(await screen.findByText("SKU sudah dipakai produk lain.")).toBeInTheDocument();
+    expect(await screen.findByText("SKU sudah dipakai produk lain. Pakai SKU yang berbeda atau pilih Buatkan SKU.")).toBeInTheDocument();
     expect(screen.getByLabelText("SKU")).toHaveAttribute("aria-describedby", "product-code-error");
   });
 });

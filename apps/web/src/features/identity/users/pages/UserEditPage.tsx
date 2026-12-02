@@ -4,11 +4,11 @@ import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/us
 import { groupNameMap } from "@/features/identity/users/groupLabel";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { UserForm } from "../components/UserForm";
@@ -31,7 +31,13 @@ export function UserEditPage() {
   const updateUser = useUpdateUser(userId);
 
   if (!userId) {
-    return <Alert>Pengguna tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        message={messageForCode("USER_NOT_FOUND")}
+      />
+    );
   }
 
   if (user.isLoading || (canReadGroups && groups.isLoading)) {
@@ -39,11 +45,25 @@ export function UserEditPage() {
   }
 
   if (user.isError) {
-    return <Alert>{messageForError(user.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={user.error}
+        onRetry={() => void user.refetch()}
+      />
+    );
   }
 
   if (canReadGroups && groups.isError) {
-    return <Alert>{messageForError(groups.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={groups.error}
+        onRetry={() => void groups.refetch()}
+      />
+    );
   }
 
   const data = user.data;

@@ -20,9 +20,9 @@ import {
 
 /** Field-scoped Indonesian messages for a `VALIDATION_FAILED` from the server. */
 const FIELD_MESSAGES: Record<string, string> = {
-  name: "Nama aturan pajak tidak valid.",
+  name: "Nama aturan pajak tidak valid. Periksa isian ini.",
   ratePercent: PERCENT_RULE,
-  isActive: "Status aturan pajak tidak valid.",
+  isActive: "Status aturan pajak tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */

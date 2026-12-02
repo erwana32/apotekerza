@@ -6,17 +6,17 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { formatDecimalString } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
 import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -109,16 +109,30 @@ export function TaxRuleListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat aturan pajak…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Card>
           <CardContent className="p-0">
             {rules.length === 0 ? (
-              <EmptyState>
-                Belum ada aturan pajak. Pilih "Aturan pajak baru" untuk membuat aturan pertama.
-              </EmptyState>
+              <ListEmpty
+                noun="aturan pajak"
+                hasFilter={false}
+                onReset={() => undefined}
+                create={
+                  <PermissionGate permission="masterdata.tax.write">
+                    <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : filtered.length === 0 ? (
-              <EmptyState>Belum ada aturan pajak yang cocok.</EmptyState>
+              <ListEmpty
+                noun="aturan pajak"
+                hasFilter
+                onReset={() => {
+                  setSearch("");
+                  setStatus("all");
+                }}
+              />
             ) : (
               <Table>
                 <TableHead>

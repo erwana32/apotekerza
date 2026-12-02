@@ -14,49 +14,49 @@ import { isApiError } from "./apiClient";
  */
 export const ERROR_MESSAGES = {
   // identity (docs/modules/identity.md)
-  INVALID_CREDENTIALS: "Nama pengguna atau kata sandi salah.",
+  INVALID_CREDENTIALS: "Nama pengguna atau kata sandi salah. Periksa lalu coba lagi.",
   SESSION_EXPIRED: "Sesi Anda sudah berakhir. Silakan masuk kembali.",
-  PERMISSION_DENIED: "Anda tidak memiliki izin untuk tindakan ini.",
+  PERMISSION_DENIED: "Anda tidak memiliki izin untuk tindakan ini. Hubungi Administrator bila Anda memerlukannya.",
   USER_INACTIVE: "Akun ini dinonaktifkan. Hubungi Administrator.",
-  USER_NOT_FOUND: "Pengguna tidak ditemukan.",
-  ACCESS_GROUP_NOT_FOUND: "Grup akses tidak ditemukan.",
+  USER_NOT_FOUND: "Pengguna tidak ditemukan. Kembali ke daftar pengguna dan pilih lagi.",
+  ACCESS_GROUP_NOT_FOUND: "Grup akses tidak ditemukan. Kembali ke daftar grup akses dan pilih lagi.",
   USERNAME_TAKEN: "Nama pengguna sudah dipakai. Pilih nama lain.",
   ACCESS_GROUP_NAME_TAKEN: "Nama grup akses sudah dipakai. Pilih nama lain.",
   BUILTIN_GROUP_IMMUTABLE:
-    "Grup Administrator bawaan tidak dapat diubah, dinonaktifkan, atau dikurangi izinnya.",
+    "Grup Administrator bawaan tidak dapat diubah. Buat grup baru bila Anda memerlukan izin yang berbeda.",
   LAST_ADMINISTRATOR:
     "Tindakan ini akan menghilangkan Administrator aktif terakhir. Tambahkan Administrator lain terlebih dahulu.",
-  UNKNOWN_PERMISSION: "Izin yang dipilih tidak dikenal oleh sistem.",
-  VALIDATION_FAILED: "Data yang dikirim belum lengkap atau tidak valid.",
+  UNKNOWN_PERMISSION: "Ada izin yang tidak dikenal sistem. Muat ulang halaman, lalu pilih izin lagi.",
+  VALIDATION_FAILED: "Ada isian yang belum benar. Periksa kolom yang bertanda merah, lalu simpan lagi.",
 
   // masterdata (docs/modules/masterdata.md)
-  PRODUCT_NOT_FOUND: "Produk tidak ditemukan.",
-  CONTACT_NOT_FOUND: "Kontak tidak ditemukan.",
-  COMPANY_NOT_FOUND: "Data perusahaan tidak ditemukan.",
-  TAX_RULE_NOT_FOUND: "Aturan pajak tidak ditemukan.",
-  PRODUCT_CODE_TAKEN: "SKU sudah dipakai produk lain.",
-  BARCODE_TAKEN: "Barcode sudah dipakai produk lain.",
+  PRODUCT_NOT_FOUND: "Produk tidak ditemukan. Kembali ke daftar produk dan pilih lagi.",
+  CONTACT_NOT_FOUND: "Kontak tidak ditemukan. Kembali ke daftar kontak dan pilih lagi.",
+  COMPANY_NOT_FOUND: "Data apotek tidak ditemukan. Muat ulang halaman atau hubungi Administrator.",
+  TAX_RULE_NOT_FOUND: "Aturan pajak tidak ditemukan. Kembali ke daftar aturan pajak dan pilih lagi.",
+  PRODUCT_CODE_TAKEN: "SKU sudah dipakai produk lain. Pakai SKU yang berbeda atau pilih Buatkan SKU.",
+  BARCODE_TAKEN: "Barcode sudah dipakai produk lain. Periksa barcode, atau kosongkan bila produk tidak punya.",
   TAX_RULE_NAME_TAKEN: "Nama aturan pajak sudah dipakai. Pilih nama lain.",
-  LICENCE_NUMBER_TAKEN: "Nomor SIA sudah dipakai apotek lain.",
-  SMALLEST_UNIT_REQUIRED: "Produk harus memiliki satu satuan terkecil dengan faktor 1.",
-  DUPLICATE_SMALLEST_UNIT: "Hanya boleh ada satu satuan terkecil dengan faktor 1.",
+  LICENCE_NUMBER_TAKEN: "Nomor SIA sudah dipakai apotek lain. Periksa nomor yang Anda masukkan.",
+  SMALLEST_UNIT_REQUIRED: "Produk harus punya satu satuan terkecil dengan faktor 1. Ubah faktor salah satu satuan menjadi 1.",
+  DUPLICATE_SMALLEST_UNIT: "Hanya boleh ada satu satuan dengan faktor 1. Beri satuan yang lain faktor yang lebih besar.",
   UNIT_FACTOR_INVALID:
-    "Faktor konversi satuan harus bilangan bulat, berbeda, dan bertambah dari satuan terkecil.",
-  UNIT_NAME_DUPLICATE: "Nama satuan tidak boleh sama dalam satu produk.",
-  PRICE_EXCEEDS_HET: "Harga jual satuan melebihi HET dikali faktor konversinya.",
+    "Faktor satuan harus bilangan bulat, lebih besar dari 1 untuk satuan selain yang terkecil, dan berbeda tiap satuan. Contoh: 1 Strip = 10 Tablet, faktornya 10.",
+  UNIT_NAME_DUPLICATE: "Nama satuan tidak boleh sama dalam satu produk. Beri nama yang berbeda.",
+  PRICE_EXCEEDS_HET: "Harga jual melebihi HET (harga eceran tertinggi) dikali faktor satuannya. Turunkan harga jual atau periksa HET.",
   SMALLEST_UNIT_LOCKED:
-    "Satuan terkecil tidak dapat diubah karena produk sudah memiliki pergerakan stok.",
+    "Satuan terkecil tidak dapat diubah karena produk sudah punya pergerakan stok. Tambahkan satuan baru bila perlu.",
 
   // platform / transport
-  INTERNAL_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi.",
-  NETWORK_ERROR: "Tidak dapat menghubungi server. Periksa koneksi Anda.",
-  NOT_FOUND: "Data yang Anda cari tidak ditemukan.",
+  INTERNAL_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi; bila terus terjadi, hubungi Administrator.",
+  NETWORK_ERROR: "Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.",
+  NOT_FOUND: "Data yang Anda cari tidak ditemukan. Kembali ke daftar dan pilih lagi.",
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_MESSAGES;
 
 /** The sentence shown when a code is not in the map above. */
-export const ERROR_MESSAGE_FALLBACK = "Terjadi kesalahan yang tidak terduga. Coba lagi.";
+export const ERROR_MESSAGE_FALLBACK = "Terjadi kesalahan yang tidak terduga. Coba lagi; bila terus terjadi, hubungi Administrator.";
 
 /** messageForCode returns the Indonesian text for a stable API error code. */
 export function messageForCode(code: string): string {

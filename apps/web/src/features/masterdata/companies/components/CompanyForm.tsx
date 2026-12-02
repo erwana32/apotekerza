@@ -18,11 +18,11 @@ import { companyFormSchema, type CompanyFormValues } from "../schemas/companyFor
 /** Field-scoped Indonesian messages for a `VALIDATION_FAILED` from the server. */
 const FIELD_MESSAGES: Record<string, string> = {
   name: "Nama apotek wajib diisi.",
-  licenceNumber: "Nomor SIA tidak valid.",
-  pharmacistInCharge: "Nama APJ tidak valid.",
-  pharmacistSipaNumber: "Nomor SIPA tidak valid.",
-  pharmacistStraNumber: "Nomor STRA tidak valid.",
-  isActive: "Status apotek tidak valid.",
+  licenceNumber: "Nomor SIA tidak valid. Periksa isian ini.",
+  pharmacistInCharge: "Nama APJ tidak valid. Periksa isian ini.",
+  pharmacistSipaNumber: "Nomor SIPA tidak valid. Periksa isian ini.",
+  pharmacistStraNumber: "Nomor STRA tidak valid. Periksa isian ini.",
+  isActive: "Status apotek tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */

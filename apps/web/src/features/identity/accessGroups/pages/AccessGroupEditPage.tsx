@@ -1,12 +1,12 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
@@ -28,7 +28,13 @@ export function AccessGroupEditPage() {
   const updateGroup = useUpdateAccessGroup(accessGroupId);
 
   if (!accessGroupId) {
-    return <Alert>Grup akses tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        message={messageForCode("ACCESS_GROUP_NOT_FOUND")}
+      />
+    );
   }
 
   if (group.isLoading || permissions.isLoading) {
@@ -36,11 +42,25 @@ export function AccessGroupEditPage() {
   }
 
   if (group.isError) {
-    return <Alert>{messageForError(group.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={group.error}
+        onRetry={() => void group.refetch()}
+      />
+    );
   }
 
   if (permissions.isError) {
-    return <Alert>{messageForError(permissions.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={permissions.error}
+        onRetry={() => void permissions.refetch()}
+      />
+    );
   }
 
   const data = group.data;

@@ -14,11 +14,16 @@ export function FlashNotice() {
     return null;
   }
   return (
-    <Alert tone="success" className="mb-4 flex items-center justify-between gap-3 print:hidden">
+    <Alert
+      tone="success"
+      className="mb-4 print:hidden"
+      action={
+        <Button variant="ghost" size="sm" onClick={dismiss}>
+          Tutup
+        </Button>
+      }
+    >
       {notice}
-      <Button variant="ghost" size="sm" onClick={dismiss}>
-        Tutup
-      </Button>
     </Alert>
   );
 }

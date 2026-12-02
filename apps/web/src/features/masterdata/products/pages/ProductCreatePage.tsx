@@ -2,10 +2,9 @@ import { useNavigate } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
@@ -22,7 +21,14 @@ export function ProductCreatePage() {
     return <Spinner label="Memuat aturan pajak…" />;
   }
   if (taxes.isError) {
-    return <Alert>{messageForError(taxes.error)}</Alert>;
+    return (
+      <PageError
+        title="Produk baru"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={taxes.error}
+        onRetry={() => void taxes.refetch()}
+      />
+    );
   }
 
   return (

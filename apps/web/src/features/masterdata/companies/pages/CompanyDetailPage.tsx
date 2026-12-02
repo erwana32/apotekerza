@@ -3,12 +3,13 @@ import { useParams } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { FlashNotice } from "@/shared/list/FlashNotice";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -21,13 +22,24 @@ export function CompanyDetailPage() {
   const query = useCompany(companyId);
 
   if (!companyId) {
-    return <Alert>Data apotek tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Data apotek"
+        message={messageForCode("COMPANY_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading) {
     return <Spinner label="Memuat data apotek…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Data apotek"
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   const data = query.data;
   if (!data) {
@@ -45,6 +57,8 @@ export function CompanyDetailPage() {
           </PermissionGate>
         }
       />
+
+      <FlashNotice />
 
       <RecordMeta
         createdAt={data.createdAt}

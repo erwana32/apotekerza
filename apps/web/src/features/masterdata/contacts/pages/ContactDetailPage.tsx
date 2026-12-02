@@ -4,12 +4,12 @@ import { contactRoles } from "@/features/masterdata/contacts/contactRoles";
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -22,13 +22,26 @@ export function ContactDetailPage() {
   const query = useContact(contactId);
 
   if (!contactId) {
-    return <Alert>Kontak tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        message={messageForCode("CONTACT_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading) {
     return <Spinner label="Memuat kontak…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   const data = query.data;
   if (!data) {

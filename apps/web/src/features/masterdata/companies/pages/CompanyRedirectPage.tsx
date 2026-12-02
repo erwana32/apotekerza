@@ -1,8 +1,9 @@
 import { Navigate } from "react-router-dom";
 
+import { PageError } from "@/shared/components/PageError";
+import { messageForCode } from "@/shared/errorMessages";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 /**
@@ -17,7 +18,12 @@ export function CompanyRedirectPage() {
     return <Spinner label="Memuat data apotek…" />;
   }
   if (!user) {
-    return <Alert>Data apotek tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Data apotek"
+        message={messageForCode("COMPANY_NOT_FOUND")}
+      />
+    );
   }
   return <Navigate to={PATHS.masterdata.companies.detail(user.companyId)} replace />;
 }

@@ -7,7 +7,6 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import {
   EMPTY_PLACEHOLDER,
   formatDate,
@@ -20,13 +19,14 @@ import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
 import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -80,6 +80,13 @@ export function ProductListPage() {
   const [productType, setProductType] = useState("");
   const [drugClass, setDrugClass] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
+  const hasFilter = Boolean(search || productType || drugClass || status);
+  const resetFilters = () => {
+    setSearch("");
+    setProductType("");
+    setDrugClass("");
+    setStatus("");
+  };
   const debouncedSearch = useDebouncedValue(search);
   const params: ProductListParams = {
     search: debouncedSearch,
@@ -218,14 +225,21 @@ export function ProductListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat produk…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Card>
           <CardContent className="p-0">
             {products.length === 0 ? (
-              <EmptyState>
-                Belum ada produk. Pilih "Produk baru" untuk menambah produk pertama.
-              </EmptyState>
+              <ListEmpty
+                noun="produk"
+                hasFilter={hasFilter}
+                onReset={resetFilters}
+                create={
+                  <PermissionGate permission="masterdata.product.write">
+                    <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
               <Table stickyHeader scrollX>
                 <TableHead>

@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { ContactForm } from "../components/ContactForm";
@@ -20,13 +20,26 @@ export function ContactEditPage() {
   const updateContact = useUpdateContact(contactId);
 
   if (!contactId) {
-    return <Alert>Kontak tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        message={messageForCode("CONTACT_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading) {
     return <Spinner label="Memuat kontak…" />;
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   const data = query.data;
   if (!data) {

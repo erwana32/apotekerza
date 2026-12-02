@@ -31,7 +31,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   username: `Nama pengguna tidak valid. ${USERNAME_RULE}`,
   displayName: "Nama tampilan wajib diisi.",
   password: "Kata sandi minimal 8 karakter.",
-  groupIds: "Grup akses yang dipilih tidak valid.",
+  groupIds: "Grup akses yang dipilih tidak valid. Periksa isian ini.",
 };
 
 export type UserFormProps = {

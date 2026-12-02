@@ -7,17 +7,17 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
 import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -130,12 +130,26 @@ export function ContactListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat kontak…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Card>
           <CardContent className="p-0">
             {contacts.length === 0 ? (
-              <EmptyState>Belum ada kontak yang cocok.</EmptyState>
+              <ListEmpty
+                noun="kontak"
+                hasFilter={Boolean(search || supplier || customer || pbf)}
+                onReset={() => {
+                  setSearch("");
+                  setSupplier(false);
+                  setCustomer(false);
+                  setPbf(false);
+                }}
+                create={
+                  <PermissionGate permission="masterdata.contact.write">
+                    <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
               <Table>
                 <TableHead>

@@ -35,6 +35,6 @@ describe("CompanyRedirectPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("Data apotek tidak ditemukan.")).toBeInTheDocument();
+    expect(screen.getByText(/Data apotek tidak ditemukan/)).toBeInTheDocument();
   });
 });

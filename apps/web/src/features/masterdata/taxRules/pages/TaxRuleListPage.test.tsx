@@ -59,7 +59,8 @@ describe("TaxRuleListPage", () => {
     renderPage();
 
     expect(screen.getByText(/Belum ada aturan pajak/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Aturan pajak baru" })).toBeInTheDocument();
+    // The header action and the empty state both lead to the form.
+    expect(screen.getAllByRole("link", { name: "Aturan pajak baru" })).toHaveLength(2);
   });
 
   it("filters loaded rows by name and status in the browser", async () => {

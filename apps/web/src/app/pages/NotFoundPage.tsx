@@ -1,8 +1,11 @@
+import { SearchX } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { Card, CardContent } from "@/shared/ui/Card";
+import { Button } from "@/shared/ui/Button";
+import { Card } from "@/shared/ui/Card";
+import { EmptyState } from "@/shared/ui/Spinner";
 
 /** NotFoundPage handles an unknown URL for a signed-in user. */
 export function NotFoundPage() {
@@ -10,15 +13,17 @@ export function NotFoundPage() {
     <div>
       <PageHeader title="Halaman tidak ditemukan" />
       <Card>
-        <CardContent>
-          <p className="text-sm text-ink">Alamat yang Anda buka tidak ada.</p>
-          <Link
-            className="mt-4 inline-block text-sm font-medium text-brand-blue-dark underline-offset-4 hover:underline"
-            to={PATHS.home}
-          >
-            Kembali ke Dashboard
-          </Link>
-        </CardContent>
+        <EmptyState
+          icon={SearchX}
+          hint="Alamatnya mungkin salah atau halamannya sudah dipindah. Pilih menu di samping, atau kembali ke Dashboard."
+          action={
+            <Button asChild variant="secondary">
+              <Link to={PATHS.home}>Kembali ke Dashboard</Link>
+            </Button>
+          }
+        >
+          Alamat yang Anda buka tidak ada.
+        </EmptyState>
       </Card>
     </div>
   );

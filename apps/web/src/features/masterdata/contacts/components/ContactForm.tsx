@@ -21,7 +21,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   isSupplier: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isCustomer: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isPbf: "PBF hanya dapat dipilih untuk pemasok.",
-  isActive: "Status kontak tidak valid.",
+  isActive: "Status kontak tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */

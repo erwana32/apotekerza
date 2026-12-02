@@ -8,9 +8,10 @@ import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
@@ -37,7 +38,13 @@ export function UserDetailPage() {
   const [resetDone, setResetDone] = useState(false);
 
   if (!userId) {
-    return <Alert>Pengguna tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        message={messageForCode("USER_NOT_FOUND")}
+      />
+    );
   }
 
   if (user.isLoading) {
@@ -45,7 +52,14 @@ export function UserDetailPage() {
   }
 
   if (user.isError) {
-    return <Alert>{messageForError(user.error)}</Alert>;
+    return (
+      <PageError
+        title="Pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={user.error}
+        onRetry={() => void user.refetch()}
+      />
+    );
   }
 
   const data = user.data;
@@ -80,7 +94,14 @@ export function UserDetailPage() {
       />
 
       {resetDone && (
-        <Alert tone="info">
+        <Alert
+          tone="success"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setResetDone(false)}>
+              Tutup
+            </Button>
+          }
+        >
           Kata sandi berhasil diatur ulang. Semua sesi pengguna ini telah diakhiri.
         </Alert>
       )}

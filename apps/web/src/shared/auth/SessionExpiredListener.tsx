@@ -8,7 +8,8 @@ import { onSessionExpired } from "./sessionEvents";
 /**
  * SessionExpiredListener turns a `SESSION_EXPIRED` failure (published by the
  * QueryClient) into navigation to the login page, remembering the current path
- * so the login page can return the user to it afterwards.
+ * so the login page can return the user to it afterwards and say why the user
+ * is there (`reason: "expired"`).
  *
  * Rendered inside the router. It never redirects away from the login page, so a
  * session that expires while the form is open does not loop.
@@ -28,7 +29,7 @@ export function SessionExpiredListener() {
         }
         navigate(PATHS.login, {
           replace: true,
-          state: { from: current.pathname + current.search },
+          state: { from: current.pathname + current.search, reason: "expired" },
         });
       }),
     [navigate],

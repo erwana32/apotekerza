@@ -1,10 +1,9 @@
 import { useNavigate } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
-import { Alert } from "@/shared/ui/Alert";
 import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
@@ -22,7 +21,14 @@ export function AccessGroupCreatePage() {
   }
 
   if (permissions.isError) {
-    return <Alert>{messageForError(permissions.error)}</Alert>;
+    return (
+      <PageError
+        title="Grup akses baru"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={permissions.error}
+        onRetry={() => void permissions.refetch()}
+      />
+    );
   }
 
   return (

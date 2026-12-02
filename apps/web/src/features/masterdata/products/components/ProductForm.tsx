@@ -38,16 +38,16 @@ const SERVICE_OPTION = { value: "service", label: "Jasa", disabled: true, title:
 
 /** Indonesian messages for server errors that belong to one form field. */
 const FIELD_MESSAGES: Record<string, string> = {
-  code: "SKU tidak valid.",
+  code: "SKU tidak valid. Periksa isian ini.",
   name: "Nama produk wajib diisi.",
-  productType: "Jenis produk tidak valid.",
-  drugClass: "Golongan obat tidak valid.",
+  productType: "Jenis produk tidak valid. Periksa isian ini.",
+  drugClass: "Golongan obat tidak valid. Periksa isian ini.",
   requiresPrescription: "Golongan obat ini mewajibkan resep.",
-  referenceCostAmount: "Harga pokok acuan tidak valid.",
-  hetAmount: "HET tidak valid.",
-  minStock: "Stok minimum tidak valid.",
-  maxStock: "Stok maksimal tidak valid.",
-  buyPeriodDays: "Periode beli tidak valid.",
+  referenceCostAmount: "Harga pokok acuan tidak valid. Periksa isian ini.",
+  hetAmount: "HET tidak valid. Periksa isian ini.",
+  minStock: "Stok minimum tidak valid. Periksa isian ini.",
+  maxStock: "Stok maksimal tidak valid. Periksa isian ini.",
+  buyPeriodDays: "Periode beli tidak valid. Periksa isian ini.",
 };
 
 export type ProductFormProps = {

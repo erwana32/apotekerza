@@ -9,19 +9,19 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
 import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -119,12 +119,24 @@ export function UserListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat pengguna…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <Card>
           <CardContent className="p-0">
             {filtered.length === 0 ? (
-              <EmptyState>Belum ada pengguna yang cocok.</EmptyState>
+              <ListEmpty
+                noun="pengguna"
+                hasFilter={Boolean(search || status !== "all")}
+                onReset={() => {
+                  setSearch("");
+                  setStatus("all");
+                }}
+                create={
+                  <PermissionGate permission="identity.user.write">
+                    <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
               <Table>
                 <TableHead>
