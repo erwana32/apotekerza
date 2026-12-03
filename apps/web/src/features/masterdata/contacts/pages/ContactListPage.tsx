@@ -87,8 +87,12 @@ export function ContactListPage() {
           placeholder: "Nama kontak",
         }}
         filters={
-          <div className="flex flex-col gap-2 sm:min-w-52">
-            <div className="flex gap-4">
+          <div role="group" aria-labelledby="contact-filter-role">
+            <span id="contact-filter-role" className="text-sm font-medium text-ink">
+              Peran
+            </span>
+            {/* Same height as the search box next to it, so the row lines up with it. */}
+            <div className="mt-1 flex h-11 items-center gap-4 md:h-9">
               <label className="flex items-center gap-2 text-sm text-ink">
                 <input
                   id="contact-filter-supplier"
@@ -120,7 +124,6 @@ export function ContactListPage() {
                 PBF
               </label>
             </div>
-            <p className="text-xs text-ink-muted">PBF difilter pada baris yang sudah dimuat.</p>
           </div>
         }
         onExportCsv={exportCsv}
