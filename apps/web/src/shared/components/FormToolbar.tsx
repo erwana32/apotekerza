@@ -46,7 +46,7 @@ export function FormToolbar({
           <div className="flex items-center justify-end gap-3 py-2">
             {dirty && !pending && (
               <span role="status" className="flex items-center gap-2 text-sm text-ink-muted">
-                <span aria-hidden="true" className="size-2 rounded-full bg-ink-muted" />
+                <span aria-hidden="true" className="size-2 rounded-full bg-brand-pink-dark" />
                 Belum disimpan
               </span>
             )}
