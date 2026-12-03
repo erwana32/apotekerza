@@ -75,7 +75,9 @@ describe("TaxRuleListPage", () => {
     expect(screen.queryByText("PPN 0%")).not.toBeInTheDocument();
 
     await user.clear(screen.getByLabelText("Cari aturan pajak"));
+    await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.selectOptions(screen.getByLabelText("Status"), "inactive");
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
     expect(screen.getByText("PPN 0%")).toBeInTheDocument();
     expect(screen.queryByText("PPN 11%")).not.toBeInTheDocument();
   });

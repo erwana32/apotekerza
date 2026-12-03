@@ -9,6 +9,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
@@ -86,46 +87,57 @@ export function ContactListPage() {
           label: "Cari kontak",
           placeholder: "Nama kontak",
         }}
-        filters={
-          <div role="group" aria-labelledby="contact-filter-role">
-            <span id="contact-filter-role" className="text-sm font-medium text-ink">
-              Peran
-            </span>
-            {/* Same height as the search box next to it, so the row lines up with it. */}
-            <div className="mt-1 flex h-11 items-center gap-4 md:h-8">
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-supplier"
-                  type="checkbox"
-                  className="size-4 accent-brand-green-dark"
-                  checked={supplier}
-                  onChange={(event) => setSupplier(event.target.checked)}
-                />
-                Pemasok
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-customer"
-                  type="checkbox"
-                  className="size-4 accent-brand-green-dark"
-                  checked={customer}
-                  onChange={(event) => setCustomer(event.target.checked)}
-                />
-                Pelanggan
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-pbf"
-                  type="checkbox"
-                  className="size-4 accent-brand-green-dark"
-                  checked={pbf}
-                  onChange={(event) => setPbf(event.target.checked)}
-                />
-                PBF
-              </label>
+        filter={{
+          onReset: () => {
+            setSupplier(false);
+            setCustomer(false);
+            setPbf(false);
+          },
+          active: [
+            supplier && { key: "supplier", label: "Peran: Pemasok", onRemove: () => setSupplier(false) },
+            customer && { key: "customer", label: "Peran: Pelanggan", onRemove: () => setCustomer(false) },
+            pbf && { key: "pbf", label: "Peran: PBF", onRemove: () => setPbf(false) },
+          ].filter((item): item is ActiveFilter => Boolean(item)),
+          fields: (
+            <div role="group" aria-labelledby="contact-filter-role">
+              <span id="contact-filter-role" className="text-sm font-medium text-ink">
+                Peran
+              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-supplier"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={supplier}
+                    onChange={(event) => setSupplier(event.target.checked)}
+                  />
+                  Pemasok
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-customer"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={customer}
+                    onChange={(event) => setCustomer(event.target.checked)}
+                  />
+                  Pelanggan
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-pbf"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={pbf}
+                    onChange={(event) => setPbf(event.target.checked)}
+                  />
+                  PBF
+                </label>
+              </div>
             </div>
-          </div>
-        }
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={contacts.length === 0}
       />

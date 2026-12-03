@@ -15,6 +15,7 @@ import {
 } from "@/shared/format";
 import { ColumnPicker } from "@/shared/list/ColumnPicker";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
@@ -81,11 +82,14 @@ export function ProductListPage() {
   const [drugClass, setDrugClass] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
   const hasFilter = Boolean(search || productType || drugClass || status);
-  const resetFilters = () => {
-    setSearch("");
+  const resetFilterFields = () => {
     setProductType("");
     setDrugClass("");
     setStatus("");
+  };
+  const resetFilters = () => {
+    setSearch("");
+    resetFilterFields();
   };
   const debouncedSearch = useDebouncedValue(search);
   const params: ProductListParams = {
@@ -160,56 +164,7 @@ export function ProductListPage() {
           label: "Cari produk",
           placeholder: "Nama, SKU, barcode, pabrik, zat aktif",
         }}
-        filters={
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <div className="w-full sm:w-40">
-              <Label htmlFor="product-type">Jenis</Label>
-              <Select
-                id="product-type"
-                className="mt-1"
-                value={productType}
-                onChange={(event) => setProductType(event.target.value)}
-              >
-                <option value="">Semua</option>
-                {PRODUCT_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="w-full sm:w-44">
-              <Label htmlFor="product-drug-class">Golongan obat</Label>
-              <Select
-                id="product-drug-class"
-                className="mt-1"
-                value={drugClass}
-                onChange={(event) => setDrugClass(event.target.value)}
-              >
-                <option value="">Semua</option>
-                {DRUG_CLASS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="w-full sm:w-40">
-              <Label htmlFor="product-status">Status</Label>
-              <Select
-                id="product-status"
-                className="mt-1"
-                value={status}
-                onChange={(event) => setStatus(event.target.value as StatusFilter)}
-              >
-                <option value="">Semua</option>
-                <option value="true">Dijual</option>
-                <option value="false">Tidak dijual</option>
-              </Select>
-            </div>
-          </div>
-        }
-        extraActions={
+        searchAction={
           <ColumnPicker
             columns={COLUMNS}
             isVisible={columns.isVisible}
@@ -218,6 +173,75 @@ export function ProductListPage() {
             onReset={columns.reset}
           />
         }
+        filter={{
+          onReset: resetFilterFields,
+          active: [
+            productType && {
+              key: "type",
+              label: `Jenis: ${PRODUCT_TYPE_OPTIONS.find((option) => option.value === productType)?.label ?? productType}`,
+              onRemove: () => setProductType(""),
+            },
+            drugClass && {
+              key: "drug-class",
+              label: `Golongan obat: ${DRUG_CLASS_OPTIONS.find((option) => option.value === drugClass)?.label ?? drugClass}`,
+              onRemove: () => setDrugClass(""),
+            },
+            status && {
+              key: "status",
+              label: `Status: ${status === "true" ? "Dijual" : "Tidak dijual"}`,
+              onRemove: () => setStatus(""),
+            },
+          ].filter((item): item is ActiveFilter => Boolean(item)),
+          fields: (
+            <>
+              <div>
+                <Label htmlFor="product-type">Jenis</Label>
+                <Select
+                  id="product-type"
+                  className="mt-1"
+                  value={productType}
+                  onChange={(event) => setProductType(event.target.value)}
+                >
+                  <option value="">Semua</option>
+                  {PRODUCT_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="product-drug-class">Golongan obat</Label>
+                <Select
+                  id="product-drug-class"
+                  className="mt-1"
+                  value={drugClass}
+                  onChange={(event) => setDrugClass(event.target.value)}
+                >
+                  <option value="">Semua</option>
+                  {DRUG_CLASS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="product-status">Status</Label>
+                <Select
+                  id="product-status"
+                  className="mt-1"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value as StatusFilter)}
+                >
+                  <option value="">Semua</option>
+                  <option value="true">Dijual</option>
+                  <option value="false">Tidak dijual</option>
+                </Select>
+              </div>
+            </>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={products.length === 0}
       />

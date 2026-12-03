@@ -87,21 +87,34 @@ export function TaxRuleListPage() {
           label: "Cari aturan pajak",
           placeholder: "Nama aturan pajak",
         }}
-        filters={
-          <div className="w-full sm:w-44">
-            <Label htmlFor="tax-rule-status">Status</Label>
-            <Select
-              id="tax-rule-status"
-              className="mt-1"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as StatusFilter)}
-            >
-              <option value="all">Semua</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </Select>
-          </div>
-        }
+        filter={{
+          onReset: () => setStatus("all"),
+          active:
+            status === "all"
+              ? []
+              : [
+                  {
+                    key: "status",
+                    label: `Status: ${status === "active" ? "Aktif" : "Nonaktif"}`,
+                    onRemove: () => setStatus("all"),
+                  },
+                ],
+          fields: (
+            <div>
+              <Label htmlFor="tax-rule-status">Status</Label>
+              <Select
+                id="tax-rule-status"
+                className="mt-1"
+                value={status}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
+              >
+                <option value="all">Semua</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </Select>
+            </div>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={filtered.length === 0}
       />
