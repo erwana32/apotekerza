@@ -122,7 +122,8 @@ export function formatChangeValue(
   value: unknown,
   groupNames?: Record<string, string>,
 ): string {
-  if (value === null || value === undefined) {
+  // A field that was empty is sent as null or as an empty string; both read as "nothing".
+  if (value === null || value === undefined || value === "") {
     return EMPTY_PLACEHOLDER;
   }
   if (field === "isActive" && typeof value === "boolean") {

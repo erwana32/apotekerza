@@ -109,3 +109,10 @@ describe("historyFormat of a product", () => {
     expect(formatFieldChange("unitsAdded", ["Box"])).toBe("Box");
   });
 });
+
+describe("historyFormat of an empty value", () => {
+  it("shows an empty string like a missing value, not as nothing before the arrow", () => {
+    expect(formatFieldChange("name", { from: "", to: "PPN" })).toBe("— → PPN");
+    expect(formatFieldChange("phone", { from: null, to: "0821" })).toBe("— → 0821");
+  });
+});

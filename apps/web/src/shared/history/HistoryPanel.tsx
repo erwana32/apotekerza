@@ -47,10 +47,6 @@ function HistoryPanelContent({ entity, entityId, groupNames }: HistoryPanelProps
         <CardTitle>Riwayat</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="mb-3 text-sm text-ink-muted">
-          Siapa mengubah apa dan kapan. Riwayat hanya menampilkan rujukan, bukan isi data pribadi.
-        </p>
-
         {query.isLoading ? (
           <Spinner label="Memuat riwayat…" />
         ) : query.isError ? (
