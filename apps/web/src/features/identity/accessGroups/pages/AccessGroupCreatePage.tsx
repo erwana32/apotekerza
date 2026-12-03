@@ -1,11 +1,10 @@
 import { useNavigate } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import { useCreateAccessGroup } from "../hooks/useAccessGroups";
@@ -18,11 +17,24 @@ export function AccessGroupCreatePage() {
   const createGroup = useCreateAccessGroup();
 
   if (permissions.isLoading) {
-    return <Spinner label="Memuat daftar izin…" />;
+    return (
+    <PageLoading
+      title="Grup akses baru"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat daftar izin…"
+    />
+  );
   }
 
   if (permissions.isError) {
-    return <Alert>{messageForError(permissions.error)}</Alert>;
+    return (
+      <PageError
+        title="Grup akses baru"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={permissions.error}
+        onRetry={() => void permissions.refetch()}
+      />
+    );
   }
 
   return (
@@ -30,7 +42,6 @@ export function AccessGroupCreatePage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title="Grup akses baru"
-        description="Beri nama grup dan centang izin yang boleh dipakai penggunanya."
       />
       <AccessGroupForm
         cancelTo={PATHS.identity.accessGroups.list}

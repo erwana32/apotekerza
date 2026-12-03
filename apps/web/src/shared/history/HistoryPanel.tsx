@@ -20,6 +20,12 @@ export type HistoryPanelProps = {
   entityId: string;
   /** Group id -> name lookup, when the page already loaded the groups. */
   groupNames?: Record<string, string>;
+  /**
+   * Show only the latest `limit` changes, without "Muat lebih banyak" (the edit
+   * screens use it: the whole trail will be in the activity log, not on a form).
+   * Without it the panel shows every change, a page at a time.
+   */
+  limit?: number;
 };
 
 /**
@@ -37,20 +43,17 @@ export function HistoryPanel(props: HistoryPanelProps) {
   return <HistoryPanelContent {...props} />;
 }
 
-function HistoryPanelContent({ entity, entityId, groupNames }: HistoryPanelProps) {
-  const query = useEntityHistory(entity, entityId);
-  const events = query.data?.pages.flatMap((page) => page.items) ?? [];
+function HistoryPanelContent({ entity, entityId, groupNames, limit }: HistoryPanelProps) {
+  const query = useEntityHistory(entity, entityId, limit);
+  const all = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const events = limit ? all.slice(0, limit) : all;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Riwayat</CardTitle>
+        <CardTitle>{limit ? "Riwayat terakhir" : "Riwayat"}</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="mb-3 text-sm text-ink-muted">
-          Siapa mengubah apa dan kapan. Riwayat hanya menampilkan rujukan, bukan isi data pribadi.
-        </p>
-
         {query.isLoading ? (
           <Spinner label="Memuat riwayat…" />
         ) : query.isError ? (
@@ -65,11 +68,13 @@ function HistoryPanelContent({ entity, entityId, groupNames }: HistoryPanelProps
           </ol>
         )}
 
-        <LoadMore
-          hasMore={Boolean(query.hasNextPage)}
-          isLoading={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        />
+        {!limit && (
+          <LoadMore
+            hasMore={Boolean(query.hasNextPage)}
+            isLoading={query.isFetchingNextPage}
+            onClick={() => void query.fetchNextPage()}
+          />
+        )}
       </CardContent>
     </Card>
   );

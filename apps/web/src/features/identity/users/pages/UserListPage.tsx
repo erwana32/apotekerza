@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/useAccessGroups";
 import { groupLabel } from "@/features/identity/users/groupLabel";
@@ -10,18 +9,20 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -61,6 +62,13 @@ export function UserListPage() {
     }
     return true;
   });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, status]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -77,10 +85,9 @@ export function UserListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Pengguna"
-        description="Akun yang dapat masuk ke apotek ini beserta grup aksesnya."
         actions={
           <PermissionGate permission="identity.user.write">
             <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" />
@@ -97,21 +104,34 @@ export function UserListPage() {
           label: "Cari pengguna",
           placeholder: "Nama pengguna atau nama tampilan",
         }}
-        filters={
-          <div className="w-full sm:w-44">
-            <Label htmlFor="user-status">Status</Label>
-            <Select
-              id="user-status"
-              className="mt-1"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as StatusFilter)}
-            >
-              <option value="all">Semua</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </Select>
-          </div>
-        }
+        filter={{
+          onReset: () => setStatus("all"),
+          active:
+            status === "all"
+              ? []
+              : [
+                  {
+                    key: "status",
+                    label: `Status: ${status === "active" ? "Aktif" : "Nonaktif"}`,
+                    onRemove: () => setStatus("all"),
+                  },
+                ],
+          fields: (
+            <div>
+              <Label htmlFor="user-status">Status</Label>
+              <Select
+                id="user-status"
+                className="mt-1"
+                value={status}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
+              >
+                <option value="all">Semua</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </Select>
+            </div>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={filtered.length === 0}
       />
@@ -119,14 +139,26 @@ export function UserListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat pengguna…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {filtered.length === 0 ? (
-              <EmptyState>Belum ada pengguna yang cocok.</EmptyState>
+              <ListEmpty
+                noun="pengguna"
+                hasFilter={Boolean(search || status !== "all")}
+                onReset={() => {
+                  setSearch("");
+                  setStatus("all");
+                }}
+                create={
+                  <PermissionGate permission="identity.user.write">
+                    <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -139,16 +171,14 @@ export function UserListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((user, index) => (
+                  {pager.rows.map((user, index) => (
                     <TableRow key={user.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.identity.users.detail(user.id)}
+                        <TextLink to={PATHS.identity.users.detail(user.id)}
                         >
                           {user.username}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       <TableCell>{user.displayName}</TableCell>
                       <TableCell>{groupLabel(user.groupIds, groupNames)}</TableCell>
@@ -172,11 +202,7 @@ export function UserListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

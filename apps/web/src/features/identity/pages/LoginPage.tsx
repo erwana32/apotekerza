@@ -5,18 +5,18 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
 import { FieldError } from "@/shared/ui/FieldMessage";
 
 import { loginFormSchema, type LoginFormValues } from "../schemas/loginFormSchema";
 
-type LoginLocationState = { from?: string } | null;
+/** `reason: "expired"` is set when a running session ended (see `SessionExpiredListener`). */
+type LoginLocationState = { from?: string; reason?: "expired" } | null;
 
 /**
  * LoginPage signs a user in with react-hook-form + zod. A failed sign-in shows
@@ -30,7 +30,9 @@ export function LoginPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as LoginLocationState)?.from ?? PATHS.home;
+  const locationState = location.state as LoginLocationState;
+  const from = locationState?.from ?? PATHS.home;
+  const expired = locationState?.reason === "expired";
 
   const {
     register,
@@ -63,13 +65,14 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <AppLogo size={56} />
-          <h1 className="text-xl font-semibold text-ink">Masuk ke Apotek Erza</h1>
+          <h1 className="text-2xl font-semibold text-ink">Masuk ke Apotek Erza</h1>
           <p className="text-sm text-ink-muted">Sistem ERP Apotek</p>
         </div>
 
         <Card>
           <CardContent>
             <form className="space-y-4" onSubmit={onSubmit} noValidate>
+              {expired && !errors.root?.message && <Alert tone="warning">{messageForCode("SESSION_EXPIRED")}</Alert>}
               {errors.root?.message && <Alert>{errors.root.message}</Alert>}
 
               <div>
@@ -108,8 +111,8 @@ export function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? <Spinner label="Memproses…" /> : "Masuk"}
+              <Button type="submit" className="w-full" loading={busy}>
+                {busy ? "Memproses…" : "Masuk"}
               </Button>
             </form>
 

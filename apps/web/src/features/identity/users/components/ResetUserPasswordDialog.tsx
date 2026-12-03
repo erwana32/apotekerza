@@ -9,8 +9,7 @@ import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { Spinner } from "@/shared/ui/Spinner";
-import { FieldError } from "@/shared/ui/FieldMessage";
+import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 
 import {
   newPasswordFormSchema,
@@ -72,7 +71,7 @@ export function ResetUserPasswordDialog({
   });
 
   return (
-    <Dialog open={open} title={`Atur ulang kata sandi ${username}`} onClose={onClose}>
+    <Dialog open={open} title={`Atur ulang kata sandi ${username}`} onClose={onClose} busy={isSubmitting}>
       <form className="space-y-4" onSubmit={submit} noValidate>
         <Alert tone="warning">
           {isSelf
@@ -95,10 +94,12 @@ export function ResetUserPasswordDialog({
             aria-describedby={errors.newPassword ? "reset-new-password-error" : undefined}
             {...register("newPassword")}
           />
-          {errors.newPassword && (
+          {errors.newPassword ? (
             <FieldError id="reset-new-password-error">
               {errors.newPassword.message}
             </FieldError>
+          ) : (
+            <FieldHint>Minimal 8 karakter.</FieldHint>
           )}
         </div>
 
@@ -128,8 +129,8 @@ export function ResetUserPasswordDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" variant="danger" disabled={isSubmitting}>
-            {isSubmitting ? <Spinner label="Menyimpan…" /> : "Atur ulang kata sandi"}
+          <Button type="submit" variant="danger" loading={isSubmitting}>
+            {isSubmitting ? "Menyimpan…" : "Atur ulang kata sandi"}
           </Button>
         </div>
       </form>

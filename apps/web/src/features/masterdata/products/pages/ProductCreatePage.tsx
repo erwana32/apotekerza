@@ -2,11 +2,10 @@ import { useNavigate } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { ProductForm } from "../components/ProductForm";
 import { useCreateProduct } from "../hooks/useProducts";
@@ -19,10 +18,23 @@ export function ProductCreatePage() {
   const createProduct = useCreateProduct();
 
   if (taxes.isLoading) {
-    return <Spinner label="Memuat aturan pajak…" />;
+    return (
+    <PageLoading
+      title="Produk baru"
+      back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+      label="Memuat aturan pajak…"
+    />
+  );
   }
   if (taxes.isError) {
-    return <Alert>{messageForError(taxes.error)}</Alert>;
+    return (
+      <PageError
+        title="Produk baru"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={taxes.error}
+        onRetry={() => void taxes.refetch()}
+      />
+    );
   }
 
   return (
@@ -30,7 +42,6 @@ export function ProductCreatePage() {
       <PageHeader
         title="Produk baru"
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-        description="Isi nama, satuan, dan harga. Yang bertanda * wajib diisi."
       />
       <ProductForm
         mode="create"

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { cn } from "@/shared/cn";
@@ -8,7 +7,6 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import {
   EMPTY_PLACEHOLDER,
   formatDate,
@@ -17,16 +15,20 @@ import {
 } from "@/shared/format";
 import { ColumnPicker } from "@/shared/list/ColumnPicker";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -50,7 +52,7 @@ type StatusFilter = "" | "true" | "false";
 const COLUMNS: ColumnDef[] = [
   { id: "no", label: "No.", defaultVisible: true, locked: true },
   { id: "name", label: "Nama", defaultVisible: true, locked: true },
-  { id: "code", label: "SKU", defaultVisible: true },
+  { id: "code", label: "SKU", defaultVisible: false },
   { id: "barcode", label: "Barcode", defaultVisible: false },
   { id: "manufacturer", label: "Pabrik", defaultVisible: true },
   { id: "smallestUnit", label: "Satuan terkecil", defaultVisible: false },
@@ -80,6 +82,16 @@ export function ProductListPage() {
   const [productType, setProductType] = useState("");
   const [drugClass, setDrugClass] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
+  const hasFilter = Boolean(search || productType || drugClass || status);
+  const resetFilterFields = () => {
+    setProductType("");
+    setDrugClass("");
+    setStatus("");
+  };
+  const resetFilters = () => {
+    setSearch("");
+    resetFilterFields();
+  };
   const debouncedSearch = useDebouncedValue(search);
   const params: ProductListParams = {
     search: debouncedSearch,
@@ -91,6 +103,13 @@ export function ProductListPage() {
   const show = columns.isVisible;
   const query = useProductList(params);
   const products = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const pager = usePagedRows({
+    rows: products,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -133,10 +152,9 @@ export function ProductListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Produk"
-        description="Master produk: definisi barang, satuan, dan harga. Bukan Daftar Produk yang mengikuti stok."
         actions={
           <PermissionGate permission="masterdata.product.write">
             <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" />
@@ -151,58 +169,9 @@ export function ProductListPage() {
           value: search,
           onChange: setSearch,
           label: "Cari produk",
-          placeholder: "Nama, SKU, barcode, pabrik, atau zat aktif",
+          placeholder: "Nama, SKU, barcode, pabrik, zat aktif",
         }}
-        filters={
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <div className="w-full sm:w-40">
-              <Label htmlFor="product-type">Jenis</Label>
-              <Select
-                id="product-type"
-                className="mt-1"
-                value={productType}
-                onChange={(event) => setProductType(event.target.value)}
-              >
-                <option value="">Semua</option>
-                {PRODUCT_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="w-full sm:w-44">
-              <Label htmlFor="product-drug-class">Golongan obat</Label>
-              <Select
-                id="product-drug-class"
-                className="mt-1"
-                value={drugClass}
-                onChange={(event) => setDrugClass(event.target.value)}
-              >
-                <option value="">Semua</option>
-                {DRUG_CLASS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="w-full sm:w-40">
-              <Label htmlFor="product-status">Status</Label>
-              <Select
-                id="product-status"
-                className="mt-1"
-                value={status}
-                onChange={(event) => setStatus(event.target.value as StatusFilter)}
-              >
-                <option value="">Semua</option>
-                <option value="true">Dijual</option>
-                <option value="false">Tidak dijual</option>
-              </Select>
-            </div>
-          </div>
-        }
-        extraActions={
+        searchAction={
           <ColumnPicker
             columns={COLUMNS}
             isVisible={columns.isVisible}
@@ -211,6 +180,75 @@ export function ProductListPage() {
             onReset={columns.reset}
           />
         }
+        filter={{
+          onReset: resetFilterFields,
+          active: [
+            productType && {
+              key: "type",
+              label: `Jenis: ${PRODUCT_TYPE_OPTIONS.find((option) => option.value === productType)?.label ?? productType}`,
+              onRemove: () => setProductType(""),
+            },
+            drugClass && {
+              key: "drug-class",
+              label: `Golongan obat: ${DRUG_CLASS_OPTIONS.find((option) => option.value === drugClass)?.label ?? drugClass}`,
+              onRemove: () => setDrugClass(""),
+            },
+            status && {
+              key: "status",
+              label: `Status: ${status === "true" ? "Dijual" : "Tidak dijual"}`,
+              onRemove: () => setStatus(""),
+            },
+          ].filter((item): item is ActiveFilter => Boolean(item)),
+          fields: (
+            <>
+              <div>
+                <Label htmlFor="product-type">Jenis</Label>
+                <Select
+                  id="product-type"
+                  className="mt-1"
+                  value={productType}
+                  onChange={(event) => setProductType(event.target.value)}
+                >
+                  <option value="">Semua</option>
+                  {PRODUCT_TYPE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="product-drug-class">Golongan obat</Label>
+                <Select
+                  id="product-drug-class"
+                  className="mt-1"
+                  value={drugClass}
+                  onChange={(event) => setDrugClass(event.target.value)}
+                >
+                  <option value="">Semua</option>
+                  {DRUG_CLASS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="product-status">Status</Label>
+                <Select
+                  id="product-status"
+                  className="mt-1"
+                  value={status}
+                  onChange={(event) => setStatus(event.target.value as StatusFilter)}
+                >
+                  <option value="">Semua</option>
+                  <option value="true">Dijual</option>
+                  <option value="false">Tidak dijual</option>
+                </Select>
+              </div>
+            </>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={products.length === 0}
       />
@@ -218,16 +256,23 @@ export function ProductListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat produk…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {products.length === 0 ? (
-              <EmptyState>
-                Belum ada produk. Pilih "Produk baru" untuk menambah produk pertama.
-              </EmptyState>
+              <ListEmpty
+                noun="produk"
+                hasFilter={hasFilter}
+                onReset={resetFilters}
+                create={
+                  <PermissionGate permission="masterdata.product.write">
+                    <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
-              <Table stickyHeader scrollX>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     {COLUMNS.filter((column) => show(column.id)).map((column) => (
@@ -244,16 +289,18 @@ export function ProductListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {products.map((product, index) => (
+                  {pager.rows.map((product, index) => (
                     <TableRow key={product.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.masterdata.products.detail(product.id)}
+                        <TextLink to={PATHS.masterdata.products.detail(product.id)}
                         >
                           {product.name}
-                        </Link>
+                        </TextLink>
+                        {/* The SKU sits under the name unless it has a column of its own (it saves a wide column). */}
+                        {!show("code") && (
+                          <span className="block text-xs text-ink-muted">{product.code}</span>
+                        )}
                       </TableCell>
                       {show("code") && <TableCell>{product.code}</TableCell>}
                       {show("barcode") && (
@@ -321,11 +368,7 @@ export function ProductListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

@@ -130,3 +130,138 @@ describe("ContactForm review fixes", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Status kontak tidak valid.");
   });
 });
+
+describe("ContactForm phone number", () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText("Nama kontak"), "Toko Sehat");
+    await user.click(screen.getByLabelText("Pelanggan"));
+  };
+
+  it("takes digits only: letters, signs, and spaces are dropped, and at most 13 digits stay", async () => {
+    const user = userEvent.setup();
+    renderCreate();
+
+    await user.type(screen.getByLabelText("Telepon"), "+62 0812-34a56-7890123456");
+    expect(screen.getByLabelText("Telepon")).toHaveValue("6208123456789");
+  });
+
+  it("explains the rule in a hint and asks for it again when the number is wrong", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    expect(screen.getByText("Angka saja, diawali 08, 10 sampai 13 angka.")).toBeInTheDocument();
+
+    await fill(user);
+    await user.type(screen.getByLabelText("Telepon"), "0712345678");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(
+      await screen.findByText("Nomor telepon harus diawali 08 dan terdiri dari 10 sampai 13 angka."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Telepon")).toHaveAttribute("aria-invalid", "true");
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("rejects a number that is too short or too long", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+
+    await user.type(screen.getByLabelText("Telepon"), "081234567");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    expect(await screen.findByText(/diawali 08/)).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it.each(["0812345678", "081234567890", "0812345678901"])("accepts %s", async (number) => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+
+    await user.type(screen.getByLabelText("Telepon"), number);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].phone).toBe(number);
+  });
+
+  it("lets the phone stay empty, because it is optional", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].phone).toBe("");
+  });
+
+  it("shows the message of the server under the phone box", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "phone", reason: "x" }));
+    renderCreate(onSubmit);
+    await fill(user);
+    await user.type(screen.getByLabelText("Telepon"), "081234567890");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText(/diawali 08/)).toBeInTheDocument();
+  });
+});
+
+describe("ContactForm email", () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText("Nama kontak"), "Toko Sehat");
+    await user.click(screen.getByLabelText("Pelanggan"));
+  };
+
+  it.each(["kontak.contoh.id", "kontak@contoh", "kon tak@contoh.id", "kon..tak@contoh.id", "a@b@contoh.id", "kontak@contoh.i"])(
+    "rejects %s with a message under the box",
+    async (address) => {
+      const user = userEvent.setup();
+      const onSubmit = renderCreate();
+      await fill(user);
+
+      await user.type(screen.getByLabelText("Email"), address);
+      await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+      expect(await screen.findByText("Format email tidak valid. Contoh: nama@contoh.id")).toBeInTheDocument();
+      expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["kontak@contoh.id", "nama.belakang+toko@mail.contoh.co.id"])("accepts %s", async (address) => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+
+    await user.type(screen.getByLabelText("Email"), address);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].email).toBe(address);
+  });
+
+  it("lets the email stay empty, because it is optional", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].email).toBe("");
+  });
+
+  it("shows the message of the server under the email box", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "email", reason: "x" }));
+    renderCreate(onSubmit);
+    await fill(user);
+    await user.type(screen.getByLabelText("Email"), "kontak@contoh.id");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText("Format email tidak valid. Contoh: nama@contoh.id")).toBeInTheDocument();
+  });
+});

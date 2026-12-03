@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { contactRoles } from "@/features/masterdata/contacts/contactRoles";
 import { PATHS } from "@/paths";
@@ -8,16 +7,19 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -48,6 +50,13 @@ export function ContactListPage() {
   const contacts = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (contact) => !pbf || contact.isPbf,
   );
+  const pager = usePagedRows({
+    rows: contacts,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, supplier, customer, pbf]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -66,10 +75,9 @@ export function ContactListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Kontak"
-        description="Pemasok, pelanggan, dan PBF. Pasien dan dokter bukan kontak."
         actions={
           <PermissionGate permission="masterdata.contact.write">
             <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" />
@@ -86,43 +94,57 @@ export function ContactListPage() {
           label: "Cari kontak",
           placeholder: "Nama kontak",
         }}
-        filters={
-          <div className="flex flex-col gap-2 sm:min-w-52">
-            <div className="flex gap-4">
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-supplier"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  checked={supplier}
-                  onChange={(event) => setSupplier(event.target.checked)}
-                />
-                Pemasok
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-customer"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  checked={customer}
-                  onChange={(event) => setCustomer(event.target.checked)}
-                />
-                Pelanggan
-              </label>
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input
-                  id="contact-filter-pbf"
-                  type="checkbox"
-                  className="size-4 accent-brand-blue-dark"
-                  checked={pbf}
-                  onChange={(event) => setPbf(event.target.checked)}
-                />
-                PBF
-              </label>
+        filter={{
+          onReset: () => {
+            setSupplier(false);
+            setCustomer(false);
+            setPbf(false);
+          },
+          active: [
+            supplier && { key: "supplier", label: "Peran: Pemasok", onRemove: () => setSupplier(false) },
+            customer && { key: "customer", label: "Peran: Pelanggan", onRemove: () => setCustomer(false) },
+            pbf && { key: "pbf", label: "Peran: PBF", onRemove: () => setPbf(false) },
+          ].filter((item): item is ActiveFilter => Boolean(item)),
+          fields: (
+            <div role="group" aria-labelledby="contact-filter-role">
+              <span id="contact-filter-role" className="text-sm font-medium text-ink">
+                Peran
+              </span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-supplier"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={supplier}
+                    onChange={(event) => setSupplier(event.target.checked)}
+                  />
+                  Pemasok
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-customer"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={customer}
+                    onChange={(event) => setCustomer(event.target.checked)}
+                  />
+                  Pelanggan
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    id="contact-filter-pbf"
+                    type="checkbox"
+                    className="size-4 accent-brand-green-dark"
+                    checked={pbf}
+                    onChange={(event) => setPbf(event.target.checked)}
+                  />
+                  PBF
+                </label>
+              </div>
             </div>
-            <p className="text-xs text-ink-muted">PBF difilter pada baris yang sudah dimuat.</p>
-          </div>
-        }
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={contacts.length === 0}
       />
@@ -130,14 +152,28 @@ export function ContactListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat kontak…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {contacts.length === 0 ? (
-              <EmptyState>Belum ada kontak yang cocok.</EmptyState>
+              <ListEmpty
+                noun="kontak"
+                hasFilter={Boolean(search || supplier || customer || pbf)}
+                onReset={() => {
+                  setSearch("");
+                  setSupplier(false);
+                  setCustomer(false);
+                  setPbf(false);
+                }}
+                create={
+                  <PermissionGate permission="masterdata.contact.write">
+                    <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -152,16 +188,14 @@ export function ContactListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {contacts.map((contact, index) => (
+                  {pager.rows.map((contact, index) => (
                     <TableRow key={contact.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.masterdata.contacts.detail(contact.id)}
+                        <TextLink to={PATHS.masterdata.contacts.detail(contact.id)}
                         >
                           {contact.name}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       <TableCell>{contactRoles(contact)}</TableCell>
                       <TableCell>{contact.phone ?? EMPTY_PLACEHOLDER}</TableCell>
@@ -187,11 +221,7 @@ export function ContactListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

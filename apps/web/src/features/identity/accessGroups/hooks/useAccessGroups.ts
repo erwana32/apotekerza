@@ -4,7 +4,8 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, unwrap } from "@/shared/apiClient";
 
 /** One page size for the access group list; the screen appends with LoadMore. */
-const PAGE_SIZE = 50;
+/** The API serves at most 100 rows at a time; the list cuts its own pages from what is loaded (`usePagedRows`). */
+const PAGE_SIZE = 100;
 
 /** Every cache key of the access group resource lives here (apps/web/AGENTS.md). */
 export const accessGroupKeys = {

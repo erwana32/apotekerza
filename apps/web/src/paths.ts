@@ -24,9 +24,6 @@ export const PATHS = {
       detail: (accessGroupId: string) => `/identity/access-groups/${accessGroupId}`,
       edit: (accessGroupId: string) => `/identity/access-groups/${accessGroupId}/edit`,
     },
-    me: {
-      password: "/identity/me/password",
-    },
   },
   masterdata: {
     products: {

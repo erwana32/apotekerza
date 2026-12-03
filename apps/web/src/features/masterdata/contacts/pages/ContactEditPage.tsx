@@ -1,12 +1,13 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { ContactForm } from "../components/ContactForm";
 import { useContact, useUpdateContact } from "../hooks/useContacts";
@@ -20,17 +21,42 @@ export function ContactEditPage() {
   const updateContact = useUpdateContact(contactId);
 
   if (!contactId) {
-    return <Alert>Kontak tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        message={messageForCode("CONTACT_NOT_FOUND")}
+      />
+    );
   }
   if (query.isLoading) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Ubah kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
   if (query.isError) {
-    return <Alert>{messageForError(query.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah kontak"
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        error={query.error}
+        onRetry={() => void query.refetch()}
+      />
+    );
   }
   const data = query.data;
   if (!data) {
-    return <Spinner label="Memuat kontak…" />;
+    return (
+    <PageLoading
+      title="Ubah kontak"
+      back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+      label="Memuat kontak…"
+    />
+  );
   }
 
   const defaultValues: ContactFormValues = {
@@ -47,7 +73,10 @@ export function ContactEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }} title={`Ubah ${data.name}`} description="Peran dan data kontak dapat diubah." />
+      <PageHeader
+        back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
+        title={`Ubah ${data.name}`}
+      />
       <ContactForm
         cancelTo={PATHS.masterdata.contacts.list}
         mode="edit"
@@ -57,7 +86,7 @@ export function ContactEditPage() {
           navigate(PATHS.masterdata.contacts.list, flash(`Perubahan kontak "${contact.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="contact" entityId={data.id} />
+      <HistoryPanel entity="contact" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

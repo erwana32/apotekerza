@@ -18,7 +18,6 @@ export function ContactCreatePage() {
       <PageHeader
         back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
         title="Kontak baru"
-        description="Pilih peran kontak. Hanya pemasok yang boleh berstatus PBF."
       />
       <ContactForm
         cancelTo={PATHS.masterdata.contacts.list}

@@ -18,18 +18,27 @@ export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
   /**
    * One line per cell and frozen edges: the first two columns (the row number "No." and the name, so the 3.5 rem of the number column is also the left offset of the name) and the last column (the actions): a table wider than its frame
    * scrolls sideways instead of breaking money, codes, and headings over several
-   * lines. Use it for lists with many columns.
+   * lines. Use it for lists with many columns. Put the table in a `Card` with `overflow-hidden`: the frozen cells and the header have a square fill that would otherwise show outside the card's rounded corners.
    */
   scrollX?: boolean;
+  /**
+   * With `stickyHeader`: take the height that is left in a list page instead of a
+   * fixed share of the window, so a long list fills the screen down to its pager
+   * and scrolls inside, and a short one stays as short as its rows. The page is a
+   * column of the full height (`h-full flex flex-col`) and the Card and CardContent
+   * around the table are `flex min-h-0 flex-col`.
+   */
+  fill?: boolean;
 };
 
-export function Table({ className, stickyHeader = false, scrollX = false, ...props }: TableProps) {
+export function Table({ className, stickyHeader = false, scrollX = false, fill = false, ...props }: TableProps) {
   return (
     <div
       className={cn(
         "w-full overflow-x-auto",
+        stickyHeader && (fill ? "min-h-48 flex-1" : "max-h-[70dvh]"),
         stickyHeader &&
-          "max-h-[70dvh] overflow-y-auto [&_th]:sticky [&_th]:top-0 [&_th]:z-1 [&_th]:bg-surface [&_th]:shadow-[0_1px_0_0] [&_th]:shadow-line",
+          "overflow-y-auto [&_th]:sticky [&_th]:top-0 [&_th]:z-1 [&_th]:bg-surface [&_th]:shadow-[0_1px_0_0] [&_th]:shadow-line",
         scrollX &&
           "[&_td]:whitespace-nowrap [&_th]:whitespace-nowrap [&_td:nth-child(-n+2)]:sticky [&_td:nth-child(-n+2)]:bg-surface [&_th:nth-child(-n+2)]:sticky [&_th:nth-child(-n+2)]:z-2 [&_th:nth-child(-n+2)]:bg-surface [&_td:nth-child(1)]:left-0 [&_th:nth-child(1)]:left-0 [&_td:nth-child(2)]:left-14 [&_th:nth-child(2)]:left-14 [&_td:nth-child(2)]:shadow-[1px_0_0_0] [&_td:nth-child(2)]:shadow-line [&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-surface [&_td:last-child]:shadow-[-1px_0_0_0] [&_td:last-child]:shadow-line [&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:z-2 [&_th:last-child]:bg-surface",
       )}
@@ -48,7 +57,7 @@ export function TableBody({ className, ...props }: TableHTMLAttributes<HTMLTable
 }
 
 export function TableRow({ className, ...props }: TableHTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("hover:bg-surface-muted/60", className)} {...props} />;
+  return <tr className={cn("hover:bg-brand-pink-tint hover:*:bg-brand-pink-tint!", className)} {...props} />;
 }
 
 export function TableHeaderCell({
@@ -58,14 +67,14 @@ export function TableHeaderCell({
   return (
     <th
       scope="col"
-      className={cn("px-3 py-2 text-xs font-semibold tracking-wide text-ink-muted", className)}
+      className={cn("px-3 py-1.5 text-[0.6875rem] font-semibold tracking-wide text-ink-muted", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-2.5 align-middle text-ink", className)} {...props} />;
+  return <td className={cn("h-10 px-3 py-1.5 align-middle text-ink", className)} {...props} />;
 }
 
 /**

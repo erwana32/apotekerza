@@ -3,7 +3,6 @@ import { Card, CardContent } from "@/shared/ui/Card";
 
 export type PlaceholderPageProps = {
   title: string;
-  description?: string;
 };
 
 /**
@@ -11,10 +10,10 @@ export type PlaceholderPageProps = {
  * screens arrive in Prompt 1.3c). It keeps the route tree and the permission
  * checks complete now, so the guard and the menu can be exercised end to end.
  */
-export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
+export function PlaceholderPage({ title }: PlaceholderPageProps) {
   return (
     <div>
-      <PageHeader title={title} description={description} />
+      <PageHeader title={title} />
       <Card>
         <CardContent>
           <p className="text-sm text-ink-muted">

@@ -21,7 +21,7 @@ export function Select({
     <div className={cn("relative", className)}>
       <select
         className={cn(
-          "h-9 w-full appearance-none rounded-lg border border-line-strong bg-surface pr-9 pl-3 text-sm text-ink",
+          "h-11 w-full md:h-8 appearance-none rounded-lg border border-line-control bg-surface pr-9 pl-3 text-sm text-ink",
           "focus-visible:border-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-blue-dark",
           "disabled:cursor-not-allowed disabled:bg-surface-muted",
         )}

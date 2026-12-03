@@ -35,3 +35,6 @@ test-results/
 # Local curl cookie jars from the examples in source/learn.md (they hold live session tokens)
 /cookies.txt
 /kasir.txt
+
+# Sample data for trying the screens by hand (local only; every file starts with sample-)
+scripts/sample-*

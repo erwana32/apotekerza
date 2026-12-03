@@ -60,7 +60,7 @@ export function GroupCheckboxList({
               <input
                 id={inputId}
                 type="checkbox"
-                className="size-4 accent-brand-blue-dark"
+                className="size-4 accent-brand-green-dark"
                 checked={checked}
                 disabled={readOnly}
                 onChange={(event) => toggle(group.id, event.target.checked)}

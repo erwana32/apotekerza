@@ -8,15 +8,16 @@ import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
-import { Spinner } from "@/shared/ui/Spinner";
+import { DataItem, DataList } from "@/shared/ui/DataList";
 
 import { ResetUserPasswordDialog } from "../components/ResetUserPasswordDialog";
 import { useResetUserPassword, useUser } from "../hooks/useUsers";
@@ -37,20 +38,45 @@ export function UserDetailPage() {
   const [resetDone, setResetDone] = useState(false);
 
   if (!userId) {
-    return <Alert>Pengguna tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        message={messageForCode("USER_NOT_FOUND")}
+      />
+    );
   }
 
   if (user.isLoading) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   if (user.isError) {
-    return <Alert>{messageForError(user.error)}</Alert>;
+    return (
+      <PageError
+        title="Pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={user.error}
+        onRetry={() => void user.refetch()}
+      />
+    );
   }
 
   const data = user.data;
   if (!data) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   const names = groupNameMap(groups.data ?? []);
@@ -60,7 +86,6 @@ export function UserDetailPage() {
       <PageHeader
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={data.displayName}
-        description={`Akun ${data.username}`}
         actions={
           <PermissionGate permission="identity.user.write">
             <Button variant="secondary" onClick={() => setDialogOpen(true)}>
@@ -72,15 +97,15 @@ export function UserDetailPage() {
         }
       />
 
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
-      />
-
       {resetDone && (
-        <Alert tone="info">
+        <Alert
+          tone="success"
+          action={
+            <Button variant="ghost" size="sm" onClick={() => setResetDone(false)}>
+              Tutup
+            </Button>
+          }
+        >
           Kata sandi berhasil diatur ulang. Semua sesi pengguna ini telah diakhiri.
         </Alert>
       )}
@@ -90,28 +115,14 @@ export function UserDetailPage() {
           <CardTitle>Data pengguna</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Nama pengguna</dt>
-              <dd className="mt-1 text-sm text-ink">{data.username}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Nama tampilan</dt>
-              <dd className="mt-1 text-sm text-ink">{data.displayName}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={data.isActive ? "success" : "neutral"}>
+          <DataList>
+            <DataItem label="Nama pengguna">{data.username}</DataItem>
+            <DataItem label="Nama tampilan">{data.displayName}</DataItem>
+            <DataItem label="Status"><Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Grup akses</dt>
-              <dd className="mt-1 text-sm text-ink">{groupLabel(data.groupIds, names)}</dd>
-            </div>
-          </dl>
+                </Badge></DataItem>
+            <DataItem label="Grup akses">{groupLabel(data.groupIds, names)}</DataItem>
+          </DataList>
         </CardContent>
       </Card>
 

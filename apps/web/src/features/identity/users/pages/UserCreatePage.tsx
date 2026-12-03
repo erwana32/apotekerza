@@ -3,11 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/useAccessGroups";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { UserForm } from "../components/UserForm";
 import { useCreateUser } from "../hooks/useUsers";
@@ -26,11 +25,24 @@ export function UserCreatePage() {
   const createUser = useCreateUser();
 
   if (canReadGroups && groups.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Pengguna baru"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (canReadGroups && groups.isError) {
-    return <Alert>{messageForError(groups.error)}</Alert>;
+    return (
+      <PageError
+        title="Pengguna baru"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={groups.error}
+        onRetry={() => void groups.refetch()}
+      />
+    );
   }
 
   return (
@@ -38,7 +50,6 @@ export function UserCreatePage() {
       <PageHeader
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title="Pengguna baru"
-        description="Buat akun untuk petugas apotek dan pilih grup aksesnya."
       />
       <UserForm
         cancelTo={PATHS.identity.users.list}

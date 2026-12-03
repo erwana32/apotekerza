@@ -59,7 +59,8 @@ describe("TaxRuleListPage", () => {
     renderPage();
 
     expect(screen.getByText(/Belum ada aturan pajak/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Aturan pajak baru" })).toBeInTheDocument();
+    // The header action and the empty state both lead to the form.
+    expect(screen.getAllByRole("link", { name: "Aturan pajak baru" })).toHaveLength(2);
   });
 
   it("filters loaded rows by name and status in the browser", async () => {
@@ -74,7 +75,9 @@ describe("TaxRuleListPage", () => {
     expect(screen.queryByText("PPN 0%")).not.toBeInTheDocument();
 
     await user.clear(screen.getByLabelText("Cari aturan pajak"));
+    await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.selectOptions(screen.getByLabelText("Status"), "inactive");
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
     expect(screen.getByText("PPN 0%")).toBeInTheDocument();
     expect(screen.queryByText("PPN 11%")).not.toBeInTheDocument();
   });

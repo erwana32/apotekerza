@@ -1,10 +1,12 @@
 import { ChevronDown, KeyRound, LogOut } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import { ChangeOwnPasswordDialog } from "@/features/identity/me/components/ChangeOwnPasswordDialog";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { cn } from "@/shared/cn";
+import { Button } from "@/shared/ui/Button";
 
 const ITEM =
   "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-0";
@@ -18,7 +20,7 @@ export type AccountMenuProps = {
 /**
  * AccountMenu is the signed-in user's menu in the top bar: the initial and name
  * open a small panel with who is signed in, "Ubah kata sandi" (only with
- * `identity.session.write`), and "Keluar". It is a disclosure button, not an
+ * `identity.session.write`; it opens a dialog, not a page), and "Keluar". It is a disclosure button, not an
  * ARIA menu: every entry is an ordinary link or button in the tab order. It
  * closes with Escape (focus returns to the button), a click outside, or a move
  * to another screen. Logging out clears the local session even if the server
@@ -29,6 +31,7 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -104,7 +107,7 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
           id={panelId}
           role="group"
           aria-label="Akun"
-          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-1 shadow-lg"
+          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-1 shadow-md"
         >
           <div className="flex items-center gap-3 px-3 py-3">
             {avatar("size-10 text-base")}
@@ -115,27 +118,40 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
           </div>
           <div className="my-1 border-t border-line" />
           {hasPermission("identity.session.write") && (
-            <Link
-              to={PATHS.identity.me.password}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setPasswordOpen(true);
+              }}
               className={cn(ITEM, "text-ink hover:bg-brand-pink-tint focus-visible:outline-brand-blue-dark")}
             >
               <KeyRound className="size-4 text-ink-muted" aria-hidden="true" />
               Ubah kata sandi
-            </Link>
+            </button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="danger-ghost"
+            size="menu"
             onClick={onLogout}
-            disabled={logout.isPending}
-            className={cn(
-              ITEM,
-              "text-danger hover:bg-danger-soft focus-visible:outline-danger disabled:opacity-50",
-            )}
+            loading={logout.isPending}
+            className="font-normal"
           >
             <LogOut className="size-4" aria-hidden="true" />
             Keluar
-          </button>
+          </Button>
         </div>
+      )}
+      {/* Mounted only while it is open: it needs the data layer, which the menu itself does not. */}
+      {passwordOpen && (
+        <ChangeOwnPasswordDialog
+          open
+          onClose={() => {
+            setPasswordOpen(false);
+            // The menu item that opened the dialog is gone; the focus goes back to the account button.
+            buttonRef.current?.focus();
+          }}
+        />
       )}
     </div>
   );

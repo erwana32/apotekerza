@@ -4,6 +4,7 @@ import { Controller, type Control } from "react-hook-form";
 import { formatMoney } from "@/shared/format";
 import { Input } from "@/shared/ui/Input";
 import { MoneyInput } from "@/shared/ui/MoneyInput";
+import { Tooltip } from "@/shared/ui/Tooltip";
 import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/shared/ui/Table";
 import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 
@@ -195,8 +196,16 @@ export function UnitMarginTable({
             <TableHeaderCell className="text-right">Harga pokok</TableHeaderCell>
             <TableHeaderCell>Harga jual</TableHeaderCell>
             <TableHeaderCell className="text-right">Laba</TableHeaderCell>
-            <TableHeaderCell>% Margin</TableHeaderCell>
-            <TableHeaderCell>% Markup</TableHeaderCell>
+            <TableHeaderCell>
+              <Tooltip content="Margin: laba dibagi harga jual." side="top">
+                <span tabIndex={0}>% Margin</span>
+              </Tooltip>
+            </TableHeaderCell>
+            <TableHeaderCell>
+              <Tooltip content="Markup: laba dibagi harga pokok." side="top">
+                <span tabIndex={0}>% Markup</span>
+              </Tooltip>
+            </TableHeaderCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -219,9 +228,7 @@ export function UnitMarginTable({
       <FieldHint>
         {referenceCents === 0n
           ? "Isi harga pokok acuan lebih dulu untuk memakai margin dan markup."
-          : "Ubah harga jual, % margin, atau % markup: dua lainnya mengikuti."}{" "}
-        Margin adalah laba dibagi harga jual; markup adalah laba dibagi harga pokok. Keduanya hanya
-        membantu menetapkan harga jual dan tidak disimpan.
+          : "Ubah harga jual, % margin, atau % markup: dua lainnya mengikuti. Hanya harga jual yang disimpan."}
       </FieldHint>
     </>
   );

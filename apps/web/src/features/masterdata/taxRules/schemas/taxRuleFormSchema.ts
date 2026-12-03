@@ -4,7 +4,7 @@ import { z } from "zod";
 export const PERCENT_PATTERN = /^([0-9]+)(?:\.([0-9]{1,2}))?$/;
 
 export const PERCENT_RULE =
-  "Gunakan angka 0 sampai 100, maksimal dua desimal dengan titik (misalnya 11.00).";
+  "Gunakan angka 0 sampai 100, maksimal dua desimal dengan koma (misalnya 11,5).";
 
 /**
  * isPercentInRange validates the upper bound on the string, using BigInt for

@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PageHeader } from "@/shared/components/PageHeader";
+
 import { BaseLayout } from "./BaseLayout";
 
 const auth = vi.hoisted(() => ({
@@ -13,6 +15,9 @@ const auth = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/features/identity/me/hooks/useChangeOwnPassword", () => ({
+  useChangeOwnPassword: () => ({ mutateAsync: vi.fn() }),
+}));
 
 function renderLayout(initialPath = "/masterdata/products") {
   return render(
@@ -23,7 +28,7 @@ function renderLayout(initialPath = "/masterdata/products") {
           <Route path="/masterdata/products" element={<p>Daftar produk</p>} />
           <Route path="/masterdata/contacts" element={<p>Daftar kontak</p>} />
           <Route path="/identity/users" element={<p>Daftar pengguna</p>} />
-          <Route path="/identity/users/new" element={<p>Form pengguna baru</p>} />
+          <Route path="/identity/users/new" element={<PageHeader title="Pengguna baru" back={{ to: "/identity/users", label: "Pengguna" }} />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -89,18 +94,72 @@ describe("BaseLayout", () => {
     renderLayout();
     await user.click(screen.getByRole("button", { name: "Perkecil sidebar" }));
 
-    expect(screen.getByRole("complementary", { name: "Kerangka aplikasi" })).toHaveClass("md:w-18");
+    const aside = screen.getByRole("complementary", { name: "Kerangka aplikasi" });
+    // The column is 72 px (and animates to it); the content inside has the fixed width of the rail.
+    expect(aside.parentElement).toHaveClass("md:grid-cols-[4.5rem_1fr]", "md:transition-[grid-template-columns]");
+    expect(aside.firstElementChild).toHaveClass("md:w-18");
     expect(screen.getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
 
-    // The rail lists every screen as an icon, whatever the open groups were.
-    expect(screen.getByRole("link", { name: "Ringkasan" })).toHaveAttribute("title", "Ringkasan");
-    const produk = screen.getByRole("link", { name: "Produk" });
-    expect(produk).toHaveAttribute("title", "Produk");
-    expect(produk).toHaveAttribute("aria-current", "page");
+    // The rail has one icon per group; the screens of a group are in the flyout of its icon.
+    expect(screen.queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
+    const masterData = screen.getByRole("button", { name: "Master Data" });
+    expect(masterData).toHaveAttribute("aria-current", "true");
 
     // The account lives in the top bar, not in the rail.
     expect(screen.queryByRole("button", { name: "Keluar" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Admin Utama/ })).toBeInTheDocument();
+  });
+
+  it("opens a flyout with the screens of a group when its rail icon is pointed at, as in KebunPRO", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("apotekerza.sidebar.collapsed", "true");
+    renderLayout();
+
+    await user.hover(screen.getByRole("button", { name: "Identitas" }));
+    const flyout = await screen.findByRole("group", { name: "Identitas" });
+    expect(within(flyout).getByRole("link", { name: "Pengguna" })).toHaveAttribute("href", "/identity/users");
+    expect(within(flyout).queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
+    // The sidebar stays narrow.
+    expect(screen.getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
+  });
+
+  it("opens the flyout from the keyboard, picks a screen, and closes it with Escape or a choice", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("apotekerza.sidebar.collapsed", "true");
+    renderLayout();
+
+    const icon = screen.getByRole("button", { name: "Master Data" });
+    icon.focus();
+    await user.keyboard("{Enter}");
+    expect(icon).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("group", { name: "Master Data" })).getByRole("link", { name: "Produk" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Master Data" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Identitas" }));
+    await user.click(within(screen.getByRole("group", { name: "Identitas" })).getByRole("link", { name: "Pengguna" }));
+    expect(screen.getByText("Daftar pengguna")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Identitas" })).not.toBeInTheDocument();
+  });
+
+  it("gives the main menu an icon and the screens inside it none", () => {
+    renderLayout();
+    const group = screen.getByRole("button", { name: "Master Data" });
+    expect(group.querySelectorAll("svg")).toHaveLength(2); // the group icon and the chevron
+    expect(screen.getByRole("link", { name: "Produk" }).querySelector("svg")).toBeNull();
+  });
+
+  it("keeps the toggle in the top bar, in the same place, whether the sidebar is wide or narrow", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+    const bar = screen.getByRole("banner", { name: "Bilah atas" });
+    expect(within(bar).getByRole("button", { name: "Perkecil sidebar" })).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "Perkecil sidebar" }));
+
+    // The same button, now offering to widen; it did not move to the sidebar.
+    expect(within(bar).getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
+    const aside = screen.getByRole("complementary", { name: "Kerangka aplikasi" });
+    expect(within(aside).queryByRole("button", { name: /sidebar/ })).not.toBeInTheDocument();
   });
 
   it("starts collapsed when the browser remembers that state", () => {
@@ -130,10 +189,10 @@ describe("BaseLayout top bar", () => {
     renderLayout("/identity/users/new");
     const position = screen.getByRole("navigation", { name: "Posisi layar" });
 
-    // On a sub-screen the last crumb is a link back to the list, not the current page.
+    // On a sub-screen the screen crumb is a link back to the list, and the screen's own title is the current page.
     const list = within(position).getByRole("link", { name: "Pengguna" });
     expect(list).toHaveAttribute("href", "/identity/users");
-    expect(position.querySelector("[aria-current]")).toBeNull();
+    expect(within(position).getByText("Pengguna baru")).toHaveAttribute("aria-current", "page");
     expect(within(position).getByRole("link", { name: "Identitas" })).toHaveAttribute("href", "/identity/users");
 
     await user.click(list);
@@ -141,6 +200,17 @@ describe("BaseLayout top bar", () => {
     // On the list itself the last crumb is the current page and no longer a link.
     expect(within(position).queryByRole("link", { name: "Pengguna" })).not.toBeInTheDocument();
     expect(within(position).getByText("Pengguna")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("ends the crumbs at the open screen, and never repeats a word", () => {
+    renderLayout("/identity/users/new");
+    const position = screen.getByRole("navigation", { name: "Posisi layar" });
+    expect(position.textContent?.replace(/\s+/g, " ")).toBe("Identitas/Pengguna/Pengguna baru");
+
+    // On the list the title is the menu label, so no third crumb is added.
+    renderLayout("/identity/users");
+    const lists = screen.getAllByRole("navigation", { name: "Posisi layar" });
+    expect(lists[lists.length - 1]).toHaveTextContent(/^Identitas\/Pengguna$/);
   });
 
   it("follows a sub-screen of the same menu entry", () => {
@@ -160,11 +230,24 @@ describe("BaseLayout top bar", () => {
     await user.click(screen.getByRole("button", { name: /Admin Utama/ }));
     const panel = screen.getByRole("group", { name: "Akun" });
     expect(within(panel).getByText("admin")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "Ubah kata sandi" })).toHaveAttribute(
-      "href",
-      "/identity/me/password",
-    );
+    expect(within(panel).getByRole("button", { name: "Ubah kata sandi" })).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Keluar" })).toBeInTheDocument();
+  });
+
+  it("opens the password change as a dialog over the page, and gives the focus back to the account button", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+    const account = screen.getByRole("button", { name: /Admin Utama/ });
+    await user.click(account);
+    await user.click(within(screen.getByRole("group", { name: "Akun" })).getByRole("button", { name: "Ubah kata sandi" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Ubah kata sandi" });
+    expect(screen.queryByRole("group", { name: "Akun" })).not.toBeInTheDocument();
+    expect(screen.getByText("Daftar produk")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
   });
 
   it("closes with Escape and gives the focus back to the button", async () => {

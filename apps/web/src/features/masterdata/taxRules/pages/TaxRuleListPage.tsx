@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
@@ -7,16 +6,19 @@ import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { formatDecimalString } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -51,6 +53,13 @@ export function TaxRuleListPage() {
       status === "all" || (status === "active" ? rule.isActive : !rule.isActive);
     return matchesSearch && matchesStatus;
   });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: false,
+    isFetchingMore: false,
+    fetchMore: () => undefined,
+    resetKey: JSON.stringify([search, status]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -67,10 +76,9 @@ export function TaxRuleListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Aturan pajak"
-        description="Tarif PPN yang dapat dipilih pada produk. Tidak ada aturan yang dibawakan bawaan."
         actions={
           <PermissionGate permission="masterdata.tax.write">
             <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" />
@@ -87,21 +95,34 @@ export function TaxRuleListPage() {
           label: "Cari aturan pajak",
           placeholder: "Nama aturan pajak",
         }}
-        filters={
-          <div className="w-full sm:w-44">
-            <Label htmlFor="tax-rule-status">Status</Label>
-            <Select
-              id="tax-rule-status"
-              className="mt-1"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as StatusFilter)}
-            >
-              <option value="all">Semua</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </Select>
-          </div>
-        }
+        filter={{
+          onReset: () => setStatus("all"),
+          active:
+            status === "all"
+              ? []
+              : [
+                  {
+                    key: "status",
+                    label: `Status: ${status === "active" ? "Aktif" : "Nonaktif"}`,
+                    onRemove: () => setStatus("all"),
+                  },
+                ],
+          fields: (
+            <div>
+              <Label htmlFor="tax-rule-status">Status</Label>
+              <Select
+                id="tax-rule-status"
+                className="mt-1"
+                value={status}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
+              >
+                <option value="all">Semua</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </Select>
+            </div>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={filtered.length === 0}
       />
@@ -109,18 +130,32 @@ export function TaxRuleListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat aturan pajak…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {rules.length === 0 ? (
-              <EmptyState>
-                Belum ada aturan pajak. Pilih "Aturan pajak baru" untuk membuat aturan pertama.
-              </EmptyState>
+              <ListEmpty
+                noun="aturan pajak"
+                hasFilter={false}
+                onReset={() => undefined}
+                create={
+                  <PermissionGate permission="masterdata.tax.write">
+                    <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : filtered.length === 0 ? (
-              <EmptyState>Belum ada aturan pajak yang cocok.</EmptyState>
+              <ListEmpty
+                noun="aturan pajak"
+                hasFilter
+                onReset={() => {
+                  setSearch("");
+                  setStatus("all");
+                }}
+              />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -133,16 +168,14 @@ export function TaxRuleListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((rule, index) => (
+                  {pager.rows.map((rule, index) => (
                     <TableRow key={rule.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.masterdata.taxRules.detail(rule.id)}
+                        <TextLink to={PATHS.masterdata.taxRules.detail(rule.id)}
                         >
                           {rule.name}
-                        </Link>
+                        </TextLink>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
                         {rateLabel(rule.ratePercent)}
@@ -167,6 +200,8 @@ export function TaxRuleListPage() {
           </CardContent>
         </Card>
       )}
+
+      <ListPager pager={pager} />
     </div>
   );
 }

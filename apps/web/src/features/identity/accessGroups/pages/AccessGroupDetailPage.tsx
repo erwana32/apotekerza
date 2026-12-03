@@ -3,12 +3,11 @@ import { useParams } from "react-router-dom";
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { EditAction } from "@/shared/components/EditAction";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import { useAccessGroup } from "../hooks/useAccessGroups";
@@ -25,24 +24,56 @@ export function AccessGroupDetailPage() {
   const permissions = usePermissions();
 
   if (!accessGroupId) {
-    return <Alert>Grup akses tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        message={messageForCode("ACCESS_GROUP_NOT_FOUND")}
+      />
+    );
   }
 
   if (group.isLoading || permissions.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (group.isError) {
-    return <Alert>{messageForError(group.error)}</Alert>;
+    return (
+      <PageError
+        title="Grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={group.error}
+        onRetry={() => void group.refetch()}
+      />
+    );
   }
 
   if (permissions.isError) {
-    return <Alert>{messageForError(permissions.error)}</Alert>;
+    return (
+      <PageError
+        title="Grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={permissions.error}
+        onRetry={() => void permissions.refetch()}
+      />
+    );
   }
 
   const data = group.data;
   if (!data) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   return (
@@ -50,7 +81,6 @@ export function AccessGroupDetailPage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={data.name}
-        description={data.isBuiltin ? "Grup bawaan Administrator." : "Detail grup akses."}
         actions={
           data.isBuiltin ? undefined : (
             <PermissionGate permission="identity.group.write">
@@ -60,12 +90,6 @@ export function AccessGroupDetailPage() {
         }
       />
 
-      <RecordMeta
-        createdAt={data.createdAt}
-        updatedAt={data.updatedAt}
-        createdBy={data.createdBy}
-        updatedBy={data.updatedBy}
-      />
       <AccessGroupForm
         mode="edit"
         readOnly

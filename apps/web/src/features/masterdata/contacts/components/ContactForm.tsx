@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import { isApiError } from "@/shared/apiClient";
 import { messageForError } from "@/shared/errorMessages";
@@ -7,13 +7,19 @@ import { Alert } from "@/shared/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { FieldError } from "@/shared/ui/FieldMessage";
+import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { Switch } from "@/shared/ui/Switch";
 import { Textarea } from "@/shared/ui/Textarea";
 import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
-import { contactFormSchema, type ContactFormValues } from "../schemas/contactFormSchema";
+import {
+  contactFormSchema,
+  digitsOnly,
+  EMAIL_RULE,
+  PHONE_RULE,
+  type ContactFormValues,
+} from "../schemas/contactFormSchema";
 
 /** Field-scoped Indonesian messages for a `VALIDATION_FAILED` from the server. */
 const FIELD_MESSAGES: Record<string, string> = {
@@ -21,11 +27,13 @@ const FIELD_MESSAGES: Record<string, string> = {
   isSupplier: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isCustomer: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isPbf: "PBF hanya dapat dipilih untuk pemasok.",
-  isActive: "Status kontak tidak valid.",
+  phone: PHONE_RULE,
+  email: EMAIL_RULE,
+  isActive: "Status kontak tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */
-const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf"]);
+const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf", "phone", "email"]);
 
 export type ContactFormProps = {
   mode: "create" | "edit";
@@ -50,6 +58,7 @@ export function ContactForm({
 }: ContactFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isDirty },
@@ -116,11 +125,51 @@ export function ContactForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="contact-phone">Telepon</Label>
-                <Input id="contact-phone" className="mt-1" inputMode="tel" disabled={readOnly} {...register("phone")} />
+                <Controller
+                  control={control}
+                  name="phone"
+                  render={({ field }) => (
+                    <Input
+                      id="contact-phone"
+                      className="mt-1"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={13}
+                      placeholder="Misalnya 081234567890"
+                      disabled={readOnly}
+                      invalid={Boolean(errors.phone)}
+                      aria-describedby="contact-phone-message"
+                      value={field.value}
+                      onChange={(event) => field.onChange(digitsOnly(event.target.value))}
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
+                {errors.phone ? (
+                  <FieldError id="contact-phone-message">{errors.phone.message}</FieldError>
+                ) : (
+                  !readOnly && (
+                    <FieldHint id="contact-phone-message">Angka saja, diawali 08, 10 sampai 13 angka.</FieldHint>
+                  )
+                )}
               </div>
               <div>
                 <Label htmlFor="contact-email">Email</Label>
-                <Input id="contact-email" className="mt-1" type="email" disabled={readOnly} {...register("email")} />
+                <Input
+                  id="contact-email"
+                  className="mt-1"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Misalnya kontak@contoh.id"
+                  disabled={readOnly}
+                  invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "contact-email-error" : undefined}
+                  {...register("email")}
+                />
+                {errors.email && <FieldError id="contact-email-error">{errors.email.message}</FieldError>}
               </div>
             </div>
 
@@ -154,7 +203,7 @@ export function ContactForm({
                   <input
                     id="contact-supplier"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isSupplier) || undefined}
                     aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
@@ -166,7 +215,7 @@ export function ContactForm({
                   <input
                     id="contact-customer"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isSupplier) || undefined}
                     aria-describedby={errors.isSupplier ? "contact-supplier-error" : undefined}
@@ -178,7 +227,7 @@ export function ContactForm({
                   <input
                     id="contact-pbf"
                     type="checkbox"
-                    className="size-4 accent-brand-blue-dark"
+                    className="size-4 accent-brand-green-dark"
                     disabled={readOnly}
                     aria-invalid={Boolean(errors.isPbf) || undefined}
                     aria-describedby={errors.isPbf ? "contact-pbf-error" : undefined}

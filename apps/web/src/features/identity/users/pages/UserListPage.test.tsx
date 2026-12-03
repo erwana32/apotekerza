@@ -86,7 +86,9 @@ describe("UserListPage", () => {
     expect(screen.getByText("kasir.dua")).toBeInTheDocument();
     expect(screen.getByText("Kasir")).toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.selectOptions(screen.getByLabelText("Status"), "inactive");
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
 
     expect(screen.queryByText("kasir.satu")).not.toBeInTheDocument();
     expect(screen.getByText("kasir.dua")).toBeInTheDocument();
@@ -104,7 +106,9 @@ describe("UserListPage", () => {
     expect(screen.getByRole("columnheader", { name: "No." })).toBeInTheDocument();
     expect(numbers()).toEqual(["1", "2"]);
 
+    await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.selectOptions(screen.getByLabelText("Status"), "inactive");
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
     expect(numbers()).toEqual(["1"]);
   });
 

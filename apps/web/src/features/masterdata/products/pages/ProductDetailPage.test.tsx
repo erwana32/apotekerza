@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,13 +56,12 @@ beforeEach(() => {
 });
 
 describe("ProductDetailPage", () => {
-  it("shows who created and last changed the product", () => {
+  it("shows the selling status next to the title, and no created/changed line or SKU subtitle", () => {
     renderPage();
 
-    expect(screen.getByText("Administrator")).toBeInTheDocument();
-    expect(screen.getByText("Staf Apotek")).toBeInTheDocument();
-    const meta = screen.getByRole("region", { name: "Dibuat oleh dan diubah oleh" });
-    expect(within(meta).getByText("Dijual")).toBeInTheDocument();
+    expect(screen.getAllByText("Dijual").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("region", { name: "Dibuat oleh dan diubah oleh" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^SKU OB-PAR500MG$/)).not.toBeInTheDocument();
   });
 
   it("renders the read-only form and the product history", () => {

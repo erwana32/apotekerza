@@ -95,7 +95,7 @@ describe("ProductForm SKU", () => {
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
-    expect(await screen.findByText("SKU sudah dipakai produk lain.")).toBeInTheDocument();
+    expect(await screen.findByText("SKU sudah dipakai produk lain. Pakai SKU yang berbeda atau pilih Buatkan SKU.")).toBeInTheDocument();
     expect(screen.getByLabelText("SKU")).toHaveAttribute("aria-describedby", "product-code-error");
   });
 });
@@ -260,7 +260,7 @@ describe("ProductForm prices and purchase rules", () => {
     renderForm({ ...priced, minStock: "20", maxStock: "10" });
 
     expect(screen.getByLabelText("Stok minimum (Tablet)")).toBeInTheDocument();
-    expect(screen.getByText(/0 berarti 30 hari\. Defecta belum memakai periode ini/)).toBeInTheDocument();
+    expect(screen.getByText(/0 berarti 30 hari\./)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
     expect(
@@ -361,6 +361,50 @@ describe("ProductForm tabs and toolbar", () => {
       "aria-selected",
       "true",
     );
+  });
+
+  it("shows stored quantities the Indonesian way: 5.0000 is 5, not five thousand", () => {
+    renderForm({ ...priced, minStock: "5.0000", maxStock: "20.0000" });
+
+    expect(screen.getByLabelText("Stok minimum (Tablet)")).toHaveValue("5");
+    expect(screen.getByLabelText("Stok maksimal (Tablet)")).toHaveValue("20");
+  });
+
+  it("reads a typed quantity with the Indonesian marks and saves it as an API decimal", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm(priced);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.type(screen.getByLabelText("Stok minimum (Tablet)"), "20");
+    await user.type(screen.getByLabelText("Stok maksimal (Tablet)"), "1.250,5");
+    expect(screen.getByLabelText("Stok maksimal (Tablet)")).toHaveValue("1.250,5");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].minStock).toBe("20");
+    expect(onSubmit.mock.calls[0][0].maxStock).toBe("1250.5");
+  });
+
+  it("does not mark the form changed when a stored quantity is only focused and left", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...priced, minStock: "5.0000", maxStock: "20.0000" }, undefined, "edit");
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.click(screen.getByLabelText("Stok minimum (Tablet)"));
+    await user.tab();
+    expect(screen.queryByText("Belum disimpan")).not.toBeInTheDocument();
+  });
+
+  it("says in Indonesian what is wrong when the buy period is emptied", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm(priced);
+
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    await user.clear(screen.getByLabelText("Periode beli (hari)"));
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText("Periode beli harus berupa angka bulat.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("keeps Simpan in the toolbar and saves values typed in another tab", async () => {

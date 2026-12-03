@@ -1,12 +1,13 @@
 import { Navigate } from "react-router-dom";
 
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
+import { messageForCode } from "@/shared/errorMessages";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
 
 /**
- * CompanyRedirectPage is the sidebar entry for "Perusahaan / Apotek". There is
+ * CompanyRedirectPage is the sidebar entry for "Perusahaan". There is
  * no company list endpoint in version 1, so the menu route opens the detail of
  * the company from the signed-in user's session.
  */
@@ -14,10 +15,20 @@ export function CompanyRedirectPage() {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <Spinner label="Memuat data apotek…" />;
+    return (
+    <PageLoading
+      title="Perusahaan"
+      label="Memuat data apotek…"
+    />
+  );
   }
   if (!user) {
-    return <Alert>Data apotek tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Perusahaan"
+        message={messageForCode("COMPANY_NOT_FOUND")}
+      />
+    );
   }
   return <Navigate to={PATHS.masterdata.companies.detail(user.companyId)} replace />;
 }

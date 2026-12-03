@@ -1,10 +1,9 @@
-import { Users, UsersRound } from "lucide-react";
+import { Users } from "lucide-react";
 
 import { AccessGroupCreatePage } from "@/features/identity/accessGroups/pages/AccessGroupCreatePage";
 import { AccessGroupDetailPage } from "@/features/identity/accessGroups/pages/AccessGroupDetailPage";
 import { AccessGroupEditPage } from "@/features/identity/accessGroups/pages/AccessGroupEditPage";
 import { AccessGroupListPage } from "@/features/identity/accessGroups/pages/AccessGroupListPage";
-import { ChangeOwnPasswordPage } from "@/features/identity/me/pages/ChangeOwnPasswordPage";
 import { UserCreatePage } from "@/features/identity/users/pages/UserCreatePage";
 import { UserDetailPage } from "@/features/identity/users/pages/UserDetailPage";
 import { UserEditPage } from "@/features/identity/users/pages/UserEditPage";
@@ -25,7 +24,7 @@ export const identityRoutes: AppRoute[] = [
     title: "Pengguna",
     permission: "identity.user.read",
     element: <UserListPage />,
-    menu: { group: "Identitas", label: "Pengguna", icon: Users },
+    menu: { group: "Identitas", label: "Pengguna", groupIcon: Users },
   },
   {
     path: PATHS.identity.users.create,
@@ -50,7 +49,7 @@ export const identityRoutes: AppRoute[] = [
     title: "Grup akses",
     permission: "identity.group.read",
     element: <AccessGroupListPage />,
-    menu: { group: "Identitas", label: "Grup akses", icon: UsersRound },
+    menu: { group: "Identitas", label: "Grup akses", groupIcon: Users },
   },
   {
     path: PATHS.identity.accessGroups.create,
@@ -69,11 +68,5 @@ export const identityRoutes: AppRoute[] = [
     title: "Ubah grup akses",
     permission: "identity.group.write",
     element: <AccessGroupEditPage />,
-  },
-  {
-    path: PATHS.identity.me.password,
-    title: "Ubah kata sandi",
-    permission: "identity.session.write",
-    element: <ChangeOwnPasswordPage />,
   },
 ];

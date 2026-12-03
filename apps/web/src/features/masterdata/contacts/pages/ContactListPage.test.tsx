@@ -69,7 +69,8 @@ describe("ContactListPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByText(/PBF difilter pada baris yang sudah dimuat/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    expect(screen.getByRole("group", { name: "Peran" })).toBeInTheDocument();
 
     await user.click(screen.getByLabelText("PBF"));
     expect(screen.getByText("PBF Erza Farma")).toBeInTheDocument();

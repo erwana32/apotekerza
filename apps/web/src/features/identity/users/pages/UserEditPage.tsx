@@ -4,12 +4,13 @@ import { useAccessGroupOptions } from "@/features/identity/accessGroups/hooks/us
 import { groupNameMap } from "@/features/identity/users/groupLabel";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { UserForm } from "../components/UserForm";
 import { useUpdateUser, useUser } from "../hooks/useUsers";
@@ -31,24 +32,56 @@ export function UserEditPage() {
   const updateUser = useUpdateUser(userId);
 
   if (!userId) {
-    return <Alert>Pengguna tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        message={messageForCode("USER_NOT_FOUND")}
+      />
+    );
   }
 
   if (user.isLoading || (canReadGroups && groups.isLoading)) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Ubah pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   if (user.isError) {
-    return <Alert>{messageForError(user.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={user.error}
+        onRetry={() => void user.refetch()}
+      />
+    );
   }
 
   if (canReadGroups && groups.isError) {
-    return <Alert>{messageForError(groups.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah pengguna"
+        back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+        error={groups.error}
+        onRetry={() => void groups.refetch()}
+      />
+    );
   }
 
   const data = user.data;
   if (!data) {
-    return <Spinner label="Memuat pengguna…" />;
+    return (
+    <PageLoading
+      title="Ubah pengguna"
+      back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
+      label="Memuat pengguna…"
+    />
+  );
   }
 
   const defaultValues: UserFormValues = {
@@ -66,7 +99,6 @@ export function UserEditPage() {
       <PageHeader
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={`Ubah ${data.username}`}
-        description="Ubah nama tampilan, status, dan grup. Kata sandi diatur dari halaman detail pengguna."
       />
       <UserForm
         cancelTo={PATHS.identity.users.list}
@@ -85,7 +117,7 @@ export function UserEditPage() {
           navigate(PATHS.identity.users.list, flash(`Perubahan pengguna "${updated.displayName}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="user" entityId={data.id} groupNames={names} />
+      <HistoryPanel entity="user" entityId={data.id} groupNames={names} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

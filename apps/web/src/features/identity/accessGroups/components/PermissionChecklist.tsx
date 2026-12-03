@@ -95,10 +95,10 @@ export function groupPermissions(permissions: string[]): ModuleGroup[] {
 function PermissionWarning({ id, text }: { id: string; text: string }) {
   return (
     <span id={id} className="inline-flex items-center gap-1.5 text-xs">
-      <Badge tone="accent" className="shrink-0">
+      <Badge tone="warning" className="shrink-0">
         Hak tinggi
       </Badge>
-      <span className="text-brand-pink-dark">{text}</span>
+      <span className="text-warning">{text}</span>
     </span>
   );
 }
@@ -182,7 +182,7 @@ export function PermissionChecklist({
                     {granted.length} dari {codes.length} diberikan
                   </span>
                   {grantedHigh && (
-                    <Badge tone="accent" className="ml-auto">
+                    <Badge tone="warning" className="ml-auto">
                       Hak tinggi
                     </Badge>
                   )}
@@ -214,6 +214,7 @@ export function PermissionChecklist({
                                 >
                                   {checked ? "✓" : "—"}
                                 </span>
+                                <span className="sr-only">{checked ? "Diberikan: " : "Tidak diberikan: "}</span>
                                 <p className="text-sm text-ink">
                                   <span className="font-medium">{actionLabel(action)}</span>{" "}
                                   <code className="text-xs text-ink-muted">{code}</code>
@@ -231,7 +232,7 @@ export function PermissionChecklist({
                                 checked={checked}
                                 onChange={() => toggle(code)}
                                 aria-describedby={warning ? warningId : undefined}
-                                className="size-4 accent-brand-blue-dark"
+                                className="size-4 accent-brand-green-dark"
                               />
                               <Label htmlFor={checkboxId} className="font-normal">
                                 <span className="font-medium">{actionLabel(action)}</span>{" "}

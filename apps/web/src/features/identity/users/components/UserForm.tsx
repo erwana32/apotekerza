@@ -31,7 +31,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   username: `Nama pengguna tidak valid. ${USERNAME_RULE}`,
   displayName: "Nama tampilan wajib diisi.",
   password: "Kata sandi minimal 8 karakter.",
-  groupIds: "Grup akses yang dipilih tidak valid.",
+  groupIds: "Grup akses yang dipilih tidak valid. Periksa isian ini.",
 };
 
 export type UserFormProps = {
@@ -186,8 +186,10 @@ export function UserForm({ mode, groups, cancelTo, defaultValues, onSubmit }: Us
                     aria-describedby={errors.password ? "user-password-error" : undefined}
                     {...register("password")}
                   />
-                  {errors.password && (
+                  {errors.password ? (
                     <FieldError id="user-password-error">{errors.password.message}</FieldError>
+                  ) : (
+                    <FieldHint>Minimal 8 karakter.</FieldHint>
                   )}
                 </div>
                 <div>

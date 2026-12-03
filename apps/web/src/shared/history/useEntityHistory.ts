@@ -20,9 +20,10 @@ export const historyKeys = {
  * useEntityHistory loads the audit events of one record, newest first, one
  * cursor page at a time (ListAuditEvents with entity + entityId).
  */
-export function useEntityHistory(entity: string, entityId: string) {
+export function useEntityHistory(entity: string, entityId: string, limit?: number) {
   return useInfiniteQuery({
-    queryKey: historyKeys.entity(entity, entityId),
+    // A limited panel (the edit screens) asks for fewer events, so it has its own cache entry.
+    queryKey: [...historyKeys.entity(entity, entityId), limit ?? "all"],
     queryFn: async ({ pageParam }) =>
       unwrap(
         await api.GET("/api/v1/identity/audit-events", {
@@ -30,7 +31,7 @@ export function useEntityHistory(entity: string, entityId: string) {
             query: {
               entity,
               entityId,
-              limit: PAGE_SIZE,
+              limit: limit ?? PAGE_SIZE,
               cursor: pageParam,
             },
           },

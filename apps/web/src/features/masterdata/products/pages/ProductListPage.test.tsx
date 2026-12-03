@@ -111,12 +111,11 @@ describe("ProductListPage row numbers", () => {
 describe("ProductListPage columns", () => {
   const headers = () => screen.getAllByRole("columnheader").map((header) => header.textContent);
 
-  it("starts with the row number and the nine everyday columns, not all sixteen", () => {
+  it("starts with the row number and the eight everyday columns (the SKU is under the name), not all sixteen", () => {
     renderPage();
     expect(headers()).toEqual([
       "No.",
       "Nama",
-      "SKU",
       "Pabrik",
       "Semua satuan",
       "Harga jual utama",
@@ -127,11 +126,24 @@ describe("ProductListPage columns", () => {
     ]);
   });
 
-  it("adds a column from the Kolom menu and remembers the choice", async () => {
+  it("shows the SKU under the name, and in a column of its own only when that column is on", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const nameCell = screen.getByRole("link", { name: "Paracetamol 500 mg" }).closest("td");
+    expect(nameCell).toHaveTextContent("OB-PAR500MG");
+
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
+    await user.click(screen.getByRole("checkbox", { name: "SKU" }));
+    expect(headers()).toContain("SKU");
+    expect(screen.getByRole("link", { name: "Paracetamol 500 mg" }).closest("td")).not.toHaveTextContent("OB-PAR500MG");
+    expect(screen.getAllByText("OB-PAR500MG")).toHaveLength(1);
+  });
+
+  it("adds a column from the table settings and remembers the choice", async () => {
     const user = userEvent.setup();
     const first = renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
     await user.click(screen.getByRole("checkbox", { name: "Barcode" }));
     expect(headers()).toContain("Barcode");
     expect(screen.getByText("8991234567890")).toBeInTheDocument();
@@ -145,7 +157,7 @@ describe("ProductListPage columns", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
     const menu = screen.getByRole("group", { name: "Kolom yang ditampilkan" });
     expect(within(menu).getAllByRole("checkbox")).toHaveLength(18); // 17 columns and "Pilih semua"
     for (const name of ["No. selalu tampil", "Nama selalu tampil", "Aksi selalu tampil"]) {
@@ -159,10 +171,10 @@ describe("ProductListPage columns", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
     const all = screen.getByRole("checkbox", { name: /Pilih semua/ });
     expect(all).toHaveProperty("indeterminate", true); // nine of sixteen are on at first
-    expect(screen.getByText("7 dari 14")).toBeInTheDocument();
+    expect(screen.getByText("6 dari 14")).toBeInTheDocument();
 
     await user.click(all);
     expect(headers()).toHaveLength(17);
@@ -178,18 +190,18 @@ describe("ProductListPage columns", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Kolom" }));
-    await user.click(screen.getByRole("checkbox", { name: "SKU" }));
-    expect(headers()).not.toContain("SKU");
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
+    await user.click(screen.getByRole("checkbox", { name: "Pabrik" }));
+    expect(headers()).not.toContain("Pabrik");
     await user.click(screen.getByRole("button", { name: "Kembalikan bawaan" }));
-    expect(headers()).toContain("SKU");
+    expect(headers()).toContain("Pabrik");
   });
 
-  it("closes the menu with Escape", async () => {
+  it("closes the dialog with Escape", async () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("button", { name: "Kolom" }));
+    await user.click(screen.getByRole("button", { name: "Atur kolom tabel" }));
     expect(screen.getByRole("group", { name: "Kolom yang ditampilkan" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "Kolom yang ditampilkan" })).not.toBeInTheDocument();
@@ -218,6 +230,7 @@ describe("ProductListPage", () => {
     renderPage();
 
     await user.type(screen.getByLabelText("Cari produk"), "parasetamol");
+    await user.click(screen.getByRole("button", { name: "Filter" }));
     await user.selectOptions(screen.getByLabelText("Jenis"), "drug");
     await user.selectOptions(screen.getByLabelText("Golongan obat"), "otc");
     await user.selectOptions(screen.getByLabelText("Status"), "false");

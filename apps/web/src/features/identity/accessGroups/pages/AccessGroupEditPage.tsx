@@ -1,13 +1,13 @@
 import { useNavigate, useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { PageError } from "@/shared/components/PageError";
+import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
-import { messageForError } from "@/shared/errorMessages";
+import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
-import { Alert } from "@/shared/ui/Alert";
-import { Spinner } from "@/shared/ui/Spinner";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import {
@@ -28,24 +28,56 @@ export function AccessGroupEditPage() {
   const updateGroup = useUpdateAccessGroup(accessGroupId);
 
   if (!accessGroupId) {
-    return <Alert>Grup akses tidak ditemukan.</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        message={messageForCode("ACCESS_GROUP_NOT_FOUND")}
+      />
+    );
   }
 
   if (group.isLoading || permissions.isLoading) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Ubah grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
 
   if (group.isError) {
-    return <Alert>{messageForError(group.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={group.error}
+        onRetry={() => void group.refetch()}
+      />
+    );
   }
 
   if (permissions.isError) {
-    return <Alert>{messageForError(permissions.error)}</Alert>;
+    return (
+      <PageError
+        title="Ubah grup akses"
+        back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+        error={permissions.error}
+        onRetry={() => void permissions.refetch()}
+      />
+    );
   }
 
   const data = group.data;
   if (!data) {
-    return <Spinner label="Memuat grup akses…" />;
+    return (
+    <PageLoading
+      title="Ubah grup akses"
+      back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
+      label="Memuat grup akses…"
+    />
+  );
   }
   const defaultValues = {
     name: data.name,
@@ -55,17 +87,10 @@ export function AccessGroupEditPage() {
 
   if (data.isBuiltin) {
     return (
-      <div>
+      <div className="space-y-6">
         <PageHeader
           back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
           title={data.name}
-          description="Grup bawaan Administrator."
-        />
-        <RecordMeta
-          createdAt={data.createdAt}
-          updatedAt={data.updatedAt}
-          createdBy={data.createdBy}
-          updatedBy={data.updatedBy}
         />
         <AccessGroupForm
           mode="edit"
@@ -73,7 +98,7 @@ export function AccessGroupEditPage() {
           permissions={permissions.data ?? []}
           defaultValues={defaultValues}
         />
-        <HistoryPanel entity="access_group" entityId={data.id} />
+        <HistoryPanel entity="access_group" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
       </div>
     );
   }
@@ -83,7 +108,6 @@ export function AccessGroupEditPage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={`Ubah ${data.name}`}
-        description="Ubah nama, status, dan izin grup."
       />
       <AccessGroupForm
         mode="edit"
@@ -99,7 +123,7 @@ export function AccessGroupEditPage() {
           navigate(PATHS.identity.accessGroups.list, flash(`Perubahan grup akses "${updated.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="access_group" entityId={data.id} />
+      <HistoryPanel entity="access_group" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

@@ -17,15 +17,27 @@ function renderCreate(onSubmit = vi.fn().mockResolvedValue(undefined)) {
 }
 
 describe("TaxRuleForm", () => {
-  it("keeps the rate a decimal string and submits it unchanged", async () => {
+  it("takes the rate with a decimal comma and submits the API decimal string", async () => {
     const user = userEvent.setup();
     const onSubmit = renderCreate();
 
-    await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN 11%");
-    await user.type(screen.getByLabelText("Tarif (%)"), "11.00");
+    await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN 11,5%");
+    await user.type(screen.getByLabelText("Tarif (%)"), "11,5");
+    expect(screen.getByLabelText("Tarif (%)")).toHaveValue("11,5");
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
-    expect(onSubmit).toHaveBeenCalledWith({ name: "PPN 11%", ratePercent: "11.00", isActive: true });
+    expect(onSubmit).toHaveBeenCalledWith({ name: "PPN 11,5%", ratePercent: "11.5", isActive: true });
+  });
+
+  it("shows a stored rate the Indonesian way, not as the API string", () => {
+    render(
+      <TaxRuleForm
+        mode="edit"
+        defaultValues={{ name: "PPN", ratePercent: "11.00", isActive: true }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(screen.getByLabelText("Tarif (%)")).toHaveValue("11");
   });
 
   it("rejects a rate above 100 and shows the message next to the rate field", async () => {
@@ -41,15 +53,15 @@ describe("TaxRuleForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it("rejects a decimal comma and keeps the dot hint next to the field", async () => {
+  it("asks for a rate when the field is empty", async () => {
     const user = userEvent.setup();
-    renderCreate();
+    const onSubmit = renderCreate();
 
-    await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN 11%");
-    await user.type(screen.getByLabelText("Tarif (%)"), "11,5");
+    await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN");
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
-    expect(await screen.findByText(/maksimal dua desimal dengan titik/)).toBeInTheDocument();
+    expect(await screen.findByText("Tarif wajib diisi.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("places TAX_RULE_NAME_TAKEN next to the name field, not in the banner", async () => {
@@ -60,7 +72,7 @@ describe("TaxRuleForm", () => {
     );
 
     await user.type(screen.getByLabelText("Nama aturan pajak"), "PPN 11%");
-    await user.type(screen.getByLabelText("Tarif (%)"), "11.00");
+    await user.type(screen.getByLabelText("Tarif (%)"), "11");
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
     const message = messageForCode("TAX_RULE_NAME_TAKEN");

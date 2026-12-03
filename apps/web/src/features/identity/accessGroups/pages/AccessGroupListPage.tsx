@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import { PATHS } from "@/paths";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
@@ -8,18 +7,20 @@ import { EditAction } from "@/shared/components/EditAction";
 import { ViewAction } from "@/shared/components/ViewAction";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
-import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime, formatNumber } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
-import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
-import { EmptyState, Spinner } from "@/shared/ui/Spinner";
+import { Spinner } from "@/shared/ui/Spinner";
+import { TextLink } from "@/shared/ui/TextLink";
+import { ListError } from "@/shared/list/ListError";
+import { ListEmpty } from "@/shared/list/ListEmpty";
 import {
   Table,
   TableBody,
@@ -54,6 +55,13 @@ export function AccessGroupListPage() {
     }
     return true;
   });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, status]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -69,10 +77,9 @@ export function AccessGroupListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Grup akses"
-        description="Nama grup dan izin yang diberikan kepada penggunanya."
         actions={
           <PermissionGate permission="identity.group.write">
             <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" />
@@ -89,21 +96,34 @@ export function AccessGroupListPage() {
           label: "Cari grup",
           placeholder: "Nama grup",
         }}
-        filters={
-          <div className="w-full sm:w-44">
-            <Label htmlFor="access-group-status">Status</Label>
-            <Select
-              id="access-group-status"
-              className="mt-1"
-              value={status}
-              onChange={(event) => setStatus(event.target.value as StatusFilter)}
-            >
-              <option value="all">Semua</option>
-              <option value="active">Aktif</option>
-              <option value="inactive">Nonaktif</option>
-            </Select>
-          </div>
-        }
+        filter={{
+          onReset: () => setStatus("all"),
+          active:
+            status === "all"
+              ? []
+              : [
+                  {
+                    key: "status",
+                    label: `Status: ${status === "active" ? "Aktif" : "Nonaktif"}`,
+                    onRemove: () => setStatus("all"),
+                  },
+                ],
+          fields: (
+            <div>
+              <Label htmlFor="access-group-status">Status</Label>
+              <Select
+                id="access-group-status"
+                className="mt-1"
+                value={status}
+                onChange={(event) => setStatus(event.target.value as StatusFilter)}
+              >
+                <option value="all">Semua</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+              </Select>
+            </div>
+          ),
+        }}
         onExportCsv={exportCsv}
         exportDisabled={filtered.length === 0}
       />
@@ -111,14 +131,26 @@ export function AccessGroupListPage() {
       {query.isLoading ? (
         <Spinner label="Memuat grup akses…" />
       ) : query.isError ? (
-        <Alert>{messageForError(query.error)}</Alert>
+        <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {filtered.length === 0 ? (
-              <EmptyState>Belum ada grup akses yang cocok.</EmptyState>
+              <ListEmpty
+                noun="grup akses"
+                hasFilter={Boolean(search || status !== "all")}
+                onReset={() => {
+                  setSearch("");
+                  setStatus("all");
+                }}
+                create={
+                  <PermissionGate permission="identity.group.write">
+                    <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" variant="secondary" />
+                  </PermissionGate>
+                }
+              />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -130,16 +162,14 @@ export function AccessGroupListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((group, index) => (
+                  {pager.rows.map((group, index) => (
                     <TableRow key={group.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
-                        <Link
-                          className="font-medium text-brand-blue-dark hover:underline"
-                          to={PATHS.identity.accessGroups.detail(group.id)}
+                        <TextLink to={PATHS.identity.accessGroups.detail(group.id)}
                         >
                           {group.name}
-                        </Link>
+                        </TextLink>
                         {group.isBuiltin && (
                           <Badge tone="neutral" className="ml-2">
                             Default
@@ -171,11 +201,7 @@ export function AccessGroupListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

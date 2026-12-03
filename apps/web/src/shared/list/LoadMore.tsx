@@ -18,7 +18,7 @@ export function LoadMore({ hasMore, isLoading, onClick }: LoadMoreProps) {
   }
   return (
     <div className="mt-4 flex justify-center print:hidden">
-      <Button variant="secondary" onClick={onClick} disabled={isLoading}>
+      <Button variant="secondary" onClick={onClick} loading={isLoading}>
         {isLoading ? "Memuat…" : "Muat lebih banyak"}
       </Button>
     </div>
