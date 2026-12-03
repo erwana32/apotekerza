@@ -75,7 +75,7 @@ For an index on several columns, list the columns in index order, joined by `_` 
 | Test | `<same name>.test.ts(x)` next to the file | `ProductListPage.test.tsx` |
 | Non-component file | `camelCase.ts` | `formatQuantity.ts` |
 
-- **Routes:** `/<module>/<resource-plural-kebab>`; list `/inventory/products`, new `/inventory/products/new`, detail `/inventory/products/:productId`, edit `/inventory/products/:productId/edit`. Always `new` (never `create`/`add`) and `:<entity>Id` (never `:id`).
+- **Routes:** `/<module>/<resource-plural-kebab>`; list `/inventory/products`, new `/inventory/products/new`, detail `/inventory/products/:productId`, edit `/inventory/products/:productId/edit`. Always `new` (never `create`/`add`) and `:<entity>Id` (never `:id`). **Exception:** a small master (a name and at most one more field: Kategori produk, Satuan, Gudang, Rak) has the list route only; its create and edit are a dialog, not routes (`docs/design-system.md`, section 3).
 - **Paths** come from one nested object: `PATHS.inventory.products.detail(id)`. No string literals in components.
 - One `routes.tsx` per module. Each route declares its permission (`permission: 'inventory.product.read'`).
 - The generated client in `packages/api-client` is never edited.

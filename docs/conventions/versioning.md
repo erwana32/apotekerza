@@ -3,7 +3,7 @@
 One version number for the whole system, set by a git tag. This document is the rule; the release steps are in the release runbook (created by Prompt 1.9 in `source/start-setup.md`).
 
 - **Status:** Decided, not yet implemented. Decided by the developer on 2026-12-02: one app-wide version by git tag; tagging starts after Phase 1 is finished (first tag `v0.1.0`); nothing is tagged before that.
-- **Also decided on 2026-12-02:** `GET /api/v1/health` is public and returns the tag string as `version` (nothing else about the build); "Tentang" is an entry in the user area of the shell. Reconsider the first if the server is ever exposed beyond the pharmacy network.
+- **Also decided on 2026-12-02:** `GET /api/v1/health` is public and returns the tag string as `version` (nothing else about the build); "Tentang" is an entry in the account menu of the top bar. Reconsider the first if the server is ever exposed beyond the pharmacy network.
 - **Scope:** backend, web app, `api-client`, the API contract, and the database schema ship and are numbered together. Documents are not versioned (git history and ADRs are their history).
 
 ## 1. One number, one source
@@ -41,7 +41,7 @@ Before `v1.0.0` the system is in initial development: anything may change betwee
 From Prompt 1.9 on:
 
 - **Backend:** `internal/platform/version` holds `Version` (default `dev`), set at build time with `-ldflags "-X ..."`. The server logs it at start, and `GET /api/v1/health` returns it as `version` (the tag string only: no commit hash, no machine details).
-- **Web:** the build receives `APP_VERSION` and shows it in a small, quiet place the user can find ("Tentang" in the user area of the shell) so a problem report can name it. It is the same string as the backend's.
+- **Web:** the build receives `APP_VERSION` and shows it in a small, quiet place the user can find ("Tentang" in the account menu of the top bar) so a problem report can name it. It is the same string as the backend's.
 - **Images:** the Docker images carry the label `org.opencontainers.image.version`.
 - **Make:** `make version` prints the version a build would get; `make version-exact` fails unless the tree is clean and `HEAD` is exactly a release tag. Production builds use `version-exact`.
 

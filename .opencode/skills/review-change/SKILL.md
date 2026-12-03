@@ -37,7 +37,10 @@ Read-only. Use `git diff`, `git log`, `git show`. Do not edit files.
 **UI (docs/design-system.md)**
 - Does the screen reuse the shared blocks (`shared/ui`, `shared/list`, `shared/history`, `PageHeader`) instead of a second implementation? Does it follow the list, form, and document patterns, with empty, loading, and error states in Indonesian?
 - Colours only from tokens (`make check-design` passes)? Blue = action, pink = hover, green = selected; state not by colour alone; focus ring kept; keyboard reachable?
-- Write actions hidden or disabled without the permission; deferred features shown disabled with a note; deactivation is a status, not a delete?
+- Write actions hidden without the permission; a record without write permission shown as values (view mode or a data card), not a greyed-out form; deferred features **not drawn** (module document only); deactivation is a status, not a delete?
+- Header: back arrow, no subtitle, no created/changed line; form buttons through `FormToolbar` (title row, bottom bar on a phone); the list has the pager, a frozen header, and the "No." column?
+- Every mutation wrapped in `unwrap(await api.X(...))`? Every number field a `DecimalInput` form (no `5.0000` shown)? A new audited field labelled in `historyFormat.ts`? A new format rule in the `zod` schema, the Go domain, and `openapi.yaml` alike?
+- `pnpm exec tsc -b` run (`make check` does not)? Screen looked at at desktop, about 960 px, and phone width?
 - Numbers, money, and dates through `shared/format`; error text through `shared/errorMessages`; the home screen is named Dashboard?
 
 **Money and numbers**
