@@ -100,6 +100,7 @@ export function DecimalInput({
         inputMode="decimal"
         autoComplete="off"
         data-decimal=""
+        data-prefix={prefix ? "" : undefined}
         className={cn("text-right tabular-nums", prefix && "pl-9", suffix && "pr-8")}
         value={text}
         onFocus={(event) => {

@@ -120,6 +120,9 @@
 .view-mode input:disabled:not([type="checkbox"]):not([type="radio"]),
 .view-mode select:disabled {
   border-color: transparent;
+  /* The marker of a value: a hairline under it, so an empty one is still seen as a field with nothing in it. */
+  border-bottom-color: var(--color-line-strong);
+  border-radius: 0;
   background-color: transparent;
   padding-left: 0;
   color: var(--color-ink);
@@ -127,7 +130,8 @@
   opacity: 1;
 }
 
-.view-mode input[data-money]:disabled {
+/* An amount keeps the room of its "Rp". */
+.view-mode input[data-prefix]:disabled {
   padding-left: 2.25rem;
 }
 
@@ -142,12 +146,27 @@
 
 .view-mode textarea:disabled {
   border-color: transparent;
+  border-bottom-color: var(--color-line-strong);
+  border-radius: 0;
   background-color: transparent;
   padding-left: 0;
   color: var(--color-ink);
   -webkit-text-fill-color: var(--color-ink);
   opacity: 1;
   resize: none;
+}
+
+/*
+ * In view mode the label is the quiet part and the value the strong part: the
+ * label of a field is muted, and the red "required" mark goes, because nothing
+ * can be filled in. (A label that holds a checkbox or switch is the value itself.)
+ */
+.view-mode label:not(:has(input)) {
+  color: var(--color-ink-muted);
+}
+
+.view-mode label::after {
+  content: none;
 }
 
 /* View mode keeps the type row and the switches at full strength: the selected value must be readable. */

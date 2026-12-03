@@ -404,7 +404,7 @@ export function ProductForm({
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-[minmax(0,1fr)_6rem_2.25rem] gap-x-2 text-xs font-semibold text-ink-muted">
-                <span className="after:ml-0.5 after:text-danger after:content-['*']">Nama satuan</span>
+                <span className={readOnly ? undefined : "after:ml-0.5 after:text-danger after:content-['*']"}>Nama satuan</span>
                 <span>Faktor</span>
                 <span />
               </div>
