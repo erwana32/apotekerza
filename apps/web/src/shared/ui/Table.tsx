@@ -18,7 +18,7 @@ export type TableProps = TableHTMLAttributes<HTMLTableElement> & {
   /**
    * One line per cell and frozen edges: the first two columns (the row number "No." and the name, so the 3.5 rem of the number column is also the left offset of the name) and the last column (the actions): a table wider than its frame
    * scrolls sideways instead of breaking money, codes, and headings over several
-   * lines. Use it for lists with many columns.
+   * lines. Use it for lists with many columns. Put the table in a `Card` with `overflow-hidden`: the frozen cells and the header have a square fill that would otherwise show outside the card's rounded corners.
    */
   scrollX?: boolean;
 };

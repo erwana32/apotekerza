@@ -227,7 +227,7 @@ export function ProductListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {products.length === 0 ? (
               <ListEmpty
