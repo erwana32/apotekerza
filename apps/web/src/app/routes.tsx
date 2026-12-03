@@ -1,4 +1,4 @@
-import { LayoutDashboard } from "lucide-react";
+import { ChartNoAxesCombined } from "lucide-react";
 
 import { DashboardPage } from "@/app/pages/DashboardPage";
 import { identityRoutes } from "@/features/identity/routes";
@@ -19,7 +19,7 @@ export const appRoutes: AppRoute[] = [
     element: <DashboardPage />,
     // Dashboard is a group like Identitas and Master Data: it will get more
     // screens later, so the first one is "Ringkasan" inside the group.
-    menu: { group: "Dashboard", label: "Ringkasan", groupIcon: LayoutDashboard },
+    menu: { group: "Dashboard", label: "Ringkasan", groupIcon: ChartNoAxesCombined },
   },
   ...identityRoutes,
   ...masterdataRoutes,
