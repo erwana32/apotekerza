@@ -13,7 +13,8 @@ import { historyKeys } from "@/shared/history/useEntityHistory";
 import type { SkuSearchPage } from "../resolveSkuCollision";
 
 /** One page size for the product list; the screen appends with LoadMore. */
-const PAGE_SIZE = 50;
+/** The API serves at most 100 rows at a time; the list cuts its own pages from what is loaded (`usePagedRows`). */
+const PAGE_SIZE = 100;
 
 /** Server-side filters of ListProducts; an absent filter means no filter. */
 export type ProductListParams = {

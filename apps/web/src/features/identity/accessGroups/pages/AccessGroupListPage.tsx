@@ -10,7 +10,8 @@ import { downloadCsv } from "@/shared/csv";
 import { formatDateTime, formatNumber } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
@@ -53,6 +54,13 @@ export function AccessGroupListPage() {
       return !group.isActive;
     }
     return true;
+  });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, status]),
   });
 
   const exportCsv = () => {
@@ -125,7 +133,7 @@ export function AccessGroupListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {filtered.length === 0 ? (
               <ListEmpty
@@ -142,7 +150,7 @@ export function AccessGroupListPage() {
                 }
               />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -154,9 +162,9 @@ export function AccessGroupListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((group, index) => (
+                  {pager.rows.map((group, index) => (
                     <TableRow key={group.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
                         <TextLink to={PATHS.identity.accessGroups.detail(group.id)}
                         >
@@ -193,11 +201,7 @@ export function AccessGroupListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

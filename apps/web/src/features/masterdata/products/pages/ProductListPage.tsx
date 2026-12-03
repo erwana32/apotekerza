@@ -17,7 +17,8 @@ import { ColumnPicker } from "@/shared/list/ColumnPicker";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Badge } from "@/shared/ui/Badge";
@@ -102,6 +103,13 @@ export function ProductListPage() {
   const show = columns.isVisible;
   const query = useProductList(params);
   const products = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const pager = usePagedRows({
+    rows: products,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -281,9 +289,9 @@ export function ProductListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {products.map((product, index) => (
+                  {pager.rows.map((product, index) => (
                     <TableRow key={product.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
                         <TextLink to={PATHS.masterdata.products.detail(product.id)}
                         >
@@ -356,11 +364,7 @@ export function ProductListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

@@ -8,6 +8,8 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { downloadCsv } from "@/shared/csv";
 import { formatDecimalString } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { ListToolbar } from "@/shared/list/ListToolbar";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
@@ -50,6 +52,13 @@ export function TaxRuleListPage() {
     const matchesStatus =
       status === "all" || (status === "active" ? rule.isActive : !rule.isActive);
     return matchesSearch && matchesStatus;
+  });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: false,
+    isFetchingMore: false,
+    fetchMore: () => undefined,
+    resetKey: JSON.stringify([search, status]),
   });
 
   const exportCsv = () => {
@@ -123,7 +132,7 @@ export function TaxRuleListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {rules.length === 0 ? (
               <ListEmpty
@@ -146,7 +155,7 @@ export function TaxRuleListPage() {
                 }}
               />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -159,9 +168,9 @@ export function TaxRuleListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((rule, index) => (
+                  {pager.rows.map((rule, index) => (
                     <TableRow key={rule.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
                         <TextLink to={PATHS.masterdata.taxRules.detail(rule.id)}
                         >
@@ -191,6 +200,8 @@ export function TaxRuleListPage() {
           </CardContent>
         </Card>
       )}
+
+      <ListPager pager={pager} />
     </div>
   );
 }

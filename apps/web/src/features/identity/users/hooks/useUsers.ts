@@ -5,7 +5,8 @@ import { api, unwrap } from "@/shared/apiClient";
 import { historyKeys } from "@/shared/history/useEntityHistory";
 
 /** One page size for the user list; the screen appends with LoadMore. */
-const PAGE_SIZE = 50;
+/** The API serves at most 100 rows at a time; the list cuts its own pages from what is loaded (`usePagedRows`). */
+const PAGE_SIZE = 100;
 
 /** Every cache key of the user resource lives here (apps/web/AGENTS.md). */
 export const userKeys = {

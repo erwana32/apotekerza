@@ -12,7 +12,8 @@ import { downloadCsv } from "@/shared/csv";
 import { formatDateTime } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
@@ -60,6 +61,13 @@ export function UserListPage() {
       return !user.isActive;
     }
     return true;
+  });
+  const pager = usePagedRows({
+    rows: filtered,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, status]),
   });
 
   const exportCsv = () => {
@@ -133,7 +141,7 @@ export function UserListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {filtered.length === 0 ? (
               <ListEmpty
@@ -150,7 +158,7 @@ export function UserListPage() {
                 }
               />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -163,9 +171,9 @@ export function UserListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {filtered.map((user, index) => (
+                  {pager.rows.map((user, index) => (
                     <TableRow key={user.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
                         <TextLink to={PATHS.identity.users.detail(user.id)}
                         >
@@ -194,11 +202,7 @@ export function UserListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }

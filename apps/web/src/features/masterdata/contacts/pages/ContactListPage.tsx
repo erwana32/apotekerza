@@ -11,7 +11,8 @@ import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
 import type { ActiveFilter } from "@/shared/list/FilterDialog";
 import { ListToolbar } from "@/shared/list/ListToolbar";
-import { LoadMore } from "@/shared/list/LoadMore";
+import { ListPager } from "@/shared/list/ListPager";
+import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent } from "@/shared/ui/Card";
@@ -49,6 +50,13 @@ export function ContactListPage() {
   const contacts = (query.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (contact) => !pbf || contact.isPbf,
   );
+  const pager = usePagedRows({
+    rows: contacts,
+    hasMore: Boolean(query.hasNextPage),
+    isFetchingMore: query.isFetchingNextPage,
+    fetchMore: () => void query.fetchNextPage(),
+    resetKey: JSON.stringify([debouncedSearch, supplier, customer, pbf]),
+  });
 
   const exportCsv = () => {
     downloadCsv(
@@ -146,7 +154,7 @@ export function ContactListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card>
+        <Card className="overflow-hidden">
           <CardContent className="p-0">
             {contacts.length === 0 ? (
               <ListEmpty
@@ -165,7 +173,7 @@ export function ContactListPage() {
                 }
               />
             ) : (
-              <Table>
+              <Table stickyHeader scrollX>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
@@ -180,9 +188,9 @@ export function ContactListPage() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {contacts.map((contact, index) => (
+                  {pager.rows.map((contact, index) => (
                     <TableRow key={contact.id}>
-                      <NumberCell index={index} />
+                      <NumberCell index={pager.offset + index} />
                       <TableCell>
                         <TextLink to={PATHS.masterdata.contacts.detail(contact.id)}
                         >
@@ -213,11 +221,7 @@ export function ContactListPage() {
         </Card>
       )}
 
-      <LoadMore
-        hasMore={Boolean(query.hasNextPage)}
-        isLoading={query.isFetchingNextPage}
-        onClick={() => void query.fetchNextPage()}
-      />
+      <ListPager pager={pager} />
     </div>
   );
 }
