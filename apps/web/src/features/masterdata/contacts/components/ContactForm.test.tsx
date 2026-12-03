@@ -207,3 +207,61 @@ describe("ContactForm phone number", () => {
     expect(await screen.findByText(/diawali 08/)).toBeInTheDocument();
   });
 });
+
+describe("ContactForm email", () => {
+  const fill = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText("Nama kontak"), "Toko Sehat");
+    await user.click(screen.getByLabelText("Pelanggan"));
+  };
+
+  it.each(["kontak.contoh.id", "kontak@contoh", "kon tak@contoh.id", "kon..tak@contoh.id", "a@b@contoh.id", "kontak@contoh.i"])(
+    "rejects %s with a message under the box",
+    async (address) => {
+      const user = userEvent.setup();
+      const onSubmit = renderCreate();
+      await fill(user);
+
+      await user.type(screen.getByLabelText("Email"), address);
+      await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+      expect(await screen.findByText("Format email tidak valid. Contoh: nama@contoh.id")).toBeInTheDocument();
+      expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["kontak@contoh.id", "nama.belakang+toko@mail.contoh.co.id"])("accepts %s", async (address) => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+
+    await user.type(screen.getByLabelText("Email"), address);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].email).toBe(address);
+  });
+
+  it("lets the email stay empty, because it is optional", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderCreate();
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].email).toBe("");
+  });
+
+  it("shows the message of the server under the email box", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi
+      .fn()
+      .mockRejectedValue(new ApiError("VALIDATION_FAILED", 422, { field: "email", reason: "x" }));
+    renderCreate(onSubmit);
+    await fill(user);
+    await user.type(screen.getByLabelText("Email"), "kontak@contoh.id");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText("Format email tidak valid. Contoh: nama@contoh.id")).toBeInTheDocument();
+  });
+});

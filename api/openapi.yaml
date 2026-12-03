@@ -1300,6 +1300,9 @@ components:
           description: Digits only, starting with 08, 10 to 13 digits in all. Older rows may hold another format; they are corrected on the next edit.
         email:
           type: string
+          maxLength: 254
+          pattern: '^[A-Za-z0-9]+([._%+-][A-Za-z0-9]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$'
+          description: A plain address such as name@example.id. Older rows may hold another format; they are corrected on the next edit.
         notes:
           type: string
         isActive:
@@ -1327,6 +1330,9 @@ components:
           description: Digits only, starting with 08, 10 to 13 digits in all. Older rows may hold another format; they are corrected on the next edit.
         email:
           type: string
+          maxLength: 254
+          pattern: '^[A-Za-z0-9]+([._%+-][A-Za-z0-9]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$'
+          description: A plain address such as name@example.id. Older rows may hold another format; they are corrected on the next edit.
         notes:
           type: string
         isActive:

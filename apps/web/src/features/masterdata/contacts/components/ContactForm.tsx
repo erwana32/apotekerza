@@ -16,6 +16,7 @@ import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 import {
   contactFormSchema,
   digitsOnly,
+  EMAIL_RULE,
   PHONE_RULE,
   type ContactFormValues,
 } from "../schemas/contactFormSchema";
@@ -27,11 +28,12 @@ const FIELD_MESSAGES: Record<string, string> = {
   isCustomer: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isPbf: "PBF hanya dapat dipilih untuk pemasok.",
   phone: PHONE_RULE,
+  email: EMAIL_RULE,
   isActive: "Status kontak tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */
-const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf", "phone"]);
+const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf", "phone", "email"]);
 
 export type ContactFormProps = {
   mode: "create" | "edit";
@@ -157,10 +159,17 @@ export function ContactForm({
                   id="contact-email"
                   className="mt-1"
                   type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   placeholder="Misalnya kontak@contoh.id"
                   disabled={readOnly}
+                  invalid={Boolean(errors.email)}
+                  aria-describedby={errors.email ? "contact-email-error" : undefined}
                   {...register("email")}
                 />
+                {errors.email && <FieldError id="contact-email-error">{errors.email.message}</FieldError>}
               </div>
             </div>
 
