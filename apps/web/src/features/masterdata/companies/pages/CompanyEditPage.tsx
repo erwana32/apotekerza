@@ -7,6 +7,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { flash } from "@/shared/list/flashState";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { CompanyForm } from "../components/CompanyForm";
 import { useCompany, useUpdateCompany } from "../hooks/useCompany";
@@ -84,7 +85,7 @@ export function CompanyEditPage() {
           navigate(PATHS.masterdata.companies.detail(company.id), flash("Data perusahaan disimpan."));
         }}
       />
-      <HistoryPanel entity="company" entityId={data.id} />
+      <HistoryPanel entity="company" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { AccessGroupForm } from "../components/AccessGroupForm";
 import {
@@ -97,7 +98,7 @@ export function AccessGroupEditPage() {
           permissions={permissions.data ?? []}
           defaultValues={defaultValues}
         />
-        <HistoryPanel entity="access_group" entityId={data.id} />
+        <HistoryPanel entity="access_group" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
       </div>
     );
   }
@@ -122,7 +123,7 @@ export function AccessGroupEditPage() {
           navigate(PATHS.identity.accessGroups.list, flash(`Perubahan grup akses "${updated.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="access_group" entityId={data.id} />
+      <HistoryPanel entity="access_group" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

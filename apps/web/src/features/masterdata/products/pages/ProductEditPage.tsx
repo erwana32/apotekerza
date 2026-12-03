@@ -8,6 +8,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { ProductForm } from "../components/ProductForm";
 import { useProduct, useUpdateProduct } from "../hooks/useProducts";
@@ -87,7 +88,7 @@ export function ProductEditPage() {
           navigate(PATHS.masterdata.products.list, flash(`Perubahan produk "${updated.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="product" entityId={product.id} />
+      <HistoryPanel entity="product" entityId={product.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

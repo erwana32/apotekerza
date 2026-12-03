@@ -10,6 +10,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { UserForm } from "../components/UserForm";
 import { useUpdateUser, useUser } from "../hooks/useUsers";
@@ -116,7 +117,7 @@ export function UserEditPage() {
           navigate(PATHS.identity.users.list, flash(`Perubahan pengguna "${updated.displayName}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="user" entityId={data.id} groupNames={names} />
+      <HistoryPanel entity="user" entityId={data.id} groupNames={names} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

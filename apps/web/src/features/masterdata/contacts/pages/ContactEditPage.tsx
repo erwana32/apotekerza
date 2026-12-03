@@ -7,6 +7,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { ContactForm } from "../components/ContactForm";
 import { useContact, useUpdateContact } from "../hooks/useContacts";
@@ -85,7 +86,7 @@ export function ContactEditPage() {
           navigate(PATHS.masterdata.contacts.list, flash(`Perubahan kontak "${contact.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="contact" entityId={data.id} />
+      <HistoryPanel entity="contact" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

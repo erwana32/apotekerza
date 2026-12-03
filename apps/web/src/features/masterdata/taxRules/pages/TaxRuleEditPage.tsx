@@ -7,6 +7,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
+import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { TaxRuleForm } from "../components/TaxRuleForm";
 import { useTaxRule, useUpdateTaxRule } from "../hooks/useTaxRules";
@@ -79,7 +80,7 @@ export function TaxRuleEditPage() {
           navigate(PATHS.masterdata.taxRules.list, flash(`Perubahan aturan pajak "${rule.name}" disimpan.`));
         }}
       />
-      <HistoryPanel entity="tax_rule" entityId={data.id} />
+      <HistoryPanel entity="tax_rule" entityId={data.id} limit={EDIT_HISTORY_LIMIT} />
     </div>
   );
 }

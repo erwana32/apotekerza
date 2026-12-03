@@ -87,3 +87,37 @@ describe("HistoryPanel", () => {
     expect(get).not.toHaveBeenCalled();
   });
 });
+
+describe("HistoryPanel with a limit (the edit screens)", () => {
+  const many = Array.from({ length: 8 }, (_, index) => ({
+    ...event,
+    id: `01a230ac-0000-7000-8000-0000000001${index}`,
+    createdAt: `2026-11-30T1${index}:00:00Z`,
+    changes: { displayName: { from: null, to: `Nama ${index}` } },
+  }));
+
+  function renderLimited(limit: number) {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={client}>
+        <HistoryPanel entity="user" entityId={event.entityId} limit={limit} />
+      </QueryClientProvider>,
+    );
+  }
+
+  it("asks for only the latest changes, shows no more than the limit, and has no Muat lebih banyak", async () => {
+    get.mockImplementation(async (path: string, options?: { params?: { query?: { limit?: number } } }) => {
+      if (path === "/api/v1/identity/audit-events") {
+        return { data: { items: many.slice(0, options?.params?.query?.limit ?? 20), nextCursor: "more" } };
+      }
+      return { data: { displayName: "Admin Uji" } };
+    });
+    renderLimited(3);
+
+    expect(await screen.findByRole("heading", { name: "Riwayat terakhir" })).toBeInTheDocument();
+    expect(await screen.findAllByText(/oleh/)).toHaveLength(3);
+    expect(screen.queryByRole("button", { name: /Muat lebih banyak/ })).not.toBeInTheDocument();
+    const call = get.mock.calls.find(([path]) => path === "/api/v1/identity/audit-events");
+    expect(call?.[1].params.query.limit).toBe(3);
+  });
+});
