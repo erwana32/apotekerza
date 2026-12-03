@@ -20,7 +20,7 @@ src/
 ## Rules
 
 - **The API is reached only through `packages/api-client`** (generated, never edited). Do not hand-write `fetch` calls to endpoints.
-- **Routes:** `/<module>/<resource-plural-kebab>`, add `/new`, detail `/:<entity>Id`, edit `/:<entity>Id/edit`. Never `create`/`add`, never `:id`. Paths come only from `PATHS` (e.g. `PATHS.inventory.products.detail(id)`), never as string literals in components.
+- **Routes:** `/<module>/<resource-plural-kebab>`, add `/new`, detail `/:<entity>Id`, edit `/:<entity>Id/edit`. Never `create`/`add`, never `:id`. A small master (Kategori produk, Satuan, Gudang, Rak) has the list route only and edits in a dialog (`docs/design-system.md`, section 3). Paths come only from `PATHS` (e.g. `PATHS.inventory.products.detail(id)`), never as string literals in components.
 - **Permission per route:** every route declares `permission: '<module>.<resource>.<action>'`. The route guard and the menu read it. Hiding a button in the UI is not security: the backend always checks too.
 - **One `routes.tsx` per module.** There are no per-role route files: roles are access groups the Administrator can change.
 - **Screen pattern (ADR-0010):** every resource has a list view (search, filters, grouping, CSV export, print) and a form view; documents also show their history. No kanban views.
