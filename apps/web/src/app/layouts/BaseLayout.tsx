@@ -1,4 +1,4 @@
-import { ChevronDown, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
 
@@ -107,7 +107,7 @@ export function BaseLayout() {
     : menuOpen
       ? "Tutup menu"
       : "Buka menu";
-  const ToggleIcon = wide ? (collapsed ? PanelLeftOpen : PanelLeftClose) : menuOpen ? X : Menu;
+  const ToggleIcon = wide ? (collapsed ? ChevronsRight : ChevronsLeft) : menuOpen ? X : Menu;
   const onToggle = wide ? toggle : () => setMenuOpen((open) => !open);
   const toggleExpanded = wide ? !collapsed : menuOpen;
 
