@@ -11,7 +11,7 @@ The project is built with AI assistance and the AI must follow the architecture 
 
 The AI tool is OpenCode (v2).
 
-- **Rules** live in `AGENTS.md`: a short root file plus nested files in `apps/backend`, `apps/web`, `api`, and `deploy`. OpenCode loads nested files when an agent works in that area, and does not import `@file` references, so the one always-loaded extra file is `docs/conventions/naming.md` via `instructions` in `opencode.json`.
+- **Rules** live in `AGENTS.md`: a short root file plus nested files in `apps/backend`, `apps/web`, `api`, and `deploy`. OpenCode loads nested files when an agent works in that area, and does not import `@file` references, so the always-loaded extra files are `docs/conventions/naming.md`, `docs/README.md`, and `docs/design-system.md`, listed in `instructions` in `opencode.json`.
 - **Skills** live in `.opencode/skills/<name>/SKILL.md`, OpenCode's own recommended location. Nothing is kept in `.agents/`. Skill names are kebab-case and equal to the folder name.
 - **Agents** live in `.opencode/agents/`: a read-only `reviewer`; the built-in `plan` agent is overridden to be read-only in `opencode.json`. Only agent definitions go in that folder: OpenCode registers every Markdown file there as an agent (verified), so skills must not be placed in it.
 - **Permissions** in `opencode.json` deny `git push` and destructive commands, ask before `git commit`, deny hand edits of generated code, and ask before editing existing migrations.
@@ -33,3 +33,4 @@ The AI tool is OpenCode (v2).
 ## Change log
 
 - 2026-11-25: moved skills from `.agents/skills/` to `.opencode/skills/`.
+- 2026-12-03: the always-loaded `instructions` grew from `naming.md` alone to `naming.md`, `docs/README.md`, and `docs/design-system.md` (documentation rules and the UI standard are needed in almost every change); the Decision text was brought in line with `opencode.json`.

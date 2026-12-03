@@ -7,7 +7,7 @@ Copy-paste prompts for building apotekerza with an AI coding tool, one phase and
 1. Work **one prompt at a time**, in order. Each prompt is one reviewable slice.
 2. Start every new chat session with the **Session preamble** below, then paste the prompt.
 3. Make the AI **plan first and work step by step** (teaching mode, see `AGENTS.md`). It announces each step, proposes designs (tables, endpoints, rules) before writing them, waits for your OK, and explains afterwards. Say **"batch mode"** to let it do several steps at once, and **"teaching mode"** to go back.
-4. One branch per slice: `slice/<short-description>`. Merge only when `make check` is green.
+4. One branch per slice: `<type>/<short-description>`, for example `feat/inventory-batches` (`docs/conventions/naming.md`, section 6). Merge only when `make check` is green.
 5. After each slice run the **Review prompt**, fix findings, then commit yourself. The AI never pushes and always asks before committing.
 6. If the AI breaks a hard rule from `AGENTS.md`, stop it and paste the **Drift prompt**.
 7. **Before each phase, write its PRD** in `docs/prd/phase-<N>-<name>.md` (goal, scope, screens, rules, acceptance criteria). The project is built step by step, so detail each phase when you reach it. The AI reads the PRD first; where it disagrees with a module doc, the PRD wins and the AI updates the module doc.

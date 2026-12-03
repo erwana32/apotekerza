@@ -13,6 +13,7 @@
 
 - Path: `/api/v1/<module>/<resource-plural-kebab>`, e.g. `/api/v1/inventory/stock-batches`. Non-CRUD actions are noun sub-resources (`POST /api/v1/purchase/goods-receipts`), not verbs in the path.
 - `operationId`: `VerbNoun` PascalCase, **unique across the whole spec** (`ListProducts`, `ReceiveGoods`). Standard verbs: `List`, `Get`, `Create`, `Update`, `Delete`; otherwise a domain verb (`Receive`, `Post`, `Void`).
+- Update verbs: `PUT` replaces every editable field, so the request carries them all (masterdata: `UpdateProduct`, `UpdateContact`, `UpdateTaxRule`, `UpdateCompany`). `PATCH` is used only where an optional field left out must keep its current value (identity: `UpdateUser` with `groupIds`, `UpdateAccessGroup` with `permissions`). A new resource uses `PUT` unless it needs that partial behaviour; both are `Update<Noun>` and need `x-permission` like any operation.
 - Schemas: PascalCase (`Product`, `CreateProductRequest`, `ProductList`). JSON properties are `camelCase`.
 - Every operation declares its permission with the extension `x-permission: <module>.<resource>.<action>`. An operation that needs no session also sets `x-public: true` (e.g. `GetHealth` uses `x-permission: platform.health.read` and `x-public: true`).
 - Reuse the shared components: `Error`, `Money`, `Quantity`, and the `Limit` and `Cursor` parameters. Do not redefine money or quantity types per endpoint.
