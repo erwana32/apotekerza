@@ -7,6 +7,11 @@ export type TooltipProps = {
   content: string;
   /** Where the bubble appears. Default: below. */
   side?: "top" | "bottom";
+  /**
+   * How the bubble lines up with the element. `center` (default) is right for most; use `start` for an
+   * element at the left edge of the content, where a centred bubble would slide under the sidebar.
+   */
+  align?: "center" | "start";
   /** The single element that the tooltip describes; it receives `aria-describedby`. */
   children: ReactElement<{ "aria-describedby"?: string }>;
   className?: string;
@@ -24,7 +29,7 @@ const SIDES = {
  * the user must know: an icon button still needs its own `aria-label`, and a
  * rule the user needs to follow belongs in a `FieldHint`.
  */
-export function Tooltip({ content, side = "bottom", children, className }: TooltipProps) {
+export function Tooltip({ content, side = "bottom", align = "center", children, className }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
@@ -46,7 +51,8 @@ export function Tooltip({ content, side = "bottom", children, className }: Toolt
         role="tooltip"
         hidden={!open}
         className={cn(
-          "pointer-events-none absolute left-1/2 z-50 w-max max-w-56 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-normal text-white shadow-md",
+          "pointer-events-none absolute z-50 w-max max-w-56 rounded-md bg-ink px-2 py-1 text-xs font-normal text-white shadow-md",
+          align === "start" ? "left-0" : "left-1/2 -translate-x-1/2",
           SIDES[side],
         )}
       >

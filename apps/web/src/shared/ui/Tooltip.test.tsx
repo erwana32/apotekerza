@@ -39,4 +39,15 @@ describe("Tooltip", () => {
     await user.unhover(screen.getByRole("button", { name: "Hapus" }));
     expect(tip).not.toBeVisible();
   });
+
+  it("can line up with the start of its element, so a bubble at the left edge stays out from under the sidebar", () => {
+    render(
+      <Tooltip content="Perkecil sidebar" align="start">
+        <button aria-label="Menu">M</button>
+      </Tooltip>,
+    );
+    const tip = screen.getByText("Perkecil sidebar", { selector: "[role=tooltip]" });
+    expect(tip).toHaveClass("left-0");
+    expect(tip).not.toHaveClass("-translate-x-1/2");
+  });
 });

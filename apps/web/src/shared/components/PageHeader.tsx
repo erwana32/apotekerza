@@ -46,7 +46,7 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
     >
       <div className="flex min-w-0 items-start gap-2">
         {back && (
-          <Tooltip content={`Kembali ke ${back.label}`}>
+          <Tooltip content={`Kembali ke ${back.label}`} align="start">
             <Button
               asChild
               variant="ghost"

@@ -178,7 +178,7 @@ export function BaseLayout() {
   // One button for every screen size and both states: on a wide screen it sits at the left of the
   // top bar, so it does not jump when the sidebar widens or narrows; on a phone it is in the bar.
   const toggleButton = (
-    <Tooltip content={toggleLabel} side="bottom">
+    <Tooltip content={toggleLabel} side="bottom" align="start">
       <Button
         variant="ghost"
         size="icon"
