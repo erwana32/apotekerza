@@ -45,9 +45,9 @@ export function ListToolbar({
   return (
     <div className="mb-3 print:hidden">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
+        <div className="flex basis-full items-center gap-2 sm:flex-1 sm:basis-0 sm:flex-wrap">
           {search && (
-            <div className="relative w-full sm:w-96">
+            <div className="relative min-w-0 flex-1 sm:w-96 sm:flex-none">
               <Search
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
