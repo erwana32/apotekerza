@@ -137,7 +137,7 @@ func (s *Service) GetUser(ctx context.Context, id uuid.UUID) (domain.User, error
 	if err != nil {
 		return domain.User{}, asDomainError(err)
 	}
-	return toDomainUser(row.IdentityUser, groupIDs, row.CreatedByName, row.UpdatedByName), nil
+	return toDomainUser(row.IDUser, groupIDs, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // ListUsersInput is the paged list request.
@@ -181,14 +181,14 @@ func (s *Service) ListUsers(ctx context.Context, in ListUsersInput) (UserPage, e
 	page := UserPage{}
 	if len(rows) > in.Limit {
 		rows = rows[:in.Limit]
-		next := rows[len(rows)-1].IdentityUser.Username
+		next := rows[len(rows)-1].IDUser.Username
 		cursor := encodeCursor(next)
 		page.NextCursor = &cursor
 	}
 
 	userIDs := make([]uuid.UUID, 0, len(rows))
 	for _, row := range rows {
-		userIDs = append(userIDs, row.IdentityUser.ID)
+		userIDs = append(userIDs, row.IDUser.ID)
 	}
 	groupsByUser, err := store.New(s.pool).ListGroupIDsForUsers(ctx, userIDs)
 	if err != nil {
@@ -196,7 +196,7 @@ func (s *Service) ListUsers(ctx context.Context, in ListUsersInput) (UserPage, e
 	}
 	for _, row := range rows {
 		page.Items = append(page.Items,
-			toDomainUser(row.IdentityUser, groupsByUser[row.IdentityUser.ID], row.CreatedByName, row.UpdatedByName))
+			toDomainUser(row.IDUser, groupsByUser[row.IDUser.ID], row.CreatedByName, row.UpdatedByName))
 	}
 	return page, nil
 }
@@ -239,7 +239,7 @@ func (s *Service) UpdateUser(ctx context.Context, actor *SessionContext, in Upda
 		if err != nil {
 			return err
 		}
-		before := beforeRow.IdentityUser
+		before := beforeRow.IDUser
 
 		user, err := queries.UpdateUser(ctx, gen.UpdateUserParams{
 			ID:          in.ID,
@@ -362,7 +362,7 @@ func (s *Service) assignGroups(ctx context.Context, queries *store.Queries, user
 // toDomainUser converts a stored row plus its groups to the domain type. The
 // password hash is deliberately not copied. The actor display names are empty
 // when the row was just written; the service fills them from the session.
-func toDomainUser(user gen.IdentityUser, groupIDs []uuid.UUID, createdByName, updatedByName *string) domain.User {
+func toDomainUser(user gen.IDUser, groupIDs []uuid.UUID, createdByName, updatedByName *string) domain.User {
 	return domain.User{
 		ID:          user.ID,
 		CompanyID:   user.CompanyID,

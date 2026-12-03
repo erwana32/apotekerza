@@ -8,7 +8,7 @@ import (
 
 // userRefFromRow builds the "who touched the row" reference of a read row. The
 // id is stored on the row; the display name comes from the LEFT JOIN against
-// identity_users, so a missing user (or none at all) leaves the name empty and
+// id_users, so a missing user (or none at all) leaves the name empty and
 // the reference nil rather than inventing a value.
 func userRefFromRow(id *uuid.UUID, displayName *string) *domain.UserRef {
 	if id == nil {

@@ -4,27 +4,29 @@ Shared kernel: contacts, products, tiered units, tax, and the `company` (the pha
 
 - **Status:** In progress (backend done in Phase 1.4; screens done in Phase 1.5; Stable when the Phase 1 exit criteria are met)
 - **Depends on:** `identity`
-- **Table prefix:** `masterdata_` (one schema, ADR-0001)
+- **Table prefix:** `ms_` (one schema, ADR-0001). The tables were created as `masterdata_*` and renamed to `ms_*`, with their constraints, indexes, and function, by `20261203090000_platform_rename_table_prefixes.sql` (decided by the developer on 2026-12-03; prefix codes in `docs/conventions/naming.md`)
 
 ## Responsibilities
 
-- **Company (apotek):** `masterdata_companies`, one row in version 1 with `parent_id` empty, holding the licence number (SIA) and the APJ details: name (`pharmacist_in_charge`), SIPA, and STRA. A branch (cabang) is a child row (`parent_id`); a legal entity owning several pharmacies is their parent row. `company_id` is the only scope column (ADR-0001). The default company is a fixed, documented id (see "Default company id" below); this module's migration creates that row, and tables created earlier (`identity_users`, `identity_audit_log`) get their foreign key to it here.
-- **Contacts:** suppliers (including PBF) and customers in `masterdata_contacts`. A contact carries the roles `is_supplier` and `is_customer` (at least one is true; one contact may be both), and `is_pbf` marks a supplier that is a PBF (a CHECK rejects `is_pbf` without `is_supplier`, because PBF-only rules for regulated purchase orders are `Needs APJ confirmation` and decided later). Fields: name, address, phone, email, notes, `is_active`; the name is not unique. Patients and doctors are **not** here: they belong to `pharmacy` (sensitive data).
+- **Company (apotek):** `ms_companies`, one row in version 1 with `parent_id` empty, holding the licence number (SIA) and the APJ details: name (`pharmacist_in_charge`), SIPA, and STRA. A branch (cabang) is a child row (`parent_id`); a legal entity owning several pharmacies is their parent row. `company_id` is the only scope column (ADR-0001). The default company is a fixed, documented id (see "Default company id" below); this module's migration creates that row, and tables created earlier (`id_users`, `id_audit_log`) get their foreign key to it here.
+- **Contacts:** suppliers (including PBF) and customers in `ms_contacts`. A contact carries the roles `is_supplier` and `is_customer` (at least one is true; one contact may be both), and `is_pbf` marks a supplier that is a PBF (a CHECK rejects `is_pbf` without `is_supplier`, because PBF-only rules for regulated purchase orders are `Needs APJ confirmation` and decided later). Fields: name, address, phone, email, notes, `is_active`; the name is not unique. Patients and doctors are **not** here: they belong to `pharmacy` (sensitive data).
 - **Products:** one definition per sellable item. The full field list, rules, and screens are in "Product master detail" below (decided 2026-12-01 from the review prototype; the prototype is a reference and may still change).
-- **Units:** tiered units with conversion factors (box → strip → tablet). Stock is stored in the smallest unit; selling price is defined per unit.
+- **Units:** tiered units with conversion factors (box → strip → tablet). Stock is stored in the smallest unit; selling price is defined per unit. The unit itself is chosen from the unit master (2026-12-03).
+- **Product categories:** `ms_product_categories`, a name and an active flag. A product has zero or more, at most 3; categories are not seeded (decided 2026-12-03).
+- **Units master:** `ms_units`, a name and an active flag, seeded with a curated starter list, one row per company (decided 2026-12-03). The conversion factor and the selling price stay on the product's unit row. Neither master is hard-deleted: deactivate instead.
 - **Tax:** VAT is configuration per product (taxable or not, rate editable). Rates are not hard-coded. `Needs APJ confirmation` / accountant confirmation for which products are taxable.
 
 ## Rules
 
 - `min_stock` and `max_stock` live on the product master and are the baseline for the Defecta (owned by `purchase`): at or below `min_stock` means reorder, above `max_stock` means do not.
 - `min_stock` and `max_stock` are **entered on the product master form** (masterdata), not on the Defecta. Decided by the developer: both must be entered and stored in the **smallest unit** of the product (the form shows the unit name next to the field and accepts no other unit). Also decided (2026-11-25, developer accepted the recommendation): both are optional (empty means the product is not part of the Defecta); `max_stock` must be greater than or equal to `min_stock`; version 1 has one value per product (a per-store value comes with multi-pharmacy).
-- Product master is distinct from the **Product List** screen, which is a read-only join of master data and stock (a query joining `masterdata_products` with the stock tables of `inventory`).
+- Product master is distinct from the **Product List** screen, which is a read-only join of master data and stock (a query joining `ms_products` with the stock tables of `inventory`).
 - Deactivating a product never deletes it (history must stay readable). In the UI this is the status **Dijual** / **Tidak dijual** (`is_sold`): a product that is not sold is hidden from the POS and stays readable everywhere else.
 - **APJ details on printed documents.** Documents that print the APJ (SP, drug label, receipt) take a snapshot of the APJ name, SIPA, and STRA when they are confirmed, so changing the APJ never rewrites an old document (ADR-0010). The snapshot is built by `purchase` and `pharmacy`, not here. Which documents must print them is `Needs APJ confirmation`.
 
 ## Product master detail
 
-Reference: the HTML review prototype of 2026-12-01 (kept outside the repository). Status of everything in this section: **reference from the prototype, not final**. Decided by the developer on 2026-12-01 (accepted the recommendations): SKU is required and unique; one status flag `is_sold`; one barcode per product in version 1; HET and the reference cost live on the product, per smallest unit; NIE, indication, active ingredient, and category are optional.
+Reference: the HTML review prototype of 2026-12-01 (kept outside the repository). Status of everything in this section: **reference from the prototype, not final**. Decided by the developer on 2026-12-01 (accepted the recommendations): SKU is required and unique; one status flag `is_sold`; one barcode per product in version 1; HET and the reference cost live on the product, per smallest unit; NIE, indication, and active ingredient are optional. Categories and units come from the two masters decided on 2026-12-03 (see "Product categories and units").
 
 ### Fields
 
@@ -35,17 +37,17 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 | SKU (kode produk) | `code` | Required, unique across the installation, normalised by trim and uppercase. The create form generates `<PREFIX>-<BODY>` from the type and name (see "SKU generation" below); the edit form has no generator |
 | Nama pabrik | `manufacturer` | Optional text |
 | Barcode | `barcode` | One per product in version 1, optional, unique when present. A barcode per unit is deferred |
-| Pajak | `taxable` + tax rule | VAT per product, rate from `masterdata_tax_rules`. `Needs APJ confirmation` and accountant confirmation for which products are taxable |
+| Pajak | `taxable` + tax rule | VAT per product, rate from `ms_tax_rules`. `Needs APJ confirmation` and accountant confirmation for which products are taxable |
 | Lacak per batch | `tracks_batch` | Batch number and expiry are then required when receiving goods |
-| Satuan terkecil (utama) | first row of `masterdata_product_units`, factor 1 | Stock and cost are stored in this unit. It is **locked once the product has any stock movement** (checked by the `masterdata_product_has_stock_movements` function, which reads `inventory_stock_movements.product_id`; allowed by ADR-0001) |
-| Satuan bertingkat | rows of `masterdata_product_units`: `unit_name`, `conversion_factor`, `selling_price_amount` | Factor is a whole number ≥ 2 counted in the smallest unit, strictly increasing from smaller to larger units; unit names are unique per product; `selling_price_amount` is the default selling price per unit and is never negative. Price tiers (membership, minimum quantity) are deferred and get their own table referencing this one |
+| Satuan terkecil (utama) | first row of `ms_product_units`, factor 1, chosen from `ms_units` by `unit_id` | Stock and cost are stored in this unit. It is **locked once the product has any stock movement** (checked by the `ms_product_has_stock_movements` function, which reads `stock_movements.product_id`; allowed by ADR-0001); a change of `unit_id` counts as a change of the smallest unit |
+| Satuan bertingkat | rows of `ms_product_units`: `unit_id`, `conversion_factor`, `selling_price_amount` | The unit is chosen from `ms_units`; the factor and the price stay on this row. Factor is a whole number ≥ 2 counted in the smallest unit, strictly increasing from smaller to larger units; `unit_id` is unique per product, so two rows cannot pick the same unit; `selling_price_amount` is the default selling price per unit and is never negative. Price tiers (membership, minimum quantity) are deferred and get their own table referencing this one |
 | Referensi harga pokok | `reference_cost_amount` | `numeric(18,2)` per smallest unit. A default cost that helps set the selling price. It is **not** used for profit: cost of goods sold always comes from the batch cost (`batch_unit_cost`) |
 | HET (harga eceran tertinggi) | `het_amount` | `numeric(18,2)` per smallest unit, optional, only for `drug` and `medical_device`. The selling price of **every** unit must not exceed `het_amount × conversion_factor` (not only the smallest unit); checked whenever the HET or a unit price changes. `Needs APJ confirmation` whether HET is per smallest unit or per pack |
 | Stok minimal / maksimal | `min_stock` / `max_stock` | See the rules above (smallest unit, optional, max ≥ min) |
 | Periode pembelian | `buy_period_days` | Whole days, 0 means the default of 30. **Proposal, not decided:** it only feeds the target stock shown in the analysis screens and is not part of the Defecta formula in version 1 |
 | Zat aktif | `active_ingredient` | Optional text |
 | Bentuk dan kekuatan sediaan | `dosage_form` | Optional text, for example `Tablet 500 mg` |
-| Kategori | `category` | Optional free text |
+| Kategori | rows of `ms_products_categories` | Zero or more categories chosen from the category master, at most 3; an inactive category already assigned stays on the product and is still shown |
 | Rak penyimpanan | `rack` | Informational only |
 | Status penjualan | `is_sold` | Default true |
 | Memerlukan resep | `requires_prescription` | Always true when `drug_class` is `prescription`, `oot`, `psychotropic`, `narcotic`, or `precursor`; optional for the other classes |
@@ -54,9 +56,9 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 | Indikasi, Catatan lainnya | `indication`, `notes` | Optional text |
 | Tanggal input | `created_at` | Shown in the list |
 
-Every change to a product is written to the audit log and shown in the form's history (ADR-0010). A unit price change is recorded per unit as `unit name` + `from → to`, so the history shows which price moved.
+Every change to a product is written to the audit log and shown in the form's history (ADR-0010). A unit price change is recorded per unit as `unit name` + `from → to`, so the history shows which price moved. A change of the category set or of a product unit is recorded with the category's or unit's name from the master; renaming a master row keeps every link, and later product history events show the new name (older audit rows keep the name at the time).
 
-Decided by the developer on 2026-12-02: `category` (Kategori) is optional free text, replacing the earlier fixed-list assumption.
+Decided by the developer on 2026-12-03: the 2026-12-02 free-text `category` and the free-text `unit_name` are replaced by the `ms_product_categories` and `ms_units` masters. The rules, seed list, and the migration of existing values are in "Product categories and units".
 
 ### SKU generation
 
@@ -71,11 +73,11 @@ Decided by the developer on 2026-12-02 (after testing the reference system syf01
 
 ### Who created and last changed a row
 
-All five masterdata tables (`masterdata_companies`, `masterdata_contacts`, `masterdata_tax_rules`, `masterdata_products`, `masterdata_product_units`) carry `created_by` and `updated_by`: nullable `uuid` foreign keys to `identity_users(id)` `ON DELETE RESTRICT`, with no index (ADR-0010). `NULL` means a system action, the company seed, or a row written before the columns existed. Users are deactivated, not deleted, so the reference stays valid.
+All seven masterdata tables with `updated_at` (`ms_companies`, `ms_contacts`, `ms_tax_rules`, `ms_products`, `ms_product_units`, `ms_product_categories`, `ms_units`) carry `created_by` and `updated_by`: nullable `uuid` foreign keys to `id_users(id)` `ON DELETE RESTRICT`, with no index (ADR-0010). The link table `ms_products_categories` has a composite primary key and no audit columns (naming convention §2). `NULL` means a system action, the company seed, or a row written before the columns existed. Users are deactivated, not deleted, so the reference stays valid.
 
 - A service sets both from the authenticated session on insert (`created_by = updated_by`) and only `updated_by` on update, inside the same transaction as the audit event. Client input never chooses them.
-- Detail and list screens read them from the row and show "Dibuat oleh" / "Diubah oleh". The store joins `identity_users` to fetch `display_name` in the same query, so the API returns them as `{id, displayName}` or leaves them absent when NULL. Product unit rows carry the columns for attribution, but the API exposes only the product's two actors.
-- This is the **latest** actor only. The full history still comes from `identity_audit_log`; nothing is reconstructed from these columns. Deactivating a product or contact is an `update` action with `isSold`/`isActive` set to false, and also updates `updated_by`.
+- Detail and list screens read them from the row and show "Dibuat oleh" / "Diubah oleh". The store joins `id_users` to fetch `display_name` in the same query, so the API returns them as `{id, displayName}` or leaves them absent when NULL. Product unit rows carry the columns for attribution, but the API exposes only the product's two actors.
+- This is the **latest** actor only. The full history still comes from `id_audit_log`; nothing is reconstructed from these columns. Deactivating a product or contact is an `update` action with `isSold`/`isActive` set to false, and also updates `updated_by`.
 
 ### Screens
 
@@ -83,33 +85,68 @@ The routes live in `apps/web/src/features/masterdata/routes.tsx` and join the ap
 
 | Screen | Route | Permission | Notes |
 |---|---|---|---|
-| Produk (list) | `/masterdata/products` | `masterdata.product.read` | Menu entry. Product master, not the Product List of Phase 3. |
-| Produk baru | `/masterdata/products/new` | `masterdata.product.write` | SKU generator runs only here. |
-| Detail produk | `/masterdata/products/:productId` | `masterdata.product.read` | Read-only record with history. |
-| Ubah produk | `/masterdata/products/:productId/edit` | `masterdata.product.write` | No SKU generator; SKU stays editable text. |
-| Kontak (list) | `/masterdata/contacts` | `masterdata.contact.read` | Menu entry. |
-| Kontak baru | `/masterdata/contacts/new` | `masterdata.contact.write` | Roles: supplier and/or customer, PBF only for a supplier. |
-| Detail kontak | `/masterdata/contacts/:contactId` | `masterdata.contact.read` | Read-only record with history. |
-| Ubah kontak | `/masterdata/contacts/:contactId/edit` | `masterdata.contact.write` | Deactivate, never delete. |
-| Aturan pajak (list) | `/masterdata/tax-rules` | `masterdata.tax.read` | Menu entry; label "Aturan pajak". |
-| Aturan pajak baru | `/masterdata/tax-rules/new` | `masterdata.tax.write` | No tax rule is seeded. |
-| Detail aturan pajak | `/masterdata/tax-rules/:taxRuleId` | `masterdata.tax.read` | Read-only record with history. |
-| Ubah aturan pajak | `/masterdata/tax-rules/:taxRuleId/edit` | `masterdata.tax.write` | Full replace. |
-| Perusahaan | `/masterdata/companies` | `masterdata.company.read` | Menu entry; redirects to the detail of `companyId` from the session. No company list endpoint in version 1. |
-| Detail perusahaan | `/masterdata/companies/:companyId` | `masterdata.company.read` | The one pharmacy: name, SIA, APJ, SIPA, STRA, address, phone, email, history. |
-| Ubah perusahaan | `/masterdata/companies/:companyId/edit` | `masterdata.company.write` | No branch creation; `parentId` is not editable. |
+| Produk (list) | `/masterdata/products` | `ms.product.read` | Menu entry. Product master, not the Product List of Phase 3. |
+| Produk baru | `/masterdata/products/new` | `ms.product.write` | SKU generator runs only here. |
+| Detail produk | `/masterdata/products/:productId` | `ms.product.read` | Read-only record with history. |
+| Ubah produk | `/masterdata/products/:productId/edit` | `ms.product.write` | No SKU generator; SKU stays editable text. |
+| Kategori produk (list) | `/masterdata/product-categories` | `ms.category.read` | Menu entry; small master, not seeded. Create and edit in the shared `MasterDialog`, no `/new` or `/:id/edit`. |
+| Satuan (list) | `/masterdata/units` | `ms.unit.read` | Menu entry; small master, seeded. Same shared `MasterDialog`. |
+| Kontak (list) | `/masterdata/contacts` | `ms.contact.read` | Menu entry. |
+| Kontak baru | `/masterdata/contacts/new` | `ms.contact.write` | Roles: supplier and/or customer, PBF only for a supplier. |
+| Detail kontak | `/masterdata/contacts/:contactId` | `ms.contact.read` | Read-only record with history. |
+| Ubah kontak | `/masterdata/contacts/:contactId/edit` | `ms.contact.write` | Deactivate, never delete. |
+| Aturan pajak (list) | `/masterdata/tax-rules` | `ms.tax.read` | Menu entry; label "Aturan pajak". |
+| Aturan pajak baru | `/masterdata/tax-rules/new` | `ms.tax.write` | No tax rule is seeded. |
+| Detail aturan pajak | `/masterdata/tax-rules/:taxRuleId` | `ms.tax.read` | Read-only record with history. |
+| Ubah aturan pajak | `/masterdata/tax-rules/:taxRuleId/edit` | `ms.tax.write` | Full replace. |
+| Perusahaan | `/masterdata/companies` | `ms.company.read` | Menu entry; redirects to the detail of `companyId` from the session. No company list endpoint in version 1. |
+| Detail perusahaan | `/masterdata/companies/:companyId` | `ms.company.read` | The one pharmacy: name, SIA, APJ, SIPA, STRA, address, phone, email, history. |
+| Ubah perusahaan | `/masterdata/companies/:companyId/edit` | `ms.company.write` | No branch creation; `parentId` is not editable. |
 
-- **List (Master produk):** server search by name, code, barcode, manufacturer, or active ingredient; server filters for type, drug class, and status (the "Filter" button opens a dialog; the active ones show as chips); the agreed columns are name, SKU, barcode, manufacturer, smallest unit, all units (largest factor first, joined with ` > `), reference cost, HET, main selling price (the factor-1 unit), rack, min stock, status, drug class, created date, and the user who changed it. The table settings dialog ("Atur kolom tabel", opened from the icon inside the search box) lists every column in table order with "Pilih semua" on top, the name and the action shown as always on, and "Kembalikan bawaan"; the action column stays frozen at the right edge and "No." and the name at the left while the table scrolls sideways. The row action "Ubah" is a small outlined button with a pencil icon. A "No." column (the row position, from 1) comes first in every list and is not part of the CSV. These columns are on screen at first: the name (with the SKU as a small line under it), manufacturer, all units, main selling price, rack, status, drug class, and the action; the SKU as a column of its own and the rest are added in the table settings and the choice is remembered per browser (decided by the developer on 2026-12-02, design review). The header stays on screen while the rows scroll, and the list ends with a pager (10, 20, 50, 100, or 200 rows per page, 20 at first) instead of "Muat lebih banyak". CSV export of the loaded rows carries every agreed column, whatever is on screen, and print. Status is the badge "Dijual" / "Tidak dijual" from `isSold`, and the actor column shows `updatedBy.displayName` (or "Sistem" when absent). Bulk change and bulk add by CSV import are deferred (Phase 8).
+- **List (Master produk):** server search by name, code, barcode, manufacturer, or active ingredient; server filters for type, drug class, status, and category (the "Filter" button opens a dialog; the active ones show as chips; the category field is shown only to a user with `ms.category.read` and loads the categories when the dialog opens, offering inactive ones too, marked "nonaktif", because products keep an inactive category); the agreed columns are name, SKU, barcode, manufacturer, smallest unit, all units (largest factor first, joined with ` > `), categories (joined with a comma, off at first), reference cost, HET, main selling price (the factor-1 unit), rack, min stock, status, drug class, created date, and the user who changed it. The table settings dialog ("Atur kolom tabel", opened from the icon inside the search box) lists every column in table order with "Pilih semua" on top, the name and the action shown as always on, and "Kembalikan bawaan"; the action column stays frozen at the right edge and "No." and the name at the left while the table scrolls sideways. The row action "Ubah" is a small outlined button with a pencil icon. A "No." column (the row position, from 1) comes first in every list and is not part of the CSV. These columns are on screen at first: the name (with the SKU as a small line under it), manufacturer, all units, main selling price, rack, status, drug class, and the action; the SKU as a column of its own and the rest are added in the table settings and the choice is remembered per browser (decided by the developer on 2026-12-02, design review). The header stays on screen while the rows scroll, and the list ends with a pager (10, 20, 50, 100, or 200 rows per page, 20 at first) instead of "Muat lebih banyak". CSV export of the loaded rows carries every agreed column, whatever is on screen, and print. Status is the badge "Dijual" / "Tidak dijual" from `isSold`, and the actor column shows `updatedBy.displayName` (or "Sistem" when absent). Bulk change and bulk add by CSV import are deferred (Phase 8).
 
 - **UI polish (2026-12-03, no change to the API or the rules):** an empty list says "Belum ada produk" with a "Produk baru" button, or "Tidak ada produk yang cocok" with "Hapus pencarian dan filter" while a search or filter is active. The unavailable type reads "Jasa (segera)". The hints explain HPP, HET, and Defecta, and the hint that described the unused buy period was removed; the drug class field says that classes other than bebas and bebas terbatas require a prescription. The % Margin and % Markup headers carry their definitions as tooltips. Saving the company returns to its page with "Data apotek disimpan.". Error messages for product, unit, price, and company codes say what to do next.
-- **Form (redesigned by the developer's request on 2026-12-02, after a UX review):** three tabs under a toolbar with Batal and Simpan that stays on screen, and a back arrow before the title (to "Produk"). "Umum": basic information (type as a row of choices, name, SKU with generator, barcode, manufacturer, tax, and the setting "Lacak per batch") beside the units. The units section holds only the unit name and its factor, and explains each factor ("1 Strip = 10 Tablet"); selling prices are not entered here. "Harga & pembelian": reference cost and HET, the price and margin calculator per unit (the only place the selling prices are entered), and the purchase rules (min, max, purchase period). "Informasi tambahan": active ingredient, form and strength, category, rack, drug class, NIE, indication and notes as multi-line boxes, and the settings "Dijual" and "Memerlukan resep". Required fields carry a red asterisk (name, SKU, unit name, and drug class while the type is Obat); yes/no settings are switches with a line of explanation. Every tab stays mounted, so a field in a hidden tab is saved and validated; a failed save opens the first tab with an error and each tab shows its error count (a selling-price error counts in "Harga & pembelian"). The browser asks for confirmation when the tab is closed with unsaved changes. The read-only detail shows the same form as a record: fields lose their box and grey, so it reads as values. After a successful create or edit the user returns to the product list, which shows "Produk … disimpan." once. The list scrolls sideways when more columns are shown, with the name column frozen.
+- **Form (redesigned by the developer's request on 2026-12-02, after a UX review):** three tabs under a toolbar with Batal and Simpan that stays on screen, and a back arrow before the title (to "Produk"). "Umum": basic information (type as a row of choices, name, SKU with generator, barcode, manufacturer, tax, and the setting "Lacak per batch") beside the units. The units section holds a select of the unit master and the factor of each unit, and explains each factor ("1 Strip = 10 Tablet"); selling prices are not entered here. "Harga & pembelian": reference cost and HET, the price and margin calculator per unit (the only place the selling prices are entered), and the purchase rules (min, max, purchase period). "Informasi tambahan": active ingredient, form and strength, categories (a multi-select with removable chips, at most 3), rack, drug class, NIE, indication and notes as multi-line boxes, and the settings "Dijual" and "Memerlukan resep". Required fields carry a red asterisk (name, SKU, the unit of each row, and drug class while the type is Obat); yes/no settings are switches with a line of explanation. Every tab stays mounted, so a field in a hidden tab is saved and validated; a failed save opens the first tab with an error and each tab shows its error count (a selling-price error counts in "Harga & pembelian"). The browser asks for confirmation when the tab is closed with unsaved changes. The read-only detail shows the same form as a record: fields lose their box and grey, so it reads as values. After a successful create or edit the user returns to the product list, which shows "Produk … disimpan." once. The list scrolls sideways when more columns are shown, with the name column frozen.
 - Prices are decimal strings; the price fields (each unit's selling price, reference cost, HET) show `Rp` and the Indonesian format while typed (`5000` becomes `5.000`, a comma starts the decimals, `,00` is added on leaving the field) and the form sends the plain string (`5000.00`), decided by the developer on 2026-12-02. HET is shown only for Obat and Alat kesehatan and every unit price must stay at or below HET × its conversion factor, with the error next to the offending unit row. The Harga tab has a price calculator per unit, after the reference system's "Lihat Margin" (decided by the developer on 2026-12-02): the unit's cost is the reference cost times its factor, and changing the selling price, the % margin, or the % markup recomputes the other two. Margin is profit over the selling price and markup is profit over the cost (cost 1.000 and margin 25 % give a markup of 33,33 % and a price of 1.333,33). The arithmetic is BigInt cents with percents scaled by 100 and rounded half away from zero; a margin of 100 % or more, a markup below -100 %, or a zero cost gives no price (the percent boxes are disabled while the reference cost is zero). Only the selling price is saved; margin and markup are never sent to the API. Min/max (`QuantityInput`: `5`, never `5.0000`) are entered only in the smallest unit, whose name is shown next to both fields (while that unit has no name yet, the labels say "satuan terkecil" instead of showing empty parentheses); `buy_period_days = 0` means 30 days and the Defecta does not use it yet.
-- Without `masterdata.product.write` the product opens in view mode (values with a hairline, no box, no save button). `PRODUCT_CODE_TAKEN` is shown under the SKU field as "SKU sudah dipakai produk lain.", after which the generator proposes the next free suffix. Unit-name, factor, and price errors are shown next to the offending unit row; `SMALLEST_UNIT_LOCKED` disables the smallest unit name with an explanation. A controlled `drug_class` forces `requiresPrescription` on and disables it; a drug without a class is rejected. Kategori is free text. The create, edit, and read-only detail screens use this form; the detail shows the selling status badge next to the title, and who changed the product and when is in the `product` history (the latest 5 on the edit screen), not in the header.
+- Without `ms.product.write` the product opens in view mode (values with a hairline, no box, no save button). `PRODUCT_CODE_TAKEN` is shown under the SKU field as "SKU sudah dipakai produk lain.", after which the generator proposes the next free suffix. Unit, factor, and price errors are shown next to the offending unit row, which the API names by `details.unitId`; `SMALLEST_UNIT_LOCKED` disables the smallest unit select (and its "+") with an explanation. A controlled `drug_class` forces `requiresPrescription` on and disables it; a drug without a class is rejected. Kategori is a multi-select of the category master and the units are selects of the unit master (2026-12-03). The create, edit, and read-only detail screens use this form; the detail shows the selling status badge next to the title, and who changed the product and when is in the `product` history (the latest 5 on the edit screen), not in the header.
+- **Kategori produk and Satuan (small masters, decided 2026-12-03):** both have only the list route; create and edit use one shared block (`MasterDialog`), also used by the quick-add "+" on the product form and by Gudang and Rak in Prompt 1.8. The dialog has one field (name) with the hint "Pastikan kategori ini belum terdaftar." / "Pastikan satuan ini belum terdaftar." as a `FieldHint`, `PRODUCT_CATEGORY_NAME_TAKEN` / `UNIT_NAME_TAKEN` as a `FieldError` under the name, Batal and Simpan, and in edit mode the active switch and the latest 5 history entries (only with the audit permission). Without the write permission there is no create button and the row action is "Lihat", which opens the same dialog as values (`DataList`) with "Tutup". An empty list says how to create the first entry; categories are not seeded, units are. Each list has server search, the active filter (in the Filter dialog), the pager, CSV export of the loaded rows (Nama, Status, Dibuat oleh, Diubah oleh), and print; its columns are No., Nama, Status, Dibuat oleh, Diubah oleh, and the row action. The dialog titles are "Kategori produk baru" / "Satuan baru", "Ubah kategori produk" / "Ubah satuan", and "Detail …" for the read-only view, and a save shows "Kategori produk Vitamin disimpan." once above the list. The history under the fields needs `id.audit.read`. The audit entity strings are `product_category` and `unit`; the history shows `name`, `isActive`, and, on a product, the category set as a list of names (`categories`) and a row that moved to another unit as the two names (the older `category` free-text rows keep their label).
+- **Product form and list (2026-12-03):** in "Informasi tambahan" Kategori is a multi-select with removable chips (each chip has a "Hapus kategori X" button that works by keyboard), at most 3 categories; at the limit the select is disabled and its "+" too. The smallest unit and every tiered unit are selects of `ms_units`, each with a quick-add "+" shown only with the master's `.write` permission; the "+" opens the shared `MasterDialog`, and the entry saved there is selected (in that row only, for a unit). The selects offer active entries plus the ones the product already has (shown with the word "nonaktif" on a chip), and a unit already used by another row is not offered again. An empty list with write permission shows a short hint with a link that opens the master screen in a new tab, so nothing typed in the form is lost. The create and edit screens need `ms.category.read` and `ms.unit.read` to fill the selects (if either list fails to load, the screen shows the usual error with "Coba lagi"); the read-only detail needs neither, because it shows the categories and unit names the product itself carries. The quick-add dialogs sit beside the form, not inside it, so saving one never saves the product. The product list gets a `categoryId` filter (product has that category) and its CSV export carries a "Kategori" column with the category names. The SKU generator reads only the product name and is unchanged.
 - Deferred and not drawn in the form (the form shows no disabled inputs for them, decided on 2026-12-02): alternative selling prices (price tiers), online selling price and catalogue, sales commission.
 - **Other masters (design review, 2026-12-02):** the Kontak, Aturan pajak, and Apotek forms follow the shared form pattern of `docs/design-system.md` (toolbar with Batal and Simpan, required marks, switches, hints and errors with icons): Kontak has the data card beside a "Peran dan status" card (role checkboxes and the active switch; address and notes are multi-line), Aturan pajak has the rule card beside a status card, and Apotek has identity beside APJ and a full-width contact and address card. Kontak, Aturan pajak, and Perusahaan show who created and last changed the record in the history (no longer in the page header); after a successful create or edit, Kontak and Aturan pajak return to their list with a one-time message, like Produk (the company has no list and stays on its detail).
 - **Aturan pajak (list):** `ListTaxRules` is unpaged, so name search and the active/inactive filter run on the loaded rows; CSV export covers those rows, and print uses the shared button. An empty list says how to create the first rule, because none is seeded. The form edits the name, a decimal-string rate from 0 to 100 with a dot as the decimal separator, and the active switch; `TAX_RULE_NAME_TAKEN` is shown next to the name field. Detail and edit pages show the `tax_rule` history and "Dibuat oleh" / "Diubah oleh". A rule is deactivated, never deleted.
 - **Kontak (list):** server search and server supplier/customer filters; the PBF filter runs on the loaded rows (web decision 4; the screen shows no hint about it, by the developer's choice on 2026-12-03). CSV export covers the loaded rows, and print uses the shared button. The form requires at least one of `isSupplier` / `isCustomer` and allows `isPbf` only for a supplier, both with Indonesian field messages; detail and edit pages show the `contact` history and "Dibuat oleh" / "Diubah oleh". **The phone number of a contact** is digits only, starts with 08, and has 10 to 13 digits in all (decided by the developer on 2026-12-03). The form drops every other character as it is typed and shows the rule as a hint; the API repeats the check (`VALIDATION_FAILED`, field `phone`), in `ValidateContact`. It is not a database CHECK, so rows saved before the rule stay readable and are corrected the next time they are edited. **The email of a contact**, when given, must be a plain address such as `nama@contoh.id` (letters, digits, and `. _ % + -` in the name, never first, last, or doubled; dotted domain; a top-level domain of at least two letters; at most 254 characters), checked by the form and by the API (`VALIDATION_FAILED`, field `email`), also not as a CHECK. The phone and email of the company are not covered: the phone may be a landline. A contact is deactivated, never deleted.
 - **Perusahaan:** the menu route `/masterdata/companies` redirects to the detail of `companyId` from the session, because version 1 has no company list endpoint. The detail shows name, SIA, APJ name, SIPA, STRA, address, phone, email, status, the two actors, and the `company` history. The edit form changes those fields (no `parentId`: branch creation is deferred) and shows `LICENCE_NUMBER_TAKEN` next to the SIA field. A later change to SIA or APJ data does not rewrite a confirmed document, which snapshots them (ADR-0010).
+
+## Product categories and units
+
+Decided by the developer on 2026-12-03, replacing the free-text `category` on products and the free-text `unit_name` on product units. A category and a unit are each a name and an active flag, nothing else: no tree, colour, code, or hard delete. A product has zero or more categories (at most 3); its smallest unit and every tiered unit are chosen from the unit master, while the conversion factor and the selling price stay on the product's unit row.
+
+### Tables
+
+| Table | Columns | Rules |
+|---|---|---|
+| `ms_product_categories` | `id` (uuid PK), `company_id` (uuid FK to `ms_companies`, `ON DELETE RESTRICT`), `name` (text), `is_active` (boolean, default true), `created_at`, `created_by`, `updated_at`, `updated_by` | `name` is trimmed, 1–60 characters, unique per company case-insensitively; deactivate (`is_active = false`) instead of deleting. Unique index `ms_product_categories_company_id_lower_name_key` on `(company_id, lower(name))`. |
+| `ms_units` | Same columns as the category table | Same name rules and unique index `ms_units_company_id_lower_name_key`; seeded, never hard-deleted. |
+| `ms_products_categories` | `product_id` (uuid FK to `ms_products`, `ON DELETE RESTRICT`), `category_id` (uuid FK to `ms_product_categories`, `ON DELETE RESTRICT`) | Composite primary key `(product_id, category_id)`, no surrogate `id` and no audit columns; index `ms_products_categories_category_id_idx` on `category_id` for the `ListProducts` filter. |
+| `ms_product_units` | The existing row plus `unit_id` (uuid FK to `ms_units`, `ON DELETE RESTRICT`) replaces `unit_name` | The unique index moves from `(product_id, lower(unit_name))` to `(product_id, unit_id)`, named `ms_product_units_product_id_unit_id_key`; the factor-1 partial unique index and the `product_id` index stay. |
+
+Database objects are named explicitly after their table (`docs/conventions/naming.md` §2). Both masters carry the audit columns of the other masterdata tables; the link table does not.
+
+### Assignment rules
+
+Only active categories and units may be **newly** assigned to a product; an entry deactivated later stays on every product that already has it and is still shown there. The product form offers active entries plus the ones the product already has. An inactive id sent to create or update is `PRODUCT_CATEGORY_INACTIVE` / `UNIT_INACTIVE`; an unknown id or an id of another company is `PRODUCT_CATEGORY_NOT_FOUND` / `UNIT_NOT_FOUND`. Renaming a master row keeps all links and changes the name shown in later product history events; older audit rows keep the name at the time. Product create and update replace the full set of categories in one transaction. The product's audit event records a change of the set as `categories` with `from` and `to` as lists of names (ordered by name), and a row that moves to another unit of the master as `unitName.<old name>` with the two names; renaming a master entry on its own is not a product change.
+
+### Seed units
+
+Categories are **not** seeded. Units are seeded with one row per company row that exists, with this exact spelling (decided 2026-12-03, approved list): Ampul, Blister, Botol, Box, Buah, Bungkus, Dus, Kaplet, Kapsul, Lembar, Lusin, Pcs, Pot, Renteng, Sachet, Strip, Supp, Tablet, Tube, Vial. Seeding is idempotent: a name that already exists for the company case-insensitively is reused with the starter spelling, and no row is duplicated.
+
+### Migration of existing free-text values
+
+Products and product units have no `company_id` in version 1 (ADR-0001), so every migrated category and unit name is created for the fixed default company `0193b7a0-0000-7000-8000-000000000002` (agreed 2026-12-03; adding `company_id` to products is out of this slice, so with branch companies the product's assignments still reference the default company's master rows). One add-only migration: (1) create the two masters and the link table; (2) seed starter units for every company row; (3) copy every distinct trimmed `ms_products.category` value case-insensitively, keeping the first spelling seen by `created_at` then `id`, into categories for the default company, and link each product to its category; (4) copy every distinct `ms_product_units.unit_name` that does not match a starter unit case-insensitively into `ms_units` for the default company, again keeping the first spelling by `created_at` then `id`; (5) set `unit_id` on every product unit row, reusing the starter spelling for a case-insensitive match; (6) drop `ms_products.category`, `ms_product_units.unit_name`, and the constraints and index that referred to them; (7) grant the four new permissions to Administrator. The SQL is shown for review before it is run.
+
+### Operations
+
+`List` (name search, `isActive` filter, keyset `limit`/`cursor`), `Create`, `Get`, and `Update` (rename and active flag) for each master; no `Delete` (deactivate instead). The endpoint table and permissions are in "Endpoints" and "Permissions" below. The audit entity strings are `product_category` and `unit`.
 
 ## Default company id
 
@@ -117,43 +154,51 @@ Decided by the developer on 2026-12-01 (accepted the recommendation).
 
 - **Value:** `0193b7a0-0000-7000-8000-000000000002`, in the same shape as the seeded Administrator group id (`...000000000001`). It never changes once any environment uses it.
 - **One place in Go:** `DefaultCompanyID` in `internal/platform/ids`. `platform` may not import business modules, and every module may import `platform`, so identity, masterdata, and `cmd/createadmin` all use it without breaking the module boundaries (ADR-0001).
-- **Kept in step with SQL:** the seed in the masterdata migration uses the same literal. An integration test asserts that the seeded `masterdata_companies` row has exactly `DefaultCompanyID`, so the two cannot drift.
-- **Migration order (masterdata migration):** (1) create `masterdata_companies`; (2) seed the default company with invented placeholders for the name, licence number (SIA), and APJ, never real data (the real values are entered through the company screen); (3) insert a company row for every `company_id` that already appears in `identity_users` or `identity_audit_log` and has no row yet, because environments set up before this module used random ids (`source/learn.md` told people to use `uuidgen`); (4) only then add the foreign keys from `identity_users.company_id` and `identity_audit_log.company_id`. The audit log is append-only: its rows are never updated to fit the default.
+- **Kept in step with SQL:** the seed in the masterdata migration uses the same literal. An integration test asserts that the seeded `ms_companies` row has exactly `DefaultCompanyID`, so the two cannot drift.
+- **Migration order (masterdata migration):** (1) create `ms_companies`; (2) seed the default company with invented placeholders for the name, licence number (SIA), and APJ, never real data (the real values are entered through the company screen); (3) insert a company row for every `company_id` that already appears in `id_users` or `id_audit_log` and has no row yet, because environments set up before this module used random ids (`source/learn.md` told people to use `uuidgen`); (4) only then add the foreign keys from `id_users.company_id` and `id_audit_log.company_id`. The audit log is append-only: its rows are never updated to fit the default.
 - **`cmd/createadmin`:** `-company` is optional and defaults to `DefaultCompanyID`, which the migration seeds. The command checks that the company row exists and fails with a clear message when it does not; it is only needed for a branch (cabang) company.
 - **Not configuration:** the id is not read from `.env`, so two environments can never disagree and a typo cannot split the data. A branch (cabang) is a child company with its own id; the default only names the first pharmacy (ADR-0001).
 
 ## Public interface
 
-`GetProduct`, `ListProducts`, `GetUnitConversion`, `GetContact`, `GetCompany`, `GetTaxRule`. Other modules import only `internal/masterdata` and use these methods; the types are aliases in `module.go`, so a caller never imports this module's `domain/`, `app/`, `httpapi/`, or `store/`. Its handlers read the session through identity's exported `SessionFromContext` and write history through identity's `RecordAuditTx` inside their transaction (`cmd/server/audit.go` adapts the event type).
+`GetProduct`, `ListProducts`, `GetUnitConversion`, `GetContact`, `GetCompany`, `GetTaxRule`. `GetProduct` also returns the product's categories (ids and names); `GetProduct` and `GetUnitConversion` keep returning unit names joined from `ms_units`, so other modules do not change (2026-12-03). Other modules import only `internal/masterdata` and use these methods; the types are aliases in `module.go`, so a caller never imports this module's `domain/`, `app/`, `httpapi/`, or `store/`. Its handlers read the session through identity's exported `SessionFromContext` and write history through identity's `RecordAuditTx` inside their transaction (`cmd/server/audit.go` adapts the event type).
 
-The cross-module contract for the smallest-unit lock is documented under "Satuan terkecil (utama)" above: `masterdata_product_has_stock_movements` reads `inventory_stock_movements.product_id` once inventory exists.
+The cross-module contract for the smallest-unit lock is documented under "Satuan terkecil (utama)" above: `ms_product_has_stock_movements` reads `stock_movements.product_id` once inventory exists.
 
 ## Endpoints
 
-All are under `/api/v1/masterdata/` and are guarded from the OpenAPI `x-permission`; there is no DELETE (records are deactivated).
+All are under `/api/v1/ms/` and are guarded from the OpenAPI `x-permission`; there is no DELETE (records are deactivated).
 
 | Endpoint | Operation | Permission |
 |---|---|---|
-| `GET /products` | `ListProducts` | `masterdata.product.read` |
-| `POST /products` | `CreateProduct` | `masterdata.product.write` |
-| `GET /products/{productId}` | `GetProduct` | `masterdata.product.read` |
-| `PUT /products/{productId}` | `UpdateProduct` | `masterdata.product.write` |
-| `GET /contacts` | `ListContacts` | `masterdata.contact.read` |
-| `POST /contacts` | `CreateContact` | `masterdata.contact.write` |
-| `GET /contacts/{contactId}` | `GetContact` | `masterdata.contact.read` |
-| `PUT /contacts/{contactId}` | `UpdateContact` | `masterdata.contact.write` |
-| `GET /tax-rules` | `ListTaxRules` | `masterdata.tax.read` |
-| `POST /tax-rules` | `CreateTaxRule` | `masterdata.tax.write` |
-| `GET /tax-rules/{taxRuleId}` | `GetTaxRule` | `masterdata.tax.read` |
-| `PUT /tax-rules/{taxRuleId}` | `UpdateTaxRule` | `masterdata.tax.write` |
-| `GET /companies/{companyId}` | `GetCompany` | `masterdata.company.read` |
-| `PUT /companies/{companyId}` | `UpdateCompany` | `masterdata.company.write` |
+| `GET /products` | `ListProducts` | `ms.product.read` |
+| `POST /products` | `CreateProduct` | `ms.product.write` |
+| `GET /products/{productId}` | `GetProduct` | `ms.product.read` |
+| `PUT /products/{productId}` | `UpdateProduct` | `ms.product.write` |
+| `GET /product-categories` | `ListProductCategories` | `ms.category.read` |
+| `POST /product-categories` | `CreateProductCategory` | `ms.category.write` |
+| `GET /product-categories/{productCategoryId}` | `GetProductCategory` | `ms.category.read` |
+| `PUT /product-categories/{productCategoryId}` | `UpdateProductCategory` | `ms.category.write` |
+| `GET /units` | `ListUnits` | `ms.unit.read` |
+| `POST /units` | `CreateUnit` | `ms.unit.write` |
+| `GET /units/{unitId}` | `GetUnit` | `ms.unit.read` |
+| `PUT /units/{unitId}` | `UpdateUnit` | `ms.unit.write` |
+| `GET /contacts` | `ListContacts` | `ms.contact.read` |
+| `POST /contacts` | `CreateContact` | `ms.contact.write` |
+| `GET /contacts/{contactId}` | `GetContact` | `ms.contact.read` |
+| `PUT /contacts/{contactId}` | `UpdateContact` | `ms.contact.write` |
+| `GET /tax-rules` | `ListTaxRules` | `ms.tax.read` |
+| `POST /tax-rules` | `CreateTaxRule` | `ms.tax.write` |
+| `GET /tax-rules/{taxRuleId}` | `GetTaxRule` | `ms.tax.read` |
+| `PUT /tax-rules/{taxRuleId}` | `UpdateTaxRule` | `ms.tax.write` |
+| `GET /companies/{companyId}` | `GetCompany` | `ms.company.read` |
+| `PUT /companies/{companyId}` | `UpdateCompany` | `ms.company.write` |
 
 The handler takes `created_by`/`updated_by` from the signed-in session, never from the request body. Products and contacts are keyset-paginated (`code`, and `(lower(name), id)` respectively); tax rules are unpaged because the set is small.
 
 ## Permissions
 
-`masterdata.product.read|write`, `masterdata.contact.read|write`, `masterdata.company.read|write`, `masterdata.tax.read|write`. All eight are granted to the built-in Administrator group by `20261201125000_identity_grant_masterdata_permissions.sql`; a permission declared in the spec but not granted is a failing integration test.
+`ms.product.read|write`, `ms.contact.read|write`, `ms.company.read|write`, `ms.tax.read|write`, `ms.category.read|write`, `ms.unit.read|write`. The first eight are granted to the built-in Administrator group by `20261201125000_identity_grant_masterdata_permissions.sql`; the four new ones are granted by a new migration (2026-12-03) in the same way. A permission declared in the spec but not granted is a failing integration test. The product form needs `ms.category.read` and `ms.unit.read` for its dropdowns; a quick-add "+" additionally needs that master's `.write`.
 
 ## Error codes
 
@@ -169,9 +214,16 @@ The handler takes `created_by`/`updated_by` from the signed-in session, never fr
 | `LICENCE_NUMBER_TAKEN` | 409 | Another company already uses the licence number (SIA). |
 | `SMALLEST_UNIT_REQUIRED` | 422 | The product has no unit with conversion factor 1. |
 | `DUPLICATE_SMALLEST_UNIT` | 422 | More than one unit has conversion factor 1. |
-| `UNIT_FACTOR_INVALID` | 422 | A conversion factor is below 1 or two units share one. |
-| `UNIT_NAME_DUPLICATE` | 422 | Two units of one product share a name (case-insensitively); `details` names the unit. |
-| `PRICE_EXCEEDS_HET` | 422 | A unit's selling price is above HET times its conversion factor; `details` names the unit. |
+| `UNIT_FACTOR_INVALID` | 422 | A conversion factor is below 1 or two units share one; `details.unitId` is the offending unit (2026-12-03: the name is not known before the database is read). |
+| `UNIT_NAME_DUPLICATE` | 422 | Two rows of one product use the same unit of the unit master; `details.unitId` is that unit. The code keeps its name from the free-text era (2026-12-03). |
+| `PRODUCT_CATEGORY_NAME_TAKEN` | 409 | Another category of the same company already uses this name (case-insensitively). |
+| `PRODUCT_CATEGORY_NOT_FOUND` | 404 | No such category, or it belongs to another company. |
+| `PRODUCT_CATEGORY_INACTIVE` | 422 | An inactive category cannot be newly assigned to a product. |
+| `PRODUCT_CATEGORY_LIMIT_EXCEEDED` | 422 | A product cannot have more than 3 categories (decided 2026-12-03). |
+| `UNIT_NAME_TAKEN` | 409 | Another unit of the same company already uses this name (case-insensitively); the master, not a product's unit row. |
+| `UNIT_NOT_FOUND` | 404 | No such unit, or it belongs to another company. |
+| `UNIT_INACTIVE` | 422 | An inactive unit cannot be newly assigned to a product. |
+| `PRICE_EXCEEDS_HET` | 422 | A unit's selling price is above HET times its conversion factor; `details.unitId` is the offending unit. |
 | `SMALLEST_UNIT_LOCKED` | 409 | The product already has stock movements, so its smallest unit cannot change. |
 | `VALIDATION_FAILED` | 422 | A field rule failed; `details` names the field. |
 

@@ -35,13 +35,13 @@ func (q *Queries) ListAccessGroups(ctx context.Context, params gen.ListAccessGro
 
 // InsertAccessGroup creates a group and maps a duplicate name to
 // ErrDuplicateGroupName.
-func (q *Queries) InsertAccessGroup(ctx context.Context, params gen.InsertAccessGroupParams) (gen.IdentityAccessGroup, error) {
+func (q *Queries) InsertAccessGroup(ctx context.Context, params gen.InsertAccessGroupParams) (gen.IDAccessGroup, error) {
 	group, err := q.Queries.InsertAccessGroup(ctx, params)
-	if isUniqueViolation(err, "identity_access_groups_name_key") {
-		return gen.IdentityAccessGroup{}, fmt.Errorf("store: %w", ErrDuplicateGroupName)
+	if isUniqueViolation(err, "id_access_groups_name_key") {
+		return gen.IDAccessGroup{}, fmt.Errorf("store: %w", ErrDuplicateGroupName)
 	}
 	if err != nil {
-		return gen.IdentityAccessGroup{}, fmt.Errorf("store: insert access group: %w", err)
+		return gen.IDAccessGroup{}, fmt.Errorf("store: insert access group: %w", err)
 	}
 	return group, nil
 }
@@ -89,7 +89,7 @@ func (q *Queries) ListGroupPermissionsForGroups(ctx context.Context, groupIDs []
 
 // GetBuiltinAccessGroups returns the seeded builtin groups, such as
 // Administrator. It is used by the createadmin command and by tests.
-func (q *Queries) GetBuiltinAccessGroups(ctx context.Context) ([]gen.IdentityAccessGroup, error) {
+func (q *Queries) GetBuiltinAccessGroups(ctx context.Context) ([]gen.IDAccessGroup, error) {
 	groups, err := q.Queries.GetBuiltinAccessGroups(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("store: list builtin access groups: %w", err)

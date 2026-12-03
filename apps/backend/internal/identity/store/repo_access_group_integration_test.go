@@ -32,11 +32,11 @@ func TestListAccessGroups_KeysetPaginationAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list page 1: %v", err)
 	}
-	if len(first) != 2 || first[0].IdentityAccessGroup.Name != "Administrator" || first[1].IdentityAccessGroup.Name != "Gudang" {
+	if len(first) != 2 || first[0].IDAccessGroup.Name != "Administrator" || first[1].IDAccessGroup.Name != "Gudang" {
 		t.Fatalf("page 1 = %v", groupNames(first))
 	}
 
-	after := first[1].IdentityAccessGroup.Name
+	after := first[1].IDAccessGroup.Name
 	second, err := queries.ListAccessGroups(ctx, gen.ListAccessGroupsParams{AfterName: &after, PageSize: 5})
 	if err != nil {
 		t.Fatalf("list page 2: %v", err)
@@ -77,8 +77,8 @@ func TestAdministrator_HoldsEveryDeclaredPermission(t *testing.T) {
 	}
 
 	rows, err := pool.Query(ctx,
-		`SELECT gp.permission FROM identity_group_permissions gp
-		 JOIN identity_access_groups g ON g.id = gp.access_group_id
+		`SELECT gp.permission FROM id_group_permissions gp
+		 JOIN id_access_groups g ON g.id = gp.access_group_id
 		 WHERE g.name = 'Administrator'`)
 	if err != nil {
 		t.Fatalf("read Administrator permissions: %v", err)
@@ -120,7 +120,7 @@ func TestAdministrator_HoldsEveryDeclaredPermission(t *testing.T) {
 func groupNames(groups []gen.ListAccessGroupsRow) []string {
 	names := make([]string, 0, len(groups))
 	for _, g := range groups {
-		names = append(names, g.IdentityAccessGroup.Name)
+		names = append(names, g.IDAccessGroup.Name)
 	}
 	return names
 }

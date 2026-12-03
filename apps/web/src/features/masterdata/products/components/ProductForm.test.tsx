@@ -1,29 +1,56 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/shared/apiClient";
 import { messageForCode } from "@/shared/errorMessages";
 
+import type { MasterOption } from "../productMasters";
 import { defaultProductFormValues, type ProductFormValues } from "../schemas/productFormSchema";
 
-import { ProductForm } from "./ProductForm";
+import { ProductForm, type ProductFormProps } from "./ProductForm";
 
 const searchProductCodes = vi.hoisted(() => vi.fn());
 
 vi.mock("../hooks/useProducts", () => ({ searchProductCodes }));
 
+/** The id the tests give a unit of the master; the same name is always the same unit. */
+function unit(name: string): string {
+  return `u-${name.toLowerCase()}`;
+}
+
+const UNIT_OPTIONS: MasterOption[] = ["Tablet", "Strip", "Box", "Pcs", "Kapsul"].map((name) => ({
+  id: unit(name),
+  name,
+  isActive: true,
+}));
+
+const CATEGORY_OPTIONS: MasterOption[] = [
+  { id: "c-flu", name: "Flu & Batuk", isActive: true },
+  { id: "c-bebas", name: "Obat Bebas", isActive: true },
+  { id: "c-vit", name: "Vitamin", isActive: true },
+  { id: "c-herbal", name: "Herbal", isActive: true },
+  { id: "c-lama", name: "Kategori Lama", isActive: false },
+];
+
+const TAX_RULES = [{ id: "t1", name: "PPN 11%", ratePercent: "11.00", isActive: true, createdAt: "", updatedAt: "" }];
+
 function renderForm(
   overrides: Partial<ProductFormValues> = {},
   onSubmit = vi.fn().mockResolvedValue(undefined),
   mode: "create" | "edit" = "create",
+  extra: Partial<ProductFormProps> = {},
 ) {
   render(
     <ProductForm
       mode={mode}
-      taxRules={[{ id: "t1", name: "PPN 11%", ratePercent: "11.00", isActive: true, createdAt: "", updatedAt: "" }]}
+      taxRules={TAX_RULES}
+      categoryOptions={CATEGORY_OPTIONS}
+      unitOptions={UNIT_OPTIONS}
       defaultValues={{ ...defaultProductFormValues, ...overrides }}
       onSubmit={onSubmit}
+      {...extra}
     />,
   );
   return onSubmit;
@@ -88,7 +115,7 @@ describe("ProductForm SKU", () => {
         code: "OB-PAR500MG",
         name: "Paracetamol 500 mg",
         drugClass: "otc",
-        units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+        units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
       },
       onSubmit,
     );
@@ -108,11 +135,11 @@ describe("ProductForm units", () => {
       name: "Paracetamol 500 mg",
       drugClass: "otc",
       referenceCostAmount: "300.00",
-      units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+      units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
     });
 
     await user.click(screen.getByRole("button", { name: "Tambah satuan" }));
-    await user.type(screen.getByLabelText("Nama satuan tingkat 2"), "Strip");
+    await user.selectOptions(screen.getByLabelText("Satuan tingkat 2"), "Strip");
     await user.clear(screen.getByLabelText("Faktor konversi tingkat 2"));
     await user.type(screen.getByLabelText("Faktor konversi tingkat 2"), "10");
     expect(screen.getByText("1 Strip = 10 Tablet")).toBeInTheDocument();
@@ -123,28 +150,56 @@ describe("ProductForm units", () => {
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0].units).toEqual([
-      { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-      { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+      { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
     ]);
   });
 
-  it("shows a duplicate unit name next to the second unit", async () => {
+  it("does not offer a unit that another row already uses, and offers it again once that row lets go", async () => {
     const user = userEvent.setup();
     renderForm({
       code: "OB-PAR500MG",
       name: "Paracetamol 500 mg",
-      units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+      units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
     });
 
     await user.click(screen.getByRole("button", { name: "Tambah satuan" }));
-    await user.type(screen.getByLabelText("Nama satuan tingkat 2"), "tablet");
+    const second = screen.getByLabelText("Satuan tingkat 2");
+    const offered = Array.from(second.querySelectorAll("option")).map((option) => option.textContent);
+    expect(offered).toEqual(["Pilih satuan…", "Strip", "Box", "Pcs", "Kapsul"]);
+    expect(offered).not.toContain("Tablet");
+
+    // The first row can still change its own unit, and then Tablet is free for the second.
+    await user.selectOptions(screen.getByLabelText("Satuan terkecil"), "Pcs");
+    expect(Array.from(second.querySelectorAll("option")).map((option) => option.textContent)).toContain("Tablet");
+  });
+
+  it("shows a unit used twice next to the second row when the values already carry it", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      code: "OB-PAR500MG",
+      name: "Paracetamol 500 mg",
+      units: [
+        { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitId: unit("Tablet"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      ],
+    });
+
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
-    expect(await screen.findByText("Nama satuan sudah dipakai satuan lain.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nama satuan tingkat 2")).toHaveAttribute(
-      "aria-describedby",
-      "unit-name-error-1",
-    );
+    expect(await screen.findByText(messageForCode("UNIT_NAME_DUPLICATE"))).toBeInTheDocument();
+    expect(screen.getByLabelText("Satuan tingkat 2")).toHaveAttribute("aria-describedby", "unit-select-error-1");
+    expect(screen.getByLabelText("Satuan tingkat 2")).toBeInvalid();
+  });
+
+  it("asks for a unit on every row", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm({ code: "OB-PAR500MG", name: "Paracetamol 500 mg", drugClass: "otc" });
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText("Satuan wajib dipilih.")).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("requires exactly one smallest unit and unique factors", async () => {
@@ -153,7 +208,7 @@ describe("ProductForm units", () => {
       code: "OB-PAR500MG",
       name: "Paracetamol 500 mg",
       drugClass: "otc",
-      units: [{ unitName: "Strip", conversionFactor: 2, sellingPriceAmount: "5000.00" }],
+      units: [{ unitId: unit("Strip"), conversionFactor: 2, sellingPriceAmount: "5000.00" }],
     });
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
@@ -168,8 +223,8 @@ describe("ProductForm units", () => {
       referenceCostAmount: "300.00",
       hetAmount: "600.00",
       units: [
-        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "7000.00" },
+        { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "7000.00" },
       ],
     });
 
@@ -191,7 +246,7 @@ describe("ProductForm units", () => {
         code: "OB-PAR500MG",
         name: "Paracetamol 500 mg",
         drugClass: "otc",
-        units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+        units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
       },
       onSubmit,
       "edit",
@@ -200,7 +255,7 @@ describe("ProductForm units", () => {
     await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
 
     expect(await screen.findByText(messageForCode("SMALLEST_UNIT_LOCKED"))).toBeInTheDocument();
-    expect(screen.getByLabelText("Nama satuan terkecil")).toBeDisabled();
+    expect(screen.getByLabelText("Satuan terkecil")).toBeDisabled();
   });
 });
 
@@ -211,8 +266,8 @@ describe("ProductForm prices and purchase rules", () => {
     drugClass: "otc" as const,
     referenceCostAmount: "300.00",
     units: [
-      { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-      { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+      { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
     ],
   };
 
@@ -230,7 +285,7 @@ describe("ProductForm prices and purchase rules", () => {
   it("shows a dash when a unit's selling price is zero", () => {
     renderForm({
       ...priced,
-      units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "0.00" }],
+      units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "0.00" }],
     });
 
     expect(screen.getAllByText("-").length).toBeGreaterThan(0);
@@ -297,22 +352,24 @@ describe("ProductForm prices and purchase rules", () => {
     );
   });
 
-  it("submits free-text category and the deactivated sales status", async () => {
+  it("submits the chosen categories and the deactivated sales status", async () => {
     const user = userEvent.setup();
     const onSubmit = renderForm(priced);
 
     await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
-    await user.type(screen.getByLabelText("Kategori"), "Suplemen");
+    await user.selectOptions(screen.getByLabelText("Kategori"), "Vitamin");
+    await user.selectOptions(screen.getByLabelText("Kategori"), "Obat Bebas");
     await user.type(screen.getByLabelText("NIE (nomor izin edar)"), "NIE-001");
     await user.click(screen.getByLabelText("Dijual"));
     await user.click(screen.getByRole("button", { name: "Simpan" }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      category: "Suplemen",
+      categoryIds: ["c-vit", "c-bebas"],
       registrationNumber: "NIE-001",
       isSold: false,
     });
+    expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("category");
   });
 
   it("does not show deferred price features as disabled inputs", () => {
@@ -331,8 +388,8 @@ describe("ProductForm tabs and toolbar", () => {
     drugClass: "otc" as const,
     referenceCostAmount: "300.00",
     units: [
-      { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-      { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+      { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+      { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
     ],
   };
 
@@ -452,6 +509,8 @@ describe("ProductForm tabs and toolbar", () => {
         mode="edit"
         readOnly
         taxRules={[]}
+        categoryOptions={[]}
+        unitOptions={UNIT_OPTIONS}
         defaultValues={{ ...defaultProductFormValues, ...priced }}
       />,
     );
@@ -465,7 +524,7 @@ describe("ProductForm amounts", () => {
     const user = userEvent.setup();
     const onSubmit = renderForm({ name: "Masker", code: "UM-MASKER", productType: "general_goods" });
 
-    await user.type(screen.getByLabelText("Nama satuan terkecil"), "Pcs");
+    await user.selectOptions(screen.getByLabelText("Satuan terkecil"), "Pcs");
     await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
     await user.click(screen.getByLabelText("Harga jual terkecil"));
     await user.keyboard("1250000");
@@ -492,7 +551,7 @@ describe("ProductForm amounts", () => {
       name: "Paracetamol 500 mg",
       drugClass: "otc",
       referenceCostAmount: "3200.00",
-      units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "5000.00" }],
+      units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "5000.00" }],
     });
 
     expect(screen.getByLabelText("Harga jual terkecil")).toHaveValue("5.000,00");
@@ -508,7 +567,7 @@ describe("ProductForm margin calculator", () => {
     name: "Paracetamol 500 mg",
     drugClass: "otc" as const,
     referenceCostAmount: "1000.00",
-    units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "0.00" }],
+    units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "0.00" }],
   };
 
   it("sets the selling price from a typed margin and shows the markup", async () => {
@@ -553,7 +612,7 @@ describe("ProductForm margin calculator", () => {
 
   it("follows a change of the reference cost", async () => {
     const user = userEvent.setup();
-    renderForm({ ...base, units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "1500.00" }] });
+    renderForm({ ...base, units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "1500.00" }] });
 
     await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
     expect(screen.getByLabelText("% Markup terkecil")).toHaveValue("50");
@@ -577,8 +636,8 @@ describe("ProductForm margin calculator", () => {
     renderForm({
       ...base,
       units: [
-        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "1250.00" },
-        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "0.00" },
+        { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "1250.00" },
+        { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "0.00" },
       ],
     });
 
@@ -595,7 +654,7 @@ describe("ProductForm design details", () => {
     code: "OB-PAR500MG",
     name: "Paracetamol 500 mg",
     drugClass: "otc" as const,
-    units: [{ unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" }],
+    units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
   };
 
   it("has three tabs, with the purchase rules under the prices", async () => {
@@ -614,7 +673,7 @@ describe("ProductForm design details", () => {
 
   it("keeps the selling price out of the unit section", () => {
     renderForm(filled);
-    expect(screen.getByLabelText("Nama satuan terkecil")).toBeVisible();
+    expect(screen.getByLabelText("Satuan terkecil")).toBeVisible();
     expect(screen.getByLabelText("Harga jual terkecil")).not.toBeVisible();
   });
 
@@ -623,8 +682,8 @@ describe("ProductForm design details", () => {
     renderForm({
       ...filled,
       units: [
-        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+        { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
       ],
     });
 
@@ -632,7 +691,7 @@ describe("ProductForm design details", () => {
     expect(screen.getByText("Satuan terkecil: menyimpan stok dan harga pokok.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Hapus satuan terkecil" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Hapus satuan tingkat 2" }));
-    expect(screen.queryByLabelText("Nama satuan tingkat 2")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Satuan tingkat 2")).not.toBeInTheDocument();
   });
 
   it("marks the required fields, and Golongan obat only for a drug", async () => {
@@ -667,7 +726,14 @@ describe("ProductForm design details", () => {
 
   it("is marked as view mode when it is read-only (the look itself is CSS)", () => {
     const { container } = render(
-      <ProductForm mode="edit" readOnly taxRules={[]} defaultValues={{ ...defaultProductFormValues, ...filled }} />,
+      <ProductForm
+        mode="edit"
+        readOnly
+        taxRules={[]}
+        categoryOptions={[]}
+        unitOptions={UNIT_OPTIONS}
+        defaultValues={{ ...defaultProductFormValues, ...filled }}
+      />,
     );
     expect(container.querySelector("form")).toHaveClass("view-mode");
   });
@@ -695,8 +761,8 @@ describe("ProductForm review fixes", () => {
       name: "Paracetamol 500 mg",
       drugClass: "otc",
       units: [
-        { unitName: "Tablet", conversionFactor: 1, sellingPriceAmount: "500.00" },
-        { unitName: "Strip", conversionFactor: 10, sellingPriceAmount: "5000.00" },
+        { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+        { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
       ],
     });
 
@@ -708,5 +774,320 @@ describe("ProductForm review fixes", () => {
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
     expect(await screen.findByText("Faktor konversi harus bilangan bulat.")).toBeInTheDocument();
+  });
+});
+
+describe("ProductForm categories and units (the two masters)", () => {
+  const filled = {
+    code: "OB-PAR500MG",
+    name: "Paracetamol 500 mg",
+    drugClass: "otc" as const,
+    units: [{ unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" }],
+  };
+
+  async function openMore(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+  }
+
+  it("offers only active categories, adds chips in the order chosen, and stops at three", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm(filled);
+    await openMore(user);
+
+    const select = screen.getByLabelText("Kategori");
+    // The inactive category is never offered.
+    expect(Array.from(select.querySelectorAll("option")).map((option) => option.textContent)).toEqual([
+      "Pilih kategori…",
+      "Flu & Batuk",
+      "Obat Bebas",
+      "Vitamin",
+      "Herbal",
+    ]);
+
+    await user.selectOptions(select, "Vitamin");
+    await user.selectOptions(select, "Herbal");
+    // user-event matches an option by value or innerHTML ("Flu &amp; Batuk"), so a name with & is picked by value.
+    await user.selectOptions(select, "c-flu");
+    expect(screen.getByLabelText("Kategori")).toBeDisabled();
+    expect(screen.getByText("Pilih paling banyak 3 kategori.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].categoryIds).toEqual(["c-vit", "c-herbal", "c-flu"]);
+  });
+
+  it("removes a chip by keyboard and frees the select again", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...filled, categoryIds: ["c-flu", "c-bebas", "c-vit"] });
+    await openMore(user);
+    expect(screen.getByLabelText("Kategori")).toBeDisabled();
+
+    screen.getByRole("button", { name: "Hapus kategori Obat Bebas" }).focus();
+    await user.keyboard("{Enter}");
+
+    expect(screen.queryByRole("button", { name: "Hapus kategori Obat Bebas" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Kategori")).toBeEnabled();
+  });
+
+  it("keeps an inactive category the product already has, marked nonaktif, but never offers it again", async () => {
+    const user = userEvent.setup();
+    const onSubmit = renderForm({ ...filled, categoryIds: ["c-lama"] });
+    await openMore(user);
+
+    const chips = screen.getByRole("list", { name: "kategori terpilih" });
+    expect(chips).toHaveTextContent("Kategori Lama");
+    expect(chips).toHaveTextContent("nonaktif");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].categoryIds).toEqual(["c-lama"]);
+
+    // Once removed it cannot come back.
+    await user.click(screen.getByRole("button", { name: "Hapus kategori Kategori Lama" }));
+    expect(screen.queryByRole("option", { name: "Kategori Lama" })).not.toBeInTheDocument();
+  });
+
+  it("keeps an inactive unit the product already has in that row, and no other row can pick it", async () => {
+    const user = userEvent.setup();
+    renderForm(
+      {
+        ...filled,
+        units: [
+          { unitId: "u-lama", conversionFactor: 1, sellingPriceAmount: "500.00" },
+          { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
+        ],
+      },
+      undefined,
+      "edit",
+      { unitOptions: [...UNIT_OPTIONS, { id: "u-lama", name: "Satuan Lama", isActive: false }] },
+    );
+
+    const smallest = screen.getByLabelText("Satuan terkecil");
+    expect(smallest).toHaveDisplayValue("Satuan Lama");
+    const secondOptions = Array.from(screen.getByLabelText("Satuan tingkat 2").querySelectorAll("option")).map(
+      (option) => option.textContent,
+    );
+    expect(secondOptions).not.toContain("Satuan Lama");
+    // The rest of the form still reads the name, for the hint and the stock labels.
+    expect(screen.getByText("1 Strip = 10 Satuan Lama")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /Harga & pembelian/ }));
+    expect(screen.getByLabelText("Stok minimum (Satuan Lama)")).toBeInTheDocument();
+  });
+
+  describe("quick-add", () => {
+    it("shows no + without the write permission of the master", async () => {
+      const user = userEvent.setup();
+      renderForm(filled);
+      await openMore(user);
+
+      expect(screen.queryByRole("button", { name: "Tambah kategori baru" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Tambah satuan baru" })).not.toBeInTheDocument();
+    });
+
+    it("adds a category in the dialog, selects it, and does NOT save the product", async () => {
+      const user = userEvent.setup();
+      const addCategory = vi.fn().mockResolvedValue({ id: "c-baru", name: "Suplemen", isActive: true });
+      const onSubmit = renderForm(filled, undefined, "create", { quickAdd: { category: addCategory } });
+      await openMore(user);
+
+      await user.click(screen.getByRole("button", { name: "Tambah kategori baru" }));
+      const dialog = screen.getByRole("dialog", { name: "Kategori produk baru" });
+      await user.type(within(dialog).getByRole("textbox", { name: /Nama/ }), "Suplemen");
+      await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(addCategory).toHaveBeenCalledWith({ name: "Suplemen", isActive: true });
+      expect(screen.getByRole("list", { name: "kategori terpilih" })).toHaveTextContent("Suplemen");
+      // The dialog has a form of its own; its submit must never reach the product form.
+      expect(onSubmit).not.toHaveBeenCalled();
+
+      // The new category is part of what the product saves.
+      await user.click(screen.getByRole("button", { name: "Simpan" }));
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0][0].categoryIds).toEqual(["c-baru"]);
+    });
+
+    it("shows a taken category name in the dialog and keeps the product untouched", async () => {
+      const user = userEvent.setup();
+      const addCategory = vi.fn().mockRejectedValue(new ApiError("PRODUCT_CATEGORY_NAME_TAKEN", 409));
+      const onSubmit = renderForm(filled, undefined, "create", { quickAdd: { category: addCategory } });
+      await openMore(user);
+
+      await user.click(screen.getByRole("button", { name: "Tambah kategori baru" }));
+      const dialog = screen.getByRole("dialog");
+      await user.type(within(dialog).getByRole("textbox", { name: /Nama/ }), "Vitamin");
+      await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+
+      expect(await within(dialog).findByText(messageForCode("PRODUCT_CATEGORY_NAME_TAKEN"))).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+      expect(screen.queryByRole("list", { name: "kategori terpilih" })).not.toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("disables the category + at the limit of three", async () => {
+      const user = userEvent.setup();
+      renderForm(
+        { ...filled, categoryIds: ["c-flu", "c-bebas", "c-vit"] },
+        undefined,
+        "create",
+        { quickAdd: { category: vi.fn() } },
+      );
+      await openMore(user);
+      expect(screen.getByRole("button", { name: "Tambah kategori baru" })).toBeDisabled();
+    });
+
+    it("adds a unit for one row and selects it in that row only", async () => {
+      const user = userEvent.setup();
+      const addUnit = vi.fn().mockResolvedValue({ id: "u-botol", name: "Botol", isActive: true });
+      renderForm(
+        {
+          ...filled,
+          units: [
+            { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+            { unitId: "", conversionFactor: 10, sellingPriceAmount: "0.00" },
+          ],
+        },
+        undefined,
+        "create",
+        { quickAdd: { unit: addUnit } },
+      );
+
+      // Each row has its own +; the second asks for a unit.
+      const pluses = screen.getAllByRole("button", { name: "Tambah satuan baru" });
+      expect(pluses).toHaveLength(2);
+      await user.click(pluses[1]);
+      const dialog = screen.getByRole("dialog", { name: "Satuan baru" });
+      await user.type(within(dialog).getByRole("textbox", { name: /Nama/ }), "Botol");
+      await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      expect(addUnit).toHaveBeenCalledWith({ name: "Botol", isActive: true });
+      expect(screen.getByLabelText("Satuan tingkat 2")).toHaveDisplayValue("Botol");
+      expect(screen.getByLabelText("Satuan terkecil")).toHaveDisplayValue("Tablet");
+      expect(screen.getByText("1 Botol = 10 Tablet")).toBeInTheDocument();
+    });
+
+    it("has no unit + on the locked smallest unit, and none on a read-only record", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn().mockRejectedValue(new ApiError("SMALLEST_UNIT_LOCKED", 409));
+      renderForm({ ...filled }, onSubmit, "edit", { quickAdd: { unit: vi.fn() } });
+      expect(screen.getAllByRole("button", { name: "Tambah satuan baru" })).toHaveLength(1);
+
+      await user.click(screen.getByRole("button", { name: "Simpan perubahan" }));
+      await screen.findByText(messageForCode("SMALLEST_UNIT_LOCKED"));
+      expect(screen.queryByRole("button", { name: "Tambah satuan baru" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("an empty master", () => {
+    it("says how to create the first category, with a link that opens in a new tab, only when the user may write", async () => {
+      const user = userEvent.setup();
+      const { unmount } = render(
+        <MemoryRouter>
+          <ProductForm
+            mode="create"
+            taxRules={TAX_RULES}
+            categoryOptions={[{ id: "c-lama", name: "Lama", isActive: false }]}
+            unitOptions={UNIT_OPTIONS}
+            quickAdd={{ category: vi.fn() }}
+            defaultValues={{ ...defaultProductFormValues, ...filled }}
+          />
+        </MemoryRouter>,
+      );
+      await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+      const link = screen.getByRole("link", { name: "Buat kategori pertama" });
+      expect(link).toHaveAttribute("href", "/masterdata/product-categories");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
+      unmount();
+
+      render(
+        <MemoryRouter>
+          <ProductForm
+            mode="create"
+            taxRules={TAX_RULES}
+            categoryOptions={[]}
+            unitOptions={UNIT_OPTIONS}
+            defaultValues={{ ...defaultProductFormValues, ...filled }}
+          />
+        </MemoryRouter>,
+      );
+      await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
+      expect(screen.queryByRole("link", { name: "Buat kategori pertama" })).not.toBeInTheDocument();
+      expect(screen.getByText("Pilih paling banyak 3 kategori.")).toBeInTheDocument();
+    });
+
+    it("says how to create the first unit when no unit is active, only when the user may write", () => {
+      render(
+        <MemoryRouter>
+          <ProductForm
+            mode="create"
+            taxRules={TAX_RULES}
+            categoryOptions={CATEGORY_OPTIONS}
+            unitOptions={[]}
+            quickAdd={{ unit: vi.fn() }}
+            defaultValues={{
+              ...defaultProductFormValues,
+              ...filled,
+              units: [{ unitId: "", conversionFactor: 1, sellingPriceAmount: "0.00" }],
+            }}
+          />
+        </MemoryRouter>,
+      );
+      const link = screen.getByRole("link", { name: "Buat satuan pertama" });
+      expect(link).toHaveAttribute("href", "/masterdata/units");
+      expect(link).toHaveAttribute("target", "_blank");
+    });
+  });
+
+  describe("server errors", () => {
+    const submitWith = async (error: ApiError, overrides: Partial<ProductFormValues> = filled) => {
+      const user = userEvent.setup();
+      renderForm(overrides, vi.fn().mockRejectedValue(error));
+      await user.click(screen.getByRole("button", { name: "Simpan" }));
+    };
+
+    it("places a unit used twice next to the row the API names by unitId", async () => {
+      await submitWith(new ApiError("UNIT_NAME_DUPLICATE", 422, { unitId: unit("Strip") }), {
+        ...filled,
+        units: [
+          { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+          { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
+        ],
+      });
+
+      expect(await screen.findByText(messageForCode("UNIT_NAME_DUPLICATE"))).toBeInTheDocument();
+      expect(screen.getByLabelText("Satuan tingkat 2")).toBeInvalid();
+      expect(screen.getByLabelText("Satuan terkecil")).toBeValid();
+    });
+
+    it.each(["UNIT_NOT_FOUND", "UNIT_INACTIVE"])("places %s on the unit row", async (code) => {
+      await submitWith(new ApiError(code, 422, { unitId: unit("Tablet") }));
+      expect(await screen.findByText(messageForCode(code))).toBeInTheDocument();
+      expect(screen.getByLabelText("Satuan terkecil")).toBeInvalid();
+    });
+
+    it("places UNIT_FACTOR_INVALID and PRICE_EXCEEDS_HET by unitId on the factor and the price", async () => {
+      const two = {
+        ...filled,
+        units: [
+          { unitId: unit("Tablet"), conversionFactor: 1, sellingPriceAmount: "500.00" },
+          { unitId: unit("Strip"), conversionFactor: 10, sellingPriceAmount: "5000.00" },
+        ],
+      };
+      await submitWith(new ApiError("UNIT_FACTOR_INVALID", 422, { unitId: unit("Strip") }), two);
+      expect(await screen.findByText(messageForCode("UNIT_FACTOR_INVALID"))).toBeInTheDocument();
+      expect(screen.getByLabelText("Faktor konversi tingkat 2")).toBeInvalid();
+    });
+
+    it.each(["PRODUCT_CATEGORY_LIMIT_EXCEEDED", "PRODUCT_CATEGORY_NOT_FOUND", "PRODUCT_CATEGORY_INACTIVE"])(
+      "places %s under the categories and opens the tab that holds them",
+      async (code) => {
+        await submitWith(new ApiError(code, 422), { ...filled, categoryIds: ["c-flu"] });
+
+        expect(await screen.findByText(messageForCode(code))).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: /Informasi tambahan/ })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByLabelText("Kategori")).toBeInvalid();
+      },
+    );
   });
 });

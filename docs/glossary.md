@@ -6,7 +6,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 
 | Indonesian | English / identifier | Meaning |
 |---|---|---|
-| Apotek / Cabang | `company` (table `masterdata_companies`, column `company_id`, optional `parent_id`) | One pharmacy (one licence, one APJ). A branch (cabang) is a child company |
+| Apotek / Cabang | `company` (table `ms_companies`, column `company_id`, optional `parent_id`) | One pharmacy (one licence, one APJ). A branch (cabang) is a child company |
 | Perusahaan induk / badan usaha | parent `company` | Legal entity that owns several pharmacies; the parent of their company rows |
 | APJ (Apoteker Penanggung Jawab) | `pharmacist_in_charge` | Pharmacist legally responsible for the pharmacy (company) |
 | SIA (Surat Izin Apotek) | `licence_number` | Operating licence of the pharmacy (company) |
@@ -17,7 +17,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Pemilik | `owner` | Business owner |
 | Administrator | `administrator` | System administrator, full access in version 1 |
 | Grup akses | `access_group` | A named set of permissions assigned to users |
-| PBF (Pedagang Besar Farmasi) | `supplier` with `is_pbf = true` (`masterdata_contacts`) | Pharmaceutical wholesaler; a contact can be a supplier, a customer, or both, and `is_pbf` is only allowed on a supplier |
+| PBF (Pedagang Besar Farmasi) | `supplier` with `is_pbf = true` (`ms_contacts`) | Pharmaceutical wholesaler; a contact can be a supplier, a customer, or both, and `is_pbf` is only allowed on a supplier |
 | Pasien | `patient` | Owned by module `pharmacy` |
 | Dokter | `doctor` | Prescriber, owned by module `pharmacy` |
 
@@ -44,7 +44,8 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | HPP | `cost_of_goods_sold` | Cost of goods sold |
 | HNA | `purchase_price` | Net purchase price from the supplier |
 | Harga jual | `selling_price` | Selling price per unit |
-| Satuan | `unit` | Unit of measure |
+| Satuan | `unit` (table `ms_units`) | Unit of measure: a name and an active flag, seeded with a curated starter list; product unit rows refer to it by `unit_id` (2026-12-03) |
+| Kategori produk | `product_category` (table `ms_product_categories`, link table `ms_products_categories`) | A name and an active flag; a product has zero to three categories, not seeded (2026-12-03) |
 | Satuan bertingkat | `unit_conversion` | Box → strip → tablet with conversion factors |
 | Stok minimum / maksimum | `min_stock` / `max_stock` | Reorder baseline on the product: below/at min means reorder, above max means do not |
 | Defecta (buku/daftar defecta) | `defecta` | List of products whose stock is low or empty and need re-ordering; shows min/max stock, last supplier, on order, in cart; owned by `purchase` |

@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type IdentityAccessGroup struct {
+type IDAccessGroup struct {
 	ID        uuid.UUID
 	Name      string
 	IsBuiltin bool
@@ -22,7 +22,7 @@ type IdentityAccessGroup struct {
 	UpdatedBy pgtype.UUID
 }
 
-type IdentityAuditLog struct {
+type IDAuditLog struct {
 	ID          uuid.UUID
 	CompanyID   uuid.UUID
 	ActorUserID pgtype.UUID
@@ -33,13 +33,13 @@ type IdentityAuditLog struct {
 	CreatedAt   time.Time
 }
 
-type IdentityGroupPermission struct {
+type IDGroupPermission struct {
 	AccessGroupID uuid.UUID
 	Permission    string
 	CreatedAt     time.Time
 }
 
-type IdentitySession struct {
+type IDSession struct {
 	ID        uuid.UUID
 	UserID    uuid.UUID
 	TokenHash []byte
@@ -48,7 +48,7 @@ type IdentitySession struct {
 	CreatedAt time.Time
 }
 
-type IdentityUser struct {
+type IDUser struct {
 	ID           uuid.UUID
 	CompanyID    uuid.UUID
 	Username     string
@@ -61,13 +61,13 @@ type IdentityUser struct {
 	UpdatedBy    pgtype.UUID
 }
 
-type IdentityUserGroup struct {
+type IDUserGroup struct {
 	UserID        uuid.UUID
 	AccessGroupID uuid.UUID
 	CreatedAt     time.Time
 }
 
-type MasterdataCompany struct {
+type MsCompany struct {
 	ID                   uuid.UUID
 	ParentID             pgtype.UUID
 	Name                 string
@@ -85,7 +85,7 @@ type MasterdataCompany struct {
 	UpdatedBy            pgtype.UUID
 }
 
-type MasterdataContact struct {
+type MsContact struct {
 	ID         uuid.UUID
 	IsSupplier bool
 	IsCustomer bool
@@ -102,7 +102,7 @@ type MasterdataContact struct {
 	UpdatedBy  pgtype.UUID
 }
 
-type MasterdataProduct struct {
+type MsProduct struct {
 	ID                   uuid.UUID
 	Code                 string
 	Name                 string
@@ -120,7 +120,6 @@ type MasterdataProduct struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Category             *string
 	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
@@ -132,19 +131,35 @@ type MasterdataProduct struct {
 	UpdatedBy            pgtype.UUID
 }
 
-type MasterdataProductUnit struct {
+type MsProductCategory struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+	Name      string
+	IsActive  bool
+	CreatedAt time.Time
+	CreatedBy pgtype.UUID
+	UpdatedAt time.Time
+	UpdatedBy pgtype.UUID
+}
+
+type MsProductUnit struct {
 	ID                 uuid.UUID
 	ProductID          uuid.UUID
-	UnitName           string
 	ConversionFactor   int32
 	SellingPriceAmount pgtype.Numeric
 	CreatedAt          time.Time
 	CreatedBy          pgtype.UUID
 	UpdatedAt          time.Time
 	UpdatedBy          pgtype.UUID
+	UnitID             uuid.UUID
 }
 
-type MasterdataTaxRule struct {
+type MsProductsCategory struct {
+	ProductID  uuid.UUID
+	CategoryID uuid.UUID
+}
+
+type MsTaxRule struct {
 	ID          uuid.UUID
 	Name        string
 	RatePercent pgtype.Numeric
@@ -153,4 +168,15 @@ type MasterdataTaxRule struct {
 	CreatedBy   pgtype.UUID
 	UpdatedAt   time.Time
 	UpdatedBy   pgtype.UUID
+}
+
+type MsUnit struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+	Name      string
+	IsActive  bool
+	CreatedAt time.Time
+	CreatedBy pgtype.UUID
+	UpdatedAt time.Time
+	UpdatedBy pgtype.UUID
 }

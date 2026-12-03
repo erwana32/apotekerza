@@ -7,9 +7,9 @@ import { PERMISSION_WARNINGS } from "../permissionWarnings";
 import { PermissionChecklist } from "./PermissionChecklist";
 
 const permissions = [
-  "identity.user.read",
-  "identity.user.write",
-  "identity.group.write",
+  "id.user.read",
+  "id.user.write",
+  "id.group.write",
 ];
 
 describe("PermissionChecklist", () => {
@@ -18,11 +18,11 @@ describe("PermissionChecklist", () => {
       <PermissionChecklist permissions={permissions} value={[]} onChange={vi.fn()} />,
     );
 
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.user.write"])).toBeInTheDocument();
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.group.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.user.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.group.write"])).toBeInTheDocument();
     expect(screen.getAllByText("Hak tinggi")).toHaveLength(2);
 
-    const ordinary = screen.getByRole("checkbox", { name: /identity\.user\.read/ });
+    const ordinary = screen.getByRole("checkbox", { name: /id\.user\.read/ });
     expect(ordinary).not.toHaveAttribute("aria-describedby");
   });
 
@@ -31,12 +31,12 @@ describe("PermissionChecklist", () => {
       <PermissionChecklist permissions={permissions} value={[]} onChange={vi.fn()} />,
     );
 
-    const checkbox = screen.getByRole("checkbox", { name: /identity\.user\.write/ });
+    const checkbox = screen.getByRole("checkbox", { name: /id\.user\.write/ });
     const describedBy = checkbox.getAttribute("aria-describedby");
 
     expect(describedBy).toBeTruthy();
     expect(document.getElementById(describedBy as string)).toHaveTextContent(
-      PERMISSION_WARNINGS["identity.user.write"],
+      PERMISSION_WARNINGS["id.user.write"],
     );
   });
 
@@ -50,13 +50,13 @@ describe("PermissionChecklist", () => {
     );
 
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.user.write"])).toBeInTheDocument();
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.group.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.user.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.group.write"])).toBeInTheDocument();
   });
 });
 
 describe("PermissionChecklist sections and box", () => {
-  const mixed = ["finance.journal.post", "identity.user.read", "identity.user.write"];
+  const mixed = ["finance.journal.post", "id.user.read", "id.user.write"];
 
   it("puts the note and the sections in one box", () => {
     const { container } = render(
@@ -65,24 +65,24 @@ describe("PermissionChecklist sections and box", () => {
     const box = container.firstElementChild as HTMLElement;
     expect(within(box).getByText("Centang izin untuk grup ini.")).toBeInTheDocument();
     expect(within(box).getByRole("button", { name: /finance/ })).toBeInTheDocument();
-    expect(within(box).getByRole("button", { name: /identity/ })).toBeInTheDocument();
+    expect(within(box).getByRole("button", { name: /^id/ })).toBeInTheDocument();
   });
 
   it("opens and closes each module, with every module open at first", async () => {
     const user = userEvent.setup();
     render(<PermissionChecklist permissions={mixed} value={[]} onChange={vi.fn()} />);
 
-    const identity = screen.getByRole("button", { name: /identity/ });
+    const identity = screen.getByRole("button", { name: /^id/ });
     expect(identity).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("checkbox", { name: /identity\.user\.read/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /id\.user\.read/ })).toBeInTheDocument();
 
     await user.click(identity);
     expect(identity).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByRole("checkbox", { name: /identity\.user\.read/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /id\.user\.read/ })).not.toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /finance\.journal\.post/ })).toBeInTheDocument();
 
     await user.click(identity);
-    expect(screen.getByRole("checkbox", { name: /identity\.user\.read/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /id\.user\.read/ })).toBeInTheDocument();
   });
 
   it("closes and opens every module at once", async () => {
@@ -100,12 +100,12 @@ describe("PermissionChecklist sections and box", () => {
     render(
       <PermissionChecklist
         permissions={mixed}
-        value={["identity.user.read", "identity.user.write"]}
+        value={["id.user.read", "id.user.write"]}
         onChange={vi.fn()}
       />,
     );
 
-    const identity = screen.getByRole("button", { name: /identity/ });
+    const identity = screen.getByRole("button", { name: /^id/ });
     expect(identity).toHaveTextContent("2 dari 2 diberikan");
     expect(screen.getByRole("button", { name: /finance/ })).toHaveTextContent("0 dari 1 diberikan");
 

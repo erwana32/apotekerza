@@ -40,7 +40,7 @@ func latestAuditRow(t *testing.T, pool *pgxpool.Pool, entity string, entityID uu
 	var row auditRow
 	if err := pool.QueryRow(context.Background(),
 		`SELECT action, actor_user_id, company_id, changes
-		   FROM identity_audit_log
+		   FROM id_audit_log
 		  WHERE entity = $1 AND entity_id = $2
 		  ORDER BY id DESC LIMIT 1`, entity, entityID).
 		Scan(&row.Action, &row.ActorID, &row.CompanyID, &raw); err != nil {
@@ -69,13 +69,13 @@ func TestUpdateAccessGroup_RecordsPermissionChangesInAudit(t *testing.T) {
 	ctx := context.Background()
 	service, pool := newService(t)
 
-	groupID := newGroup(t, service, "Kasir", "identity.user.read")
+	groupID := newGroup(t, service, "Kasir", "id.user.read")
 	// The actor must be a stored user (the audit row has a foreign key).
 	actorUser := newUser(t, service, "audit.aktor", nil)
 	actor := app.SessionContext{UserID: actorUser.ID, CompanyID: actorUser.CompanyID}
 
 	// The request order is deliberately not sorted: the audit stores sorted sets.
-	next := []string{"identity.group.read", "identity.user.read"}
+	next := []string{"id.group.read", "id.user.read"}
 	if _, err := service.UpdateAccessGroup(ctx, &actor, app.UpdateAccessGroupInput{
 		ID:          groupID,
 		Name:        "Kasir",
@@ -100,10 +100,10 @@ func TestUpdateAccessGroup_RecordsPermissionChangesInAudit(t *testing.T) {
 	if !ok {
 		t.Fatalf("changes = %s, want a permissions key", row.RawChanges)
 	}
-	if got := decodeStringList(t, change.From); !slices.Equal(got, []string{"identity.user.read"}) {
+	if got := decodeStringList(t, change.From); !slices.Equal(got, []string{"id.user.read"}) {
 		t.Fatalf("permissions.from = %v, want the stored set", got)
 	}
-	if got := decodeStringList(t, change.To); !slices.Equal(got, []string{"identity.group.read", "identity.user.read"}) {
+	if got := decodeStringList(t, change.To); !slices.Equal(got, []string{"id.group.read", "id.user.read"}) {
 		t.Fatalf("permissions.to = %v, want the sorted replacement set", got)
 	}
 }
@@ -112,10 +112,10 @@ func TestUpdateAccessGroup_UnchangedPermissionsRecordNoAuditKey(t *testing.T) {
 	ctx := context.Background()
 	service, pool := newService(t)
 
-	groupID := newGroup(t, service, "Gudang", "identity.user.read", "identity.group.read")
+	groupID := newGroup(t, service, "Gudang", "id.user.read", "id.group.read")
 
 	// Same set as stored, in another order: no permissions change.
-	same := []string{"identity.group.read", "identity.user.read"}
+	same := []string{"id.group.read", "id.user.read"}
 	if _, err := service.UpdateAccessGroup(ctx, nil, app.UpdateAccessGroupInput{
 		ID:          groupID,
 		Name:        "Gudang",
@@ -146,7 +146,7 @@ func TestCreateAccessGroup_RecordsSessionActorOnRowAndAudit(t *testing.T) {
 
 	created, err := service.CreateAccessGroup(ctx, &session, app.CreateAccessGroupInput{
 		Name:        "Grup Uji",
-		Permissions: []string{"identity.user.read"},
+		Permissions: []string{"id.user.read"},
 	})
 	if err != nil {
 		t.Fatalf("create access group: %v", err)

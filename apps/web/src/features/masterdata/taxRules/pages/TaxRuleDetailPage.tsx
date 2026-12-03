@@ -65,7 +65,7 @@ export function TaxRuleDetailPage() {
         back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title={data.name}
         actions={
-          <PermissionGate permission="masterdata.tax.write">
+          <PermissionGate permission="ms.tax.write">
             <EditAction to={PATHS.masterdata.taxRules.edit(data.id)} />
           </PermissionGate>
         }

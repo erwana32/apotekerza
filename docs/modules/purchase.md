@@ -22,7 +22,7 @@ SP approval by role (e.g. only the APJ for narcotics/psychotropics/precursors/OO
 
 The **Defecta** (buku/daftar defecta) is the list of drugs, medical devices, and other goods whose stock is low or empty, so they can be re-ordered. Defined by the developer (2026-11-25): it shows each product with `min_stock`, `max_stock`, last supplier, quantity on order (*sedang dipesan*), and quantity in the cart (*dalam keranjang*), plus a **Buy** button. Buying a row lets the user choose the supplier and the quantity and adds it to the cart; saving the cart automatically creates **draft purchase plans** (*rencana pembelian*).
 
-Ownership: the Defecta, cart, and purchase plan belong to `purchase`. Stock comes from a join on the `inventory_*` stock tables, `min_stock`/`max_stock` from `masterdata_products`, last supplier and quantity on order from `purchase`'s own data. A purchase plan is not an SP: it is a draft that a person later turns into SP(s).
+Ownership: the Defecta, cart, and purchase plan belong to `purchase`. Stock comes from a join on the `inventory_*` stock tables, `min_stock`/`max_stock` from `ms_products`, last supplier and quantity on order from `purchase`'s own data. A purchase plan is not an SP: it is a draft that a person later turns into SP(s).
 
 The first two items below (which rows show, suggested quantity) are **decided** because they follow from `min_stock`/`max_stock`. The rest are **accepted provisionally** (the developer chose to follow the recommendations for now, 2026-11-25) and will be detailed in the Phase 5 PRD (`docs/prd/`). Until then, build as written:
 

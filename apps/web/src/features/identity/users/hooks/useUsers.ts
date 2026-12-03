@@ -21,7 +21,7 @@ export function useUserList(search: string) {
     queryKey: userKeys.list(search),
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/identity/users", {
+        await api.GET("/api/v1/id/users", {
           params: {
             query: {
               limit: PAGE_SIZE,
@@ -42,7 +42,7 @@ export function useUser(userId: string) {
     queryKey: userKeys.detail(userId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/identity/users/{userId}", {
+        await api.GET("/api/v1/id/users/{userId}", {
           params: { path: { userId } },
         }),
       ),
@@ -55,7 +55,7 @@ export function useCreateUser() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: components["schemas"]["CreateUserRequest"]) =>
-      unwrap(await api.POST("/api/v1/identity/users", { body })),
+      unwrap(await api.POST("/api/v1/id/users", { body })),
     onSuccess: (user) => {
       queryClient.setQueryData(userKeys.detail(user.id), user);
       void queryClient.invalidateQueries({ queryKey: userKeys.all });
@@ -70,7 +70,7 @@ export function useUpdateUser(userId: string) {
   return useMutation({
     mutationFn: async (body: components["schemas"]["UpdateUserRequest"]) =>
       unwrap(
-        await api.PATCH("/api/v1/identity/users/{userId}", {
+        await api.PATCH("/api/v1/id/users/{userId}", {
           params: { path: { userId } },
           body,
         }),
@@ -89,7 +89,7 @@ export function useResetUserPassword(userId: string) {
   return useMutation({
     mutationFn: async (newPassword: string) => {
       await unwrap(
-        await api.POST("/api/v1/identity/users/{userId}/password", {
+        await api.POST("/api/v1/id/users/{userId}/password", {
           params: { path: { userId } },
           body: { newPassword },
         }),

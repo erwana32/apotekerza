@@ -1,5 +1,5 @@
 import { ChevronDown } from "lucide-react";
-import type { SelectHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/cn";
 
@@ -10,13 +10,14 @@ import { cn } from "@/shared/cn";
  * rest of the inputs (see the list toolbar). `appearance-none` hides the
  * platform arrow and the wrapper reserves room for the icon.
  *
- * `className` styles the wrapper (margin, width); the select itself fills it.
+ * `className` styles the wrapper (margin, width); the select itself fills it. A
+ * `ref` reaches the select, so a caller can move focus to it.
  */
 export function Select({
   className,
   children,
   ...props
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+}: ComponentProps<"select">) {
   return (
     <div className={cn("relative", className)}>
       <select

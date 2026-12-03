@@ -6,15 +6,15 @@
 SELECT sqlc.embed(c),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_companies c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_companies c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE c.id = $1;
 
 -- name: UpdateCompany :one
 -- The SIA and the APJ details are optional because a placeholder row created
 -- from old data starts empty; the service trims blank values to NULL.
-UPDATE masterdata_companies
+UPDATE ms_companies
 SET name = $2,
     licence_number = $3,
     pharmacist_in_charge = $4,

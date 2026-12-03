@@ -68,12 +68,15 @@ func (c DrugClass) RequiresPrescription() bool {
 	}
 }
 
-// ProductUnit is one row of masterdata_product_units: a selling unit of a
+// ProductUnit is one row of ms_product_units: a selling unit of a
 // product and how many smallest units it contains. The smallest unit has
-// ConversionFactor 1 and exactly one row per product may have it.
+// ConversionFactor 1 and exactly one row per product may have it. UnitID is the
+// entry of the unit master (ms_units); Name is that entry's current name, read
+// by a join and never stored on the row.
 type ProductUnit struct {
 	ID               uuid.UUID
 	ProductID        uuid.UUID
+	UnitID           uuid.UUID
 	Name             string
 	ConversionFactor int
 	SellingPrice     money.Money
@@ -114,7 +117,7 @@ type Product struct {
 	BuyPeriodDays        int
 	ActiveIngredient     *string
 	DosageForm           *string
-	Category             *string
+	Categories           []CategoryRef
 	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
@@ -213,27 +216,24 @@ func ValidateProductTypeAndClass(productType ProductType, class *DrugClass) erro
 
 // ValidateUnits enforces the shape of a product's unit set: exactly one smallest
 // unit (factor 1), whole factors that strictly increase with the unit size, and
-// unit names unique per product (case-insensitively).
+// each unit of the master used once per product. A failing unit is reported as
+// details.unitId, because the name is not known before the database is read.
 func ValidateUnits(units []ProductUnit) error {
 	if len(units) == 0 {
 		return ErrSmallestUnitRequired
 	}
 	smallest := 0
-	seenNames := make(map[string]string, len(units))
+	seen := make(map[uuid.UUID]bool, len(units))
 	for _, unit := range units {
-		if strings.TrimSpace(unit.Name) == "" {
-			return ErrValidation("unitName", "must not be blank")
+		if unit.UnitID == uuid.Nil {
+			return ErrValidation("unitId", "must not be empty")
 		}
-		if unit.Name != strings.TrimSpace(unit.Name) {
-			return ErrValidation("unitName", "must not have leading or trailing spaces")
+		if seen[unit.UnitID] {
+			return ErrUnitNameDuplicate.WithDetail("unitId", unit.UnitID.String())
 		}
-		lowerName := strings.ToLower(unit.Name)
-		if _, exists := seenNames[lowerName]; exists {
-			return ErrUnitNameDuplicate.WithDetail("unitName", unit.Name)
-		}
-		seenNames[lowerName] = unit.Name
+		seen[unit.UnitID] = true
 		if unit.ConversionFactor < 1 {
-			return ErrUnitFactorInvalid.WithDetail("unitName", unit.Name)
+			return ErrUnitFactorInvalid.WithDetail("unitId", unit.UnitID.String())
 		}
 		if unit.SellingPrice.IsNegative() {
 			return ErrValidation("sellingPriceAmount", "must not be negative")
@@ -258,7 +258,7 @@ func ValidateUnits(units []ProductUnit) error {
 	})
 	for i := 1; i < len(ordered); i++ {
 		if ordered[i].ConversionFactor <= ordered[i-1].ConversionFactor {
-			return ErrUnitFactorInvalid.WithDetail("unitName", ordered[i].Name)
+			return ErrUnitFactorInvalid.WithDetail("unitId", ordered[i].UnitID.String())
 		}
 	}
 	return nil
@@ -274,7 +274,7 @@ func CheckUnitPricesWithinHET(het *money.Money, units []ProductUnit) error {
 	for _, unit := range units {
 		limit := het.MultipliedBy(unit.ConversionFactor)
 		if unit.SellingPrice.GreaterThan(limit.Decimal) {
-			return ErrPriceExceedsHET.WithDetail("unitName", unit.Name)
+			return ErrPriceExceedsHET.WithDetail("unitId", unit.UnitID.String())
 		}
 	}
 	return nil
@@ -295,7 +295,7 @@ func SmallestUnitChanged(current, proposed []ProductUnit) bool {
 	if existing.ID != uuid.Nil && next.ID != uuid.Nil && existing.ID != next.ID {
 		return true
 	}
-	return existing.Name != next.Name
+	return existing.UnitID != next.UnitID
 }
 
 // smallestUnit returns the unit with conversion factor 1.

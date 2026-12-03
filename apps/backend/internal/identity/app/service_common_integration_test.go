@@ -73,8 +73,8 @@ func TestAuthenticate_UnionsPermissionsOfTwoGroups(t *testing.T) {
 	ctx := context.Background()
 	service, _ := newService(t)
 
-	kasir := newGroup(t, service, "Kasir", "identity.user.read")
-	gudang := newGroup(t, service, "Gudang", "identity.group.read")
+	kasir := newGroup(t, service, "Kasir", "id.user.read")
+	gudang := newGroup(t, service, "Gudang", "id.group.read")
 	newUser(t, service, "kasir.gudang", []uuid.UUID{kasir, gudang})
 
 	result, err := service.Authenticate(ctx, "kasir.gudang", testPassword)
@@ -82,7 +82,7 @@ func TestAuthenticate_UnionsPermissionsOfTwoGroups(t *testing.T) {
 		t.Fatalf("authenticate: %v", err)
 	}
 
-	want := map[string]bool{"identity.user.read": true, "identity.group.read": true}
+	want := map[string]bool{"id.user.read": true, "id.group.read": true}
 	if len(result.Permissions) != len(want) {
 		t.Fatalf("permissions = %v, want the union of both groups", result.Permissions)
 	}
@@ -115,7 +115,7 @@ func TestAuthenticate_RejectsWrongPasswordWithInvalidCredentials(t *testing.T) {
 func TestCurrentSession_RejectsRevokedAndDeactivatedSessions(t *testing.T) {
 	ctx := context.Background()
 	service, _ := newService(t)
-	admin := newGroup(t, service, "Operator", "identity.user.read")
+	admin := newGroup(t, service, "Operator", "id.user.read")
 	user := newUser(t, service, "operator.satu", []uuid.UUID{admin})
 
 	login, err := service.Authenticate(ctx, "operator.satu", testPassword)
@@ -126,7 +126,7 @@ func TestCurrentSession_RejectsRevokedAndDeactivatedSessions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("current session: %v", err)
 	}
-	if session.UserID != user.ID || !domain.HasPermission(session.Permissions, "identity.user.read") {
+	if session.UserID != user.ID || !domain.HasPermission(session.Permissions, "id.user.read") {
 		t.Fatalf("session = %+v", session)
 	}
 
@@ -181,7 +181,7 @@ func TestCreateAccessGroup_RejectsPermissionOutsideRegistry(t *testing.T) {
 
 	_, err := service.CreateAccessGroup(ctx, nil, app.CreateAccessGroupInput{
 		Name:        "Tidak Valid",
-		Permissions: []string{"identity.user.teleport"},
+		Permissions: []string{"id.user.teleport"},
 	})
 	if !isCode(err, "UNKNOWN_PERMISSION") {
 		t.Fatalf("error = %v, want UNKNOWN_PERMISSION", err)
@@ -194,7 +194,7 @@ func TestUpdateAccessGroup_RefusesToWeakenBuiltinAdministrator(t *testing.T) {
 
 	var adminID uuid.UUID
 	if err := pool.QueryRow(ctx,
-		`SELECT id FROM identity_access_groups WHERE is_builtin`).Scan(&adminID); err != nil {
+		`SELECT id FROM id_access_groups WHERE is_builtin`).Scan(&adminID); err != nil {
 		t.Fatalf("read Administrator: %v", err)
 	}
 
@@ -211,7 +211,7 @@ func builtinAdministratorID(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	t.Helper()
 	var id uuid.UUID
 	if err := pool.QueryRow(context.Background(),
-		`SELECT id FROM identity_access_groups WHERE is_builtin`).Scan(&id); err != nil {
+		`SELECT id FROM id_access_groups WHERE is_builtin`).Scan(&id); err != nil {
 		t.Fatalf("read Administrator: %v", err)
 	}
 	return id
@@ -352,15 +352,15 @@ func queryCount(ctx context.Context, service *app.Service, action string, out *i
 }
 
 // userRowActors reads the actor columns and their joined display names from
-// identity_users, exactly as the store does for a detail screen.
+// id_users, exactly as the store does for a detail screen.
 func userRowActors(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) (createdBy, updatedBy, createdName, updatedName string) {
 	t.Helper()
 	var creator, updater, creatorName, updaterName *string
 	err := pool.QueryRow(context.Background(), `
 		SELECT u.created_by::text, u.updated_by::text, cu.display_name, uu.display_name
-		FROM identity_users u
-		LEFT JOIN identity_users cu ON cu.id = u.created_by
-		LEFT JOIN identity_users uu ON uu.id = u.updated_by
+		FROM id_users u
+		LEFT JOIN id_users cu ON cu.id = u.created_by
+		LEFT JOIN id_users uu ON uu.id = u.updated_by
 		WHERE u.id = $1`, id).Scan(&creator, &updater, &creatorName, &updaterName)
 	if err != nil {
 		t.Fatalf("read user actor columns: %v", err)
@@ -368,15 +368,15 @@ func userRowActors(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) (createdBy, u
 	return textOrEmpty(creator), textOrEmpty(updater), textOrEmpty(creatorName), textOrEmpty(updaterName)
 }
 
-// groupRowActors reads the same columns from identity_access_groups.
+// groupRowActors reads the same columns from id_access_groups.
 func groupRowActors(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) (createdBy, updatedBy, createdName, updatedName string) {
 	t.Helper()
 	var creator, updater, creatorName, updaterName *string
 	err := pool.QueryRow(context.Background(), `
 		SELECT g.created_by::text, g.updated_by::text, cu.display_name, uu.display_name
-		FROM identity_access_groups g
-		LEFT JOIN identity_users cu ON cu.id = g.created_by
-		LEFT JOIN identity_users uu ON uu.id = g.updated_by
+		FROM id_access_groups g
+		LEFT JOIN id_users cu ON cu.id = g.created_by
+		LEFT JOIN id_users uu ON uu.id = g.updated_by
 		WHERE g.id = $1`, id).Scan(&creator, &updater, &creatorName, &updaterName)
 	if err != nil {
 		t.Fatalf("read group actor columns: %v", err)
@@ -393,7 +393,7 @@ func textOrEmpty(value *string) string {
 
 // newActorUser creates a user with a known display name. A real session carries
 // the display name read from this row, so a test session must use the same one:
-// a read joins identity_users rather than trusting the session.
+// a read joins id_users rather than trusting the session.
 func newActorUser(t *testing.T, service *app.Service, username, displayName string) domain.User {
 	t.Helper()
 	user, err := service.CreateUser(context.Background(), nil, app.CreateUserInput{

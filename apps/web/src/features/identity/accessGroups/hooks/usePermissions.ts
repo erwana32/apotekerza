@@ -12,7 +12,7 @@ export function usePermissions() {
   return useQuery({
     queryKey: permissionKeys.all,
     queryFn: async () =>
-      (await unwrap(await api.GET("/api/v1/identity/permissions"))).items,
+      (await unwrap(await api.GET("/api/v1/id/permissions"))).items,
     staleTime: Infinity,
   });
 }

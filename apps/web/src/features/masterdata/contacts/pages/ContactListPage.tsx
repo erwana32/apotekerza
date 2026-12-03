@@ -79,7 +79,7 @@ export function ContactListPage() {
       <PageHeader
         title="Kontak"
         actions={
-          <PermissionGate permission="masterdata.contact.write">
+          <PermissionGate permission="ms.contact.write">
             <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" />
           </PermissionGate>
         }
@@ -167,7 +167,7 @@ export function ContactListPage() {
                   setPbf(false);
                 }}
                 create={
-                  <PermissionGate permission="masterdata.contact.write">
+                  <PermissionGate permission="ms.contact.write">
                     <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" variant="secondary" />
                   </PermissionGate>
                 }
@@ -208,7 +208,7 @@ export function ContactListPage() {
                       <TableCell>{contact.createdBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell>{contact.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell className="text-right">
-                        <PermissionGate permission="masterdata.contact.write">
+                        <PermissionGate permission="ms.contact.write">
                           <EditAction compact to={PATHS.masterdata.contacts.edit(contact.id)} subject={contact.name} />
                         </PermissionGate>
                       </TableCell>

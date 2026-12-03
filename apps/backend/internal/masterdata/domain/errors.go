@@ -111,8 +111,37 @@ var ErrDuplicateSmallestUnit = newError("DUPLICATE_SMALLEST_UNIT", http.StatusUn
 // number >= 1, or two units share a factor. Tiers are whole numbers >= 2.
 var ErrUnitFactorInvalid = newError("UNIT_FACTOR_INVALID", http.StatusUnprocessableEntity, "unit conversion factors must be whole numbers, unique, and increasing", nil)
 
-// ErrUnitNameDuplicate is returned when two units of one product share a name.
-var ErrUnitNameDuplicate = newError("UNIT_NAME_DUPLICATE", http.StatusUnprocessableEntity, "unit names must be unique per product", nil)
+// ErrUnitNameDuplicate is returned when two rows of one product use the same unit
+// (unit_id).
+var ErrUnitNameDuplicate = newError("UNIT_NAME_DUPLICATE", http.StatusUnprocessableEntity, "a unit can be used only once per product", nil)
+
+// ErrProductCategoryNameTaken is returned when another category of the company
+// already uses the name (case-insensitively).
+var ErrProductCategoryNameTaken = newError("PRODUCT_CATEGORY_NAME_TAKEN", http.StatusConflict, "product category name already exists", nil)
+
+// ErrProductCategoryNotFound is returned when the category does not exist or
+// belongs to another company.
+var ErrProductCategoryNotFound = newError("PRODUCT_CATEGORY_NOT_FOUND", http.StatusNotFound, "product category not found", nil)
+
+// ErrProductCategoryInactive is returned when an inactive category would be newly
+// assigned to a product.
+var ErrProductCategoryInactive = newError("PRODUCT_CATEGORY_INACTIVE", http.StatusUnprocessableEntity, "an inactive category cannot be assigned to a product", nil)
+
+// ErrProductCategoryLimitExceeded is returned when a product would have more than
+// MaxCategoriesPerProduct categories.
+var ErrProductCategoryLimitExceeded = newError("PRODUCT_CATEGORY_LIMIT_EXCEEDED", http.StatusUnprocessableEntity, "a product can have at most 3 categories", nil)
+
+// ErrUnitNameTaken is returned when another unit of the company already uses the
+// name (case-insensitively). It concerns the unit master, not a product's rows.
+var ErrUnitNameTaken = newError("UNIT_NAME_TAKEN", http.StatusConflict, "unit name already exists", nil)
+
+// ErrUnitNotFound is returned when the unit does not exist or belongs to another
+// company.
+var ErrUnitNotFound = newError("UNIT_NOT_FOUND", http.StatusNotFound, "unit not found", nil)
+
+// ErrUnitInactive is returned when an inactive unit would be newly assigned to a
+// product.
+var ErrUnitInactive = newError("UNIT_INACTIVE", http.StatusUnprocessableEntity, "an inactive unit cannot be assigned to a product", nil)
 
 // ErrPriceExceedsHET is returned when a unit sells above HET times its
 // conversion factor.

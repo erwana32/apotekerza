@@ -9,7 +9,7 @@ import { ContactListPage } from "./ContactListPage";
 
 const useContactList = vi.hoisted(() => vi.fn());
 const hasPermission = vi.hoisted(() =>
-  vi.fn((permission: string) => permission === "masterdata.contact.read"),
+  vi.fn((permission: string) => permission === "ms.contact.read"),
 );
 
 vi.mock("../hooks/useContacts", () => ({ useContactList }));
@@ -113,8 +113,8 @@ describe("ContactListPage", () => {
     expect(rows[1]).toContain("Pelanggan");
   });
 
-  it("hides write actions without masterdata.contact.write", () => {
-    hasPermission.mockImplementation((permission: string) => permission === "masterdata.contact.read");
+  it("hides write actions without ms.contact.write", () => {
+    hasPermission.mockImplementation((permission: string) => permission === "ms.contact.read");
     renderPage();
 
     expect(screen.queryByText("Kontak baru")).not.toBeInTheDocument();

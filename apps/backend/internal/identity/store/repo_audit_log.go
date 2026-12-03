@@ -13,16 +13,16 @@ import (
 
 // InsertAuditEvent appends one audit row. The table is append-only (trigger),
 // so there is deliberately no update or delete in this file.
-func (q *Queries) InsertAuditEvent(ctx context.Context, params gen.InsertAuditEventParams) (gen.IdentityAuditLog, error) {
+func (q *Queries) InsertAuditEvent(ctx context.Context, params gen.InsertAuditEventParams) (gen.IDAuditLog, error) {
 	event, err := q.Queries.InsertAuditEvent(ctx, params)
 	if err != nil {
-		return gen.IdentityAuditLog{}, fmt.Errorf("store: insert audit event: %w", err)
+		return gen.IDAuditLog{}, fmt.Errorf("store: insert audit event: %w", err)
 	}
 	return event, nil
 }
 
 // ListAuditEvents returns one page of audit rows, newest first.
-func (q *Queries) ListAuditEvents(ctx context.Context, params gen.ListAuditEventsParams) ([]gen.IdentityAuditLog, error) {
+func (q *Queries) ListAuditEvents(ctx context.Context, params gen.ListAuditEventsParams) ([]gen.IDAuditLog, error) {
 	events, err := q.Queries.ListAuditEvents(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("store: list audit events: %w", err)
@@ -31,7 +31,7 @@ func (q *Queries) ListAuditEvents(ctx context.Context, params gen.ListAuditEvent
 }
 
 // ListAuditEventsForEntity returns the history of one record, oldest first.
-func (q *Queries) ListAuditEventsForEntity(ctx context.Context, entity string, entityID uuid.UUID) ([]gen.IdentityAuditLog, error) {
+func (q *Queries) ListAuditEventsForEntity(ctx context.Context, entity string, entityID uuid.UUID) ([]gen.IDAuditLog, error) {
 	events, err := q.Queries.ListAuditEventsForEntity(ctx, gen.ListAuditEventsForEntityParams{
 		Entity:   entity,
 		EntityID: pgUUID(entityID),

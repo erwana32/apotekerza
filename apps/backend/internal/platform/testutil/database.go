@@ -82,6 +82,35 @@ func NewDatabase(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+// NewEmptyDatabase returns a pool and its DSN on a database that has no schema at
+// all, for a test that migrates by hand (MigrateUpTo, then MigrateUp) to see what
+// a migration does to existing data. It is dropped when the test ends.
+func NewEmptyDatabase(t *testing.T) (*pgxpool.Pool, string) {
+	t.Helper()
+	ctx := context.Background()
+
+	shared.once.Do(func() { shared.err = startShared(ctx) })
+	if shared.err != nil {
+		t.Fatalf("testutil: shared postgres: %v", shared.err)
+	}
+
+	name := "e_" + uuid.NewString()[:8] + "_" + uuid.NewString()[:8]
+	if _, err := shared.admin.Exec(ctx, fmt.Sprintf(`CREATE DATABASE %q`, name)); err != nil {
+		t.Fatalf("testutil: create empty database: %v", err)
+	}
+	pool, err := pgxpool.New(ctx, dsnFor(name))
+	if err != nil {
+		t.Fatalf("testutil: connect to %s: %v", name, err)
+	}
+	t.Cleanup(func() {
+		pool.Close()
+		if _, err := shared.admin.Exec(context.Background(), fmt.Sprintf(`DROP DATABASE IF EXISTS %q WITH (FORCE)`, name)); err != nil {
+			t.Logf("testutil: drop %s: %v", name, err)
+		}
+	})
+	return pool, dsnFor(name)
+}
+
 func dsnFor(database string) string {
 	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable",
 		testDBUser, testDBPassword, shared.host, shared.port, database)

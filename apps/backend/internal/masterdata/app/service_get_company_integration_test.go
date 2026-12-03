@@ -56,7 +56,7 @@ func TestUpdateCompany_RecordsActorAndAudit(t *testing.T) {
 	}
 	var rowUpdater string
 	if err := pool.QueryRow(ctx, `
-		SELECT updated_by::text FROM masterdata_companies WHERE id = $1`, ids.DefaultCompanyID).
+		SELECT updated_by::text FROM ms_companies WHERE id = $1`, ids.DefaultCompanyID).
 		Scan(&rowUpdater); err != nil {
 		t.Fatalf("read updated_by: %v", err)
 	}
@@ -74,7 +74,7 @@ func TestUpdateCompany_RejectsDuplicateLicenceNumber(t *testing.T) {
 	// deferred.
 	otherID := newID(t)
 	_, err := pool.Exec(ctx, `
-		INSERT INTO masterdata_companies (id, name, licence_number) VALUES ($1, $2, $3)`,
+		INSERT INTO ms_companies (id, name, licence_number) VALUES ($1, $2, $3)`,
 		otherID, "Apotek Lain", "SIA-LAIN/0001/2026")
 	if err != nil {
 		t.Fatalf("insert other company: %v", err)

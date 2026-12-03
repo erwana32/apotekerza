@@ -14,13 +14,13 @@ import { defaultCreateUserFormValues } from "../schemas/userFormSchema";
 
 /**
  * UserCreatePage creates an account with its password and initial groups. The
- * group list needs `identity.group.read`; a holder of only `identity.user.write`
+ * group list needs `id.group.read`; a holder of only `id.user.write`
  * can still create a user without groups.
  */
 export function UserCreatePage() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
-  const canReadGroups = hasPermission("identity.group.read");
+  const canReadGroups = hasPermission("id.group.read");
   const groups = useAccessGroupOptions(canReadGroups);
   const createUser = useCreateUser();
 

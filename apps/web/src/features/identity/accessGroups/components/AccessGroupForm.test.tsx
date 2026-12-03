@@ -7,9 +7,9 @@ import { PERMISSION_WARNINGS } from "../permissionWarnings";
 import { AccessGroupForm } from "./AccessGroupForm";
 
 const permissions = [
-  "identity.user.read",
-  "identity.user.write",
-  "identity.group.write",
+  "id.user.read",
+  "id.user.write",
+  "id.group.write",
 ];
 
 describe("AccessGroupForm", () => {
@@ -23,12 +23,12 @@ describe("AccessGroupForm", () => {
 
     await user.type(screen.getByLabelText("Nama grup"), "Kasir");
 
-    const highPrivilege = screen.getByRole("checkbox", { name: /identity\.user\.write/ });
+    const highPrivilege = screen.getByRole("checkbox", { name: /id\.user\.write/ });
     await user.click(highPrivilege);
 
     expect(
       await screen.findByText(
-        "Grup ini memberi hak setara Administrator: identity.user.write.",
+        "Grup ini memberi hak setara Administrator: id.user.write.",
       ),
     ).toBeInTheDocument();
 
@@ -44,7 +44,7 @@ describe("AccessGroupForm", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       name: "Kasir",
-      permissions: expect.arrayContaining(["identity.user.write"]),
+      permissions: expect.arrayContaining(["id.user.write"]),
     });
   });
 
@@ -56,7 +56,7 @@ describe("AccessGroupForm", () => {
         defaultValues={{
           name: "Kasir",
           isActive: true,
-          permissions: ["identity.user.write"],
+          permissions: ["id.user.write"],
         }}
         onSubmit={vi.fn()}
       />,
@@ -81,8 +81,8 @@ describe("AccessGroupForm", () => {
       />,
     );
 
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.user.write"])).toBeInTheDocument();
-    expect(screen.getByText(PERMISSION_WARNINGS["identity.group.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.user.write"])).toBeInTheDocument();
+    expect(screen.getByText(PERMISSION_WARNINGS["id.group.write"])).toBeInTheDocument();
     expect(screen.getByText(/Grup Administrator bawaan tidak dapat diubah/)).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();

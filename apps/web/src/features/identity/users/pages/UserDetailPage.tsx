@@ -30,7 +30,7 @@ import { useResetUserPassword, useUser } from "../hooks/useUsers";
 export function UserDetailPage() {
   const { userId = "" } = useParams<{ userId: string }>();
   const { hasPermission, user: signedInUser } = useAuth();
-  const canReadGroups = hasPermission("identity.group.read");
+  const canReadGroups = hasPermission("id.group.read");
   const user = useUser(userId);
   const groups = useAccessGroupOptions(canReadGroups);
   const resetPassword = useResetUserPassword(userId);
@@ -87,7 +87,7 @@ export function UserDetailPage() {
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={data.displayName}
         actions={
-          <PermissionGate permission="identity.user.write">
+          <PermissionGate permission="id.user.write">
             <Button variant="secondary" onClick={() => setDialogOpen(true)}>
               <KeyRound className="size-4 text-ink-muted" aria-hidden="true" />
               Atur ulang kata sandi

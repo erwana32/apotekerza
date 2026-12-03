@@ -16,16 +16,16 @@ const getContactByID = `-- name: GetContactByID :one
 SELECT c.id, c.is_supplier, c.is_customer, c.is_pbf, c.name, c.address, c.phone, c.email, c.notes, c.is_active, c.created_at, c.created_by, c.updated_at, c.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_contacts c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_contacts c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE c.id = $1
 `
 
 type GetContactByIDRow struct {
-	MasterdataContact MasterdataContact
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsContact     MsContact
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Queries for contacts: suppliers (including PBF) and customers. Patients and
@@ -34,20 +34,20 @@ func (q *Queries) GetContactByID(ctx context.Context, id uuid.UUID) (GetContactB
 	row := q.db.QueryRow(ctx, getContactByID, id)
 	var i GetContactByIDRow
 	err := row.Scan(
-		&i.MasterdataContact.ID,
-		&i.MasterdataContact.IsSupplier,
-		&i.MasterdataContact.IsCustomer,
-		&i.MasterdataContact.IsPbf,
-		&i.MasterdataContact.Name,
-		&i.MasterdataContact.Address,
-		&i.MasterdataContact.Phone,
-		&i.MasterdataContact.Email,
-		&i.MasterdataContact.Notes,
-		&i.MasterdataContact.IsActive,
-		&i.MasterdataContact.CreatedAt,
-		&i.MasterdataContact.CreatedBy,
-		&i.MasterdataContact.UpdatedAt,
-		&i.MasterdataContact.UpdatedBy,
+		&i.MsContact.ID,
+		&i.MsContact.IsSupplier,
+		&i.MsContact.IsCustomer,
+		&i.MsContact.IsPbf,
+		&i.MsContact.Name,
+		&i.MsContact.Address,
+		&i.MsContact.Phone,
+		&i.MsContact.Email,
+		&i.MsContact.Notes,
+		&i.MsContact.IsActive,
+		&i.MsContact.CreatedAt,
+		&i.MsContact.CreatedBy,
+		&i.MsContact.UpdatedAt,
+		&i.MsContact.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -55,7 +55,7 @@ func (q *Queries) GetContactByID(ctx context.Context, id uuid.UUID) (GetContactB
 }
 
 const insertContact = `-- name: InsertContact :one
-INSERT INTO masterdata_contacts (
+INSERT INTO ms_contacts (
     id, is_supplier, is_customer, is_pbf, name, address, phone, email, notes, is_active,
     created_by, updated_by
 ) VALUES (
@@ -80,7 +80,7 @@ type InsertContactParams struct {
 	UpdatedBy  *uuid.UUID
 }
 
-func (q *Queries) InsertContact(ctx context.Context, arg InsertContactParams) (MasterdataContact, error) {
+func (q *Queries) InsertContact(ctx context.Context, arg InsertContactParams) (MsContact, error) {
 	row := q.db.QueryRow(ctx, insertContact,
 		arg.ID,
 		arg.IsSupplier,
@@ -95,7 +95,7 @@ func (q *Queries) InsertContact(ctx context.Context, arg InsertContactParams) (M
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i MasterdataContact
+	var i MsContact
 	err := row.Scan(
 		&i.ID,
 		&i.IsSupplier,
@@ -119,9 +119,9 @@ const listContacts = `-- name: ListContacts :many
 SELECT c.id, c.is_supplier, c.is_customer, c.is_pbf, c.name, c.address, c.phone, c.email, c.notes, c.is_active, c.created_at, c.created_by, c.updated_at, c.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_contacts c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_contacts c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE ($1::text IS NULL
         OR c.name ILIKE '%' || $1::text || '%')
   AND ($2::boolean IS NULL OR c.is_supplier = $2::boolean)
@@ -144,9 +144,9 @@ type ListContactsParams struct {
 }
 
 type ListContactsRow struct {
-	MasterdataContact MasterdataContact
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsContact     MsContact
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Keyset pagination on (lower(name), id) because a contact name is not unique.
@@ -170,20 +170,20 @@ func (q *Queries) ListContacts(ctx context.Context, arg ListContactsParams) ([]L
 	for rows.Next() {
 		var i ListContactsRow
 		if err := rows.Scan(
-			&i.MasterdataContact.ID,
-			&i.MasterdataContact.IsSupplier,
-			&i.MasterdataContact.IsCustomer,
-			&i.MasterdataContact.IsPbf,
-			&i.MasterdataContact.Name,
-			&i.MasterdataContact.Address,
-			&i.MasterdataContact.Phone,
-			&i.MasterdataContact.Email,
-			&i.MasterdataContact.Notes,
-			&i.MasterdataContact.IsActive,
-			&i.MasterdataContact.CreatedAt,
-			&i.MasterdataContact.CreatedBy,
-			&i.MasterdataContact.UpdatedAt,
-			&i.MasterdataContact.UpdatedBy,
+			&i.MsContact.ID,
+			&i.MsContact.IsSupplier,
+			&i.MsContact.IsCustomer,
+			&i.MsContact.IsPbf,
+			&i.MsContact.Name,
+			&i.MsContact.Address,
+			&i.MsContact.Phone,
+			&i.MsContact.Email,
+			&i.MsContact.Notes,
+			&i.MsContact.IsActive,
+			&i.MsContact.CreatedAt,
+			&i.MsContact.CreatedBy,
+			&i.MsContact.UpdatedAt,
+			&i.MsContact.UpdatedBy,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 		); err != nil {
@@ -198,7 +198,7 @@ func (q *Queries) ListContacts(ctx context.Context, arg ListContactsParams) ([]L
 }
 
 const updateContact = `-- name: UpdateContact :one
-UPDATE masterdata_contacts
+UPDATE ms_contacts
 SET is_supplier = $2,
     is_customer = $3,
     is_pbf = $4,
@@ -229,7 +229,7 @@ type UpdateContactParams struct {
 	UpdatedBy  *uuid.UUID
 }
 
-func (q *Queries) UpdateContact(ctx context.Context, arg UpdateContactParams) (MasterdataContact, error) {
+func (q *Queries) UpdateContact(ctx context.Context, arg UpdateContactParams) (MsContact, error) {
 	row := q.db.QueryRow(ctx, updateContact,
 		arg.ID,
 		arg.IsSupplier,
@@ -243,7 +243,7 @@ func (q *Queries) UpdateContact(ctx context.Context, arg UpdateContactParams) (M
 		arg.IsActive,
 		arg.UpdatedBy,
 	)
-	var i MasterdataContact
+	var i MsContact
 	err := row.Scan(
 		&i.ID,
 		&i.IsSupplier,

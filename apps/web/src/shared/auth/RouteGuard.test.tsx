@@ -28,7 +28,7 @@ function renderGuard() {
         <Route
           path="/identity/users"
           element={
-            <RouteGuard permission="identity.user.read" fallback={<h1>Tidak punya akses</h1>}>
+            <RouteGuard permission="id.user.read" fallback={<h1>Tidak punya akses</h1>}>
               <h1>Daftar pengguna</h1>
             </RouteGuard>
           }

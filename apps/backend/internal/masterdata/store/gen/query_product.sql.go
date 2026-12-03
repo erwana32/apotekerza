@@ -14,19 +14,19 @@ import (
 
 const getProductByID = `-- name: GetProductByID :one
 
-SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.category, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
+SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_products p
-LEFT JOIN identity_users created_by_user ON created_by_user.id = p.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = p.updated_by
+FROM ms_products p
+LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 WHERE p.id = $1
 `
 
 type GetProductByIDRow struct {
-	MasterdataProduct MasterdataProduct
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsProduct     MsProduct
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Queries for the product master. The SKU (code) is stored normalized (trimmed
@@ -38,33 +38,32 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 	row := q.db.QueryRow(ctx, getProductByID, id)
 	var i GetProductByIDRow
 	err := row.Scan(
-		&i.MasterdataProduct.ID,
-		&i.MasterdataProduct.Code,
-		&i.MasterdataProduct.Name,
-		&i.MasterdataProduct.Manufacturer,
-		&i.MasterdataProduct.ProductType,
-		&i.MasterdataProduct.DrugClass,
-		&i.MasterdataProduct.RequiresPrescription,
-		&i.MasterdataProduct.TracksBatch,
-		&i.MasterdataProduct.Barcode,
-		&i.MasterdataProduct.TaxRuleID,
-		&i.MasterdataProduct.ReferenceCostAmount,
-		&i.MasterdataProduct.HetAmount,
-		&i.MasterdataProduct.MinStock,
-		&i.MasterdataProduct.MaxStock,
-		&i.MasterdataProduct.BuyPeriodDays,
-		&i.MasterdataProduct.ActiveIngredient,
-		&i.MasterdataProduct.DosageForm,
-		&i.MasterdataProduct.Category,
-		&i.MasterdataProduct.Rack,
-		&i.MasterdataProduct.IsSold,
-		&i.MasterdataProduct.RegistrationNumber,
-		&i.MasterdataProduct.Indication,
-		&i.MasterdataProduct.Notes,
-		&i.MasterdataProduct.CreatedAt,
-		&i.MasterdataProduct.CreatedBy,
-		&i.MasterdataProduct.UpdatedAt,
-		&i.MasterdataProduct.UpdatedBy,
+		&i.MsProduct.ID,
+		&i.MsProduct.Code,
+		&i.MsProduct.Name,
+		&i.MsProduct.Manufacturer,
+		&i.MsProduct.ProductType,
+		&i.MsProduct.DrugClass,
+		&i.MsProduct.RequiresPrescription,
+		&i.MsProduct.TracksBatch,
+		&i.MsProduct.Barcode,
+		&i.MsProduct.TaxRuleID,
+		&i.MsProduct.ReferenceCostAmount,
+		&i.MsProduct.HetAmount,
+		&i.MsProduct.MinStock,
+		&i.MsProduct.MaxStock,
+		&i.MsProduct.BuyPeriodDays,
+		&i.MsProduct.ActiveIngredient,
+		&i.MsProduct.DosageForm,
+		&i.MsProduct.Rack,
+		&i.MsProduct.IsSold,
+		&i.MsProduct.RegistrationNumber,
+		&i.MsProduct.Indication,
+		&i.MsProduct.Notes,
+		&i.MsProduct.CreatedAt,
+		&i.MsProduct.CreatedBy,
+		&i.MsProduct.UpdatedAt,
+		&i.MsProduct.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -72,25 +71,25 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 }
 
 const insertProduct = `-- name: InsertProduct :one
-INSERT INTO masterdata_products (
+INSERT INTO ms_products (
     id, code, name, manufacturer, product_type, drug_class,
     requires_prescription, tracks_batch, barcode, tax_rule_id,
     reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-    active_ingredient, dosage_form, category, rack, is_sold,
+    active_ingredient, dosage_form, rack, is_sold,
     registration_number, indication, notes,
     created_by, updated_by
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10,
     $11, $12, $13, $14, $15,
-    $16, $17, $18, $19, $20,
-    $21, $22, $23,
-    $24, $25
+    $16, $17, $18, $19,
+    $20, $21, $22,
+    $23, $24
 )
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, category, rack, is_sold,
+          active_ingredient, dosage_form, rack, is_sold,
           registration_number, indication, notes, created_at, created_by,
           updated_at, updated_by
 `
@@ -113,7 +112,6 @@ type InsertProductParams struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Category             *string
 	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
@@ -123,7 +121,7 @@ type InsertProductParams struct {
 	UpdatedBy            *uuid.UUID
 }
 
-func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (MasterdataProduct, error) {
+func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (MsProduct, error) {
 	row := q.db.QueryRow(ctx, insertProduct,
 		arg.ID,
 		arg.Code,
@@ -142,7 +140,6 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		arg.BuyPeriodDays,
 		arg.ActiveIngredient,
 		arg.DosageForm,
-		arg.Category,
 		arg.Rack,
 		arg.IsSold,
 		arg.RegistrationNumber,
@@ -151,7 +148,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i MasterdataProduct
+	var i MsProduct
 	err := row.Scan(
 		&i.ID,
 		&i.Code,
@@ -170,7 +167,6 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		&i.BuyPeriodDays,
 		&i.ActiveIngredient,
 		&i.DosageForm,
-		&i.Category,
 		&i.Rack,
 		&i.IsSold,
 		&i.RegistrationNumber,
@@ -185,12 +181,12 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.category, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
+SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_products p
-LEFT JOIN identity_users created_by_user ON created_by_user.id = p.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = p.updated_by
+FROM ms_products p
+LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 WHERE ($1::text IS NULL
         OR p.name ILIKE '%' || $1::text || '%'
         OR p.code ILIKE '%' || $1::text || '%'
@@ -200,9 +196,12 @@ WHERE ($1::text IS NULL
   AND ($2::text IS NULL OR p.product_type = $2::text)
   AND ($3::text IS NULL OR p.drug_class = $3::text)
   AND ($4::boolean IS NULL OR p.is_sold = $4::boolean)
-  AND ($5::text IS NULL OR p.code > $5::text)
+  AND ($5::uuid IS NULL
+        OR EXISTS (SELECT 1 FROM ms_products_categories pc
+                   WHERE pc.product_id = p.id AND pc.category_id = $5::uuid))
+  AND ($6::text IS NULL OR p.code > $6::text)
 ORDER BY p.code
-LIMIT $6::int
+LIMIT $7::int
 `
 
 type ListProductsParams struct {
@@ -210,26 +209,28 @@ type ListProductsParams struct {
 	ProductType *string
 	DrugClass   *string
 	IsSold      *bool
+	CategoryID  *uuid.UUID
 	AfterCode   *string
 	PageSize    int32
 }
 
 type ListProductsRow struct {
-	MasterdataProduct MasterdataProduct
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsProduct     MsProduct
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Keyset pagination on the unique code: pass the last code of the previous page
 // as after_code (NULL for the first page). The caller asks for one row more than
 // the page size to know whether another page exists. Every filter is NULL for
-// "no filter".
+// "no filter"; category_id keeps the products that have that category.
 func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error) {
 	rows, err := q.db.Query(ctx, listProducts,
 		arg.Search,
 		arg.ProductType,
 		arg.DrugClass,
 		arg.IsSold,
+		arg.CategoryID,
 		arg.AfterCode,
 		arg.PageSize,
 	)
@@ -241,33 +242,32 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 	for rows.Next() {
 		var i ListProductsRow
 		if err := rows.Scan(
-			&i.MasterdataProduct.ID,
-			&i.MasterdataProduct.Code,
-			&i.MasterdataProduct.Name,
-			&i.MasterdataProduct.Manufacturer,
-			&i.MasterdataProduct.ProductType,
-			&i.MasterdataProduct.DrugClass,
-			&i.MasterdataProduct.RequiresPrescription,
-			&i.MasterdataProduct.TracksBatch,
-			&i.MasterdataProduct.Barcode,
-			&i.MasterdataProduct.TaxRuleID,
-			&i.MasterdataProduct.ReferenceCostAmount,
-			&i.MasterdataProduct.HetAmount,
-			&i.MasterdataProduct.MinStock,
-			&i.MasterdataProduct.MaxStock,
-			&i.MasterdataProduct.BuyPeriodDays,
-			&i.MasterdataProduct.ActiveIngredient,
-			&i.MasterdataProduct.DosageForm,
-			&i.MasterdataProduct.Category,
-			&i.MasterdataProduct.Rack,
-			&i.MasterdataProduct.IsSold,
-			&i.MasterdataProduct.RegistrationNumber,
-			&i.MasterdataProduct.Indication,
-			&i.MasterdataProduct.Notes,
-			&i.MasterdataProduct.CreatedAt,
-			&i.MasterdataProduct.CreatedBy,
-			&i.MasterdataProduct.UpdatedAt,
-			&i.MasterdataProduct.UpdatedBy,
+			&i.MsProduct.ID,
+			&i.MsProduct.Code,
+			&i.MsProduct.Name,
+			&i.MsProduct.Manufacturer,
+			&i.MsProduct.ProductType,
+			&i.MsProduct.DrugClass,
+			&i.MsProduct.RequiresPrescription,
+			&i.MsProduct.TracksBatch,
+			&i.MsProduct.Barcode,
+			&i.MsProduct.TaxRuleID,
+			&i.MsProduct.ReferenceCostAmount,
+			&i.MsProduct.HetAmount,
+			&i.MsProduct.MinStock,
+			&i.MsProduct.MaxStock,
+			&i.MsProduct.BuyPeriodDays,
+			&i.MsProduct.ActiveIngredient,
+			&i.MsProduct.DosageForm,
+			&i.MsProduct.Rack,
+			&i.MsProduct.IsSold,
+			&i.MsProduct.RegistrationNumber,
+			&i.MsProduct.Indication,
+			&i.MsProduct.Notes,
+			&i.MsProduct.CreatedAt,
+			&i.MsProduct.CreatedBy,
+			&i.MsProduct.UpdatedAt,
+			&i.MsProduct.UpdatedBy,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 		); err != nil {
@@ -282,21 +282,21 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 }
 
 const productHasStockMovements = `-- name: ProductHasStockMovements :one
-SELECT masterdata_product_has_stock_movements($1::uuid)
+SELECT ms_product_has_stock_movements($1::uuid)
 `
 
 // Whether the product already has any stock movement decides if its smallest
-// unit is locked (docs/modules/masterdata.md). inventory_stock_movements does
+// unit is locked (docs/modules/masterdata.md). stock_movements does
 // not exist until Phase 2; the function returns false until it does.
 func (q *Queries) ProductHasStockMovements(ctx context.Context, productID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, productHasStockMovements, productID)
-	var masterdata_product_has_stock_movements bool
-	err := row.Scan(&masterdata_product_has_stock_movements)
-	return masterdata_product_has_stock_movements, err
+	var ms_product_has_stock_movements bool
+	err := row.Scan(&ms_product_has_stock_movements)
+	return ms_product_has_stock_movements, err
 }
 
 const updateProduct = `-- name: UpdateProduct :one
-UPDATE masterdata_products
+UPDATE ms_products
 SET code = $2,
     name = $3,
     manufacturer = $4,
@@ -313,19 +313,18 @@ SET code = $2,
     buy_period_days = $15,
     active_ingredient = $16,
     dosage_form = $17,
-    category = $18,
-    rack = $19,
-    is_sold = $20,
-    registration_number = $21,
-    indication = $22,
-    notes = $23,
-    updated_by = $24,
+    rack = $18,
+    is_sold = $19,
+    registration_number = $20,
+    indication = $21,
+    notes = $22,
+    updated_by = $23,
     updated_at = now()
 WHERE id = $1
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, category, rack, is_sold,
+          active_ingredient, dosage_form, rack, is_sold,
           registration_number, indication, notes, created_at, created_by,
           updated_at, updated_by
 `
@@ -348,7 +347,6 @@ type UpdateProductParams struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Category             *string
 	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
@@ -359,7 +357,7 @@ type UpdateProductParams struct {
 
 // parent fields (created_at) never change; updated_at is set here so every
 // writer records the same server time.
-func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (MasterdataProduct, error) {
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (MsProduct, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
 		arg.Code,
@@ -378,7 +376,6 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		arg.BuyPeriodDays,
 		arg.ActiveIngredient,
 		arg.DosageForm,
-		arg.Category,
 		arg.Rack,
 		arg.IsSold,
 		arg.RegistrationNumber,
@@ -386,7 +383,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		arg.Notes,
 		arg.UpdatedBy,
 	)
-	var i MasterdataProduct
+	var i MsProduct
 	err := row.Scan(
 		&i.ID,
 		&i.Code,
@@ -405,7 +402,6 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		&i.BuyPeriodDays,
 		&i.ActiveIngredient,
 		&i.DosageForm,
-		&i.Category,
 		&i.Rack,
 		&i.IsSold,
 		&i.RegistrationNumber,

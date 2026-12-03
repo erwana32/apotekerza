@@ -81,7 +81,7 @@ export function AccessGroupListPage() {
       <PageHeader
         title="Grup akses"
         actions={
-          <PermissionGate permission="identity.group.write">
+          <PermissionGate permission="id.group.write">
             <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" />
           </PermissionGate>
         }
@@ -144,7 +144,7 @@ export function AccessGroupListPage() {
                   setStatus("all");
                 }}
                 create={
-                  <PermissionGate permission="identity.group.write">
+                  <PermissionGate permission="id.group.write">
                     <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" variant="secondary" />
                   </PermissionGate>
                 }
@@ -187,7 +187,7 @@ export function AccessGroupListPage() {
                         {group.isBuiltin ? (
                           <ViewAction to={PATHS.identity.accessGroups.detail(group.id)} subject={group.name} />
                         ) : (
-                          <PermissionGate permission="identity.group.write">
+                          <PermissionGate permission="id.group.write">
                             <EditAction compact to={PATHS.identity.accessGroups.edit(group.id)} subject={group.name} />
                           </PermissionGate>
                         )}

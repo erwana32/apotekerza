@@ -2,6 +2,7 @@ package domain_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -60,6 +61,12 @@ func requireField(t *testing.T, err error, field string) {
 	}
 }
 
+// unitID returns a stable id for a unit name, so a test builds a product's units
+// from names and the same name is the same unit of the master.
+func unitID(name string) uuid.UUID {
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(strings.ToLower(name)))
+}
+
 // requireDetail asserts a machine-readable detail on a domain error.
 func requireDetail(t *testing.T, err error, key, want string) {
 	t.Helper()
@@ -88,16 +95,16 @@ func productBuilder(t *testing.T) domain.Product {
 		HET:                  &het,
 		IsSold:               true,
 		Units: []domain.ProductUnit{
-			{ID: uuid.New(), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "1000.00")},
-			{ID: uuid.New(), Name: "Strip", ConversionFactor: 10, SellingPrice: mustMoney(t, "9500.00")},
+			{ID: uuid.New(), UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "1000.00")},
+			{ID: uuid.New(), UnitID: unitID("Strip"), Name: "Strip", ConversionFactor: 10, SellingPrice: mustMoney(t, "9500.00")},
 		},
 	}
 }
 
 func TestProductUnit_QuantityConversion(t *testing.T) {
-	tablet := domain.ProductUnit{Name: "Tablet", ConversionFactor: 1}
-	strip := domain.ProductUnit{Name: "Strip", ConversionFactor: 10}
-	box := domain.ProductUnit{Name: "Box", ConversionFactor: 100}
+	tablet := domain.ProductUnit{UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1}
+	strip := domain.ProductUnit{UnitID: unitID("Strip"), Name: "Strip", ConversionFactor: 10}
+	box := domain.ProductUnit{UnitID: unitID("Box"), Name: "Box", ConversionFactor: 100}
 
 	tests := []struct {
 		name       string
@@ -140,7 +147,7 @@ func TestNormalizeProductCode_MakesTheStoredCodeCaseInsensitive(t *testing.T) {
 func TestValidateUnits(t *testing.T) {
 	price := mustMoney(t, "1000.00")
 	unit := func(name string, factor int) domain.ProductUnit {
-		return domain.ProductUnit{ID: uuid.New(), Name: name, ConversionFactor: factor, SellingPrice: price}
+		return domain.ProductUnit{ID: uuid.New(), UnitID: unitID(name), Name: name, ConversionFactor: factor, SellingPrice: price}
 	}
 
 	tests := []struct {
@@ -174,7 +181,7 @@ func TestValidateUnits(t *testing.T) {
 			wantCode: "DUPLICATE_SMALLEST_UNIT",
 		},
 		{
-			name:     "unit name repeated in another case",
+			name:     "same unit used twice (another spelling is the same unit)",
 			units:    []domain.ProductUnit{unit("Tablet", 1), unit("tablet", 10)},
 			wantCode: "UNIT_NAME_DUPLICATE",
 			wantUnit: "tablet",
@@ -192,21 +199,15 @@ func TestValidateUnits(t *testing.T) {
 			wantUnit: "Dus",
 		},
 		{
-			name:      "blank unit name",
-			units:     []domain.ProductUnit{unit("Tablet", 1), unit(" ", 10)},
+			name:      "unit without an id",
+			units:     []domain.ProductUnit{unit("Tablet", 1), {ID: uuid.New(), ConversionFactor: 10, SellingPrice: price}},
 			wantCode:  "VALIDATION_FAILED",
-			wantField: "unitName",
-		},
-		{
-			name:      "untrimmed unit name",
-			units:     []domain.ProductUnit{unit("Tablet", 1), unit(" Strip", 10)},
-			wantCode:  "VALIDATION_FAILED",
-			wantField: "unitName",
+			wantField: "unitId",
 		},
 		{
 			name: "negative price",
 			units: []domain.ProductUnit{
-				{ID: uuid.New(), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "-1.00")},
+				{ID: uuid.New(), UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "-1.00")},
 			},
 			wantCode:  "VALIDATION_FAILED",
 			wantField: "sellingPriceAmount",
@@ -226,7 +227,7 @@ func TestValidateUnits(t *testing.T) {
 				requireField(t, err, tt.wantField)
 			}
 			if tt.wantUnit != "" {
-				requireDetail(t, err, "unitName", tt.wantUnit)
+				requireDetail(t, err, "unitId", unitID(tt.wantUnit).String())
 			}
 		})
 	}
@@ -235,7 +236,7 @@ func TestValidateUnits(t *testing.T) {
 func TestCheckUnitPricesWithinHET(t *testing.T) {
 	het := mustMoney(t, "1000.00")
 	unit := func(name string, factor int, price string) domain.ProductUnit {
-		return domain.ProductUnit{Name: name, ConversionFactor: factor, SellingPrice: mustMoney(t, price)}
+		return domain.ProductUnit{UnitID: unitID(name), Name: name, ConversionFactor: factor, SellingPrice: mustMoney(t, price)}
 	}
 
 	tests := []struct {
@@ -284,15 +285,15 @@ func TestCheckUnitPricesWithinHET(t *testing.T) {
 				return
 			}
 			requireCode(t, err, tt.wantCode)
-			requireDetail(t, err, "unitName", tt.wantUnit)
+			requireDetail(t, err, "unitId", unitID(tt.wantUnit).String())
 		})
 	}
 }
 
 func TestSmallestUnitChanged(t *testing.T) {
-	tablet := domain.ProductUnit{ID: uuid.New(), Name: "Tablet", ConversionFactor: 1}
-	strip := domain.ProductUnit{ID: uuid.New(), Name: "Strip", ConversionFactor: 10}
-	box := domain.ProductUnit{ID: uuid.New(), Name: "Box", ConversionFactor: 100}
+	tablet := domain.ProductUnit{ID: uuid.New(), UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1}
+	strip := domain.ProductUnit{ID: uuid.New(), UnitID: unitID("Strip"), Name: "Strip", ConversionFactor: 10}
+	box := domain.ProductUnit{ID: uuid.New(), UnitID: unitID("Box"), Name: "Box", ConversionFactor: 100}
 
 	tests := []struct {
 		name     string
@@ -302,9 +303,10 @@ func TestSmallestUnitChanged(t *testing.T) {
 	}{
 		{"same set", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{tablet, strip}, false},
 		{"adding a tier", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{tablet, strip, box}, false},
-		{"renaming the smallest unit", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{{ID: tablet.ID, Name: "Tablet 500 mg", ConversionFactor: 1}, strip}, true},
+		{"choosing another unit of the master as the smallest", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{{ID: tablet.ID, UnitID: unitID("Tablet 500 mg"), Name: "Tablet 500 mg", ConversionFactor: 1}, strip}, true},
 		{"removing the smallest unit", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{strip}, true},
-		{"replacing the smallest unit row", []domain.ProductUnit{tablet}, []domain.ProductUnit{{ID: uuid.New(), Name: "Tablet", ConversionFactor: 1}}, true},
+		{"the master entry was renamed but the unit is the same", []domain.ProductUnit{tablet, strip}, []domain.ProductUnit{{ID: tablet.ID, UnitID: tablet.UnitID, Name: "Tablet 500 mg", ConversionFactor: 1}, strip}, false},
+		{"replacing the smallest unit row", []domain.ProductUnit{tablet}, []domain.ProductUnit{{ID: uuid.New(), UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1}}, true},
 		{"no current unit set", nil, []domain.ProductUnit{tablet}, false},
 	}
 	for _, tt := range tests {
@@ -364,11 +366,11 @@ func TestValidateProduct(t *testing.T) {
 		{"negative buy period", func(p *domain.Product) { p.BuyPeriodDays = -1 }, "VALIDATION_FAILED", "buyPeriodDays"},
 		{"buy period larger than an int32", func(p *domain.Product) { p.BuyPeriodDays = 1 << 31 }, "VALIDATION_FAILED", "buyPeriodDays"},
 		{"no smallest unit", func(p *domain.Product) {
-			p.Units = []domain.ProductUnit{{ID: uuid.New(), Name: "Strip", ConversionFactor: 10, SellingPrice: mustMoney(t, "9500.00")}}
+			p.Units = []domain.ProductUnit{{ID: uuid.New(), UnitID: unitID("Strip"), Name: "Strip", ConversionFactor: 10, SellingPrice: mustMoney(t, "9500.00")}}
 		}, "SMALLEST_UNIT_REQUIRED", ""},
 		{"unit price above HET", func(p *domain.Product) {
 			p.Units = []domain.ProductUnit{
-				{ID: uuid.New(), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "1500.00")},
+				{ID: uuid.New(), UnitID: unitID("Tablet"), Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney(t, "1500.00")},
 			}
 		}, "PRICE_EXCEEDS_HET", ""},
 	}

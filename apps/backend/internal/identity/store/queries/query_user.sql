@@ -4,15 +4,15 @@
 SELECT sqlc.embed(u),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_users u
-LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+FROM id_users u
+LEFT JOIN id_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = u.updated_by
 WHERE u.id = $1;
 
 -- name: GetUserByUsername :one
 SELECT id, company_id, username, password_hash, display_name, is_active,
        created_at, updated_at, created_by, updated_by
-FROM identity_users
+FROM id_users
 WHERE username = $1;
 
 -- name: ListUsers :many
@@ -23,9 +23,9 @@ WHERE username = $1;
 SELECT sqlc.embed(u),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_users u
-LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+FROM id_users u
+LEFT JOIN id_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = u.updated_by
 WHERE (sqlc.narg('search')::text IS NULL
         OR u.username ILIKE '%' || sqlc.narg('search')::text || '%')
   AND (sqlc.narg('after_username')::text IS NULL OR u.username > sqlc.narg('after_username')::text)
@@ -33,7 +33,7 @@ ORDER BY u.username
 LIMIT sqlc.arg('page_size')::int;
 
 -- name: InsertUser :one
-INSERT INTO identity_users (
+INSERT INTO id_users (
     id, company_id, username, password_hash, display_name, is_active, created_by, updated_by
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -41,7 +41,7 @@ RETURNING id, company_id, username, password_hash, display_name, is_active,
           created_at, updated_at, created_by, updated_by;
 
 -- name: UpdateUser :one
-UPDATE identity_users
+UPDATE id_users
 SET display_name = $2,
     is_active = $3,
     updated_by = $4,
@@ -51,7 +51,7 @@ RETURNING id, company_id, username, password_hash, display_name, is_active,
           created_at, updated_at, created_by, updated_by;
 
 -- name: UpdateUserPasswordHash :one
-UPDATE identity_users
+UPDATE id_users
 SET password_hash = $2,
     updated_by = $3,
     updated_at = now()

@@ -23,8 +23,8 @@ SELECT
     u.display_name,
     u.is_active AS user_is_active,
     u.company_id
-FROM identity_sessions s
-JOIN identity_users u ON u.id = s.user_id
+FROM id_sessions s
+JOIN id_users u ON u.id = s.user_id
 WHERE s.token_hash = $1
   AND s.revoked_at IS NULL
   AND s.expires_at > now()
@@ -60,7 +60,7 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 }
 
 const insertSession = `-- name: InsertSession :one
-INSERT INTO identity_sessions (id, user_id, token_hash, expires_at)
+INSERT INTO id_sessions (id, user_id, token_hash, expires_at)
 VALUES ($1, $2, $3, $4)
 RETURNING id, user_id, token_hash, expires_at, revoked_at, created_at
 `
@@ -72,14 +72,14 @@ type InsertSessionParams struct {
 	ExpiresAt time.Time
 }
 
-func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (IdentitySession, error) {
+func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (IDSession, error) {
 	row := q.db.QueryRow(ctx, insertSession,
 		arg.ID,
 		arg.UserID,
 		arg.TokenHash,
 		arg.ExpiresAt,
 	)
-	var i IdentitySession
+	var i IDSession
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -92,7 +92,7 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) (I
 }
 
 const revokeOtherSessionsForUser = `-- name: RevokeOtherSessionsForUser :exec
-UPDATE identity_sessions
+UPDATE id_sessions
 SET revoked_at = now()
 WHERE user_id = $1 AND id <> $2 AND revoked_at IS NULL
 `
@@ -110,7 +110,7 @@ func (q *Queries) RevokeOtherSessionsForUser(ctx context.Context, arg RevokeOthe
 }
 
 const revokeSession = `-- name: RevokeSession :exec
-UPDATE identity_sessions
+UPDATE id_sessions
 SET revoked_at = now()
 WHERE token_hash = $1 AND revoked_at IS NULL
 `
@@ -121,7 +121,7 @@ func (q *Queries) RevokeSession(ctx context.Context, tokenHash []byte) error {
 }
 
 const revokeSessionsForUser = `-- name: RevokeSessionsForUser :exec
-UPDATE identity_sessions
+UPDATE id_sessions
 SET revoked_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL
 `

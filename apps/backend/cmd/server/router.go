@@ -154,6 +154,38 @@ func (h *apiHandler) UpdateTaxRule(ctx context.Context, request gen.UpdateTaxRul
 	return h.masterdata.UpdateTaxRule(ctx, request)
 }
 
+func (h *apiHandler) ListProductCategories(ctx context.Context, request gen.ListProductCategoriesRequestObject) (gen.ListProductCategoriesResponseObject, error) {
+	return h.masterdata.ListProductCategories(ctx, request)
+}
+
+func (h *apiHandler) CreateProductCategory(ctx context.Context, request gen.CreateProductCategoryRequestObject) (gen.CreateProductCategoryResponseObject, error) {
+	return h.masterdata.CreateProductCategory(ctx, request)
+}
+
+func (h *apiHandler) GetProductCategory(ctx context.Context, request gen.GetProductCategoryRequestObject) (gen.GetProductCategoryResponseObject, error) {
+	return h.masterdata.GetProductCategory(ctx, request)
+}
+
+func (h *apiHandler) UpdateProductCategory(ctx context.Context, request gen.UpdateProductCategoryRequestObject) (gen.UpdateProductCategoryResponseObject, error) {
+	return h.masterdata.UpdateProductCategory(ctx, request)
+}
+
+func (h *apiHandler) ListUnits(ctx context.Context, request gen.ListUnitsRequestObject) (gen.ListUnitsResponseObject, error) {
+	return h.masterdata.ListUnits(ctx, request)
+}
+
+func (h *apiHandler) CreateUnit(ctx context.Context, request gen.CreateUnitRequestObject) (gen.CreateUnitResponseObject, error) {
+	return h.masterdata.CreateUnit(ctx, request)
+}
+
+func (h *apiHandler) GetUnit(ctx context.Context, request gen.GetUnitRequestObject) (gen.GetUnitResponseObject, error) {
+	return h.masterdata.GetUnit(ctx, request)
+}
+
+func (h *apiHandler) UpdateUnit(ctx context.Context, request gen.UpdateUnitRequestObject) (gen.UpdateUnitResponseObject, error) {
+	return h.masterdata.UpdateUnit(ctx, request)
+}
+
 func (h *apiHandler) GetCompany(ctx context.Context, request gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
 	return h.masterdata.GetCompany(ctx, request)
 }

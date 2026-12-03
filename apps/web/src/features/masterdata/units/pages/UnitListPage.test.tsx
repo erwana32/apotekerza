@@ -1,0 +1,104 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ApiError } from "@/shared/apiClient";
+
+import { UnitListPage } from "./UnitListPage";
+
+const hasPermission = vi.hoisted(() => vi.fn((permission: string) => permission === "ms.unit.write"));
+const useList = vi.hoisted(() => vi.fn());
+const createCall = vi.hoisted(() => vi.fn());
+const updateCall = vi.hoisted(() => vi.fn());
+
+vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => ({ hasPermission }) }));
+vi.mock("@/shared/useDebouncedValue", () => ({ useDebouncedValue: <T,>(value: T) => value }));
+vi.mock("@/shared/history/HistoryPanel", () => ({
+  HistoryPanel: (props: { entity: string }) => <div data-testid="history">{props.entity}</div>,
+}));
+vi.mock("../hooks/useUnits", () => ({
+  useUnitList: useList,
+  useCreateUnit: () => ({ mutateAsync: createCall }),
+  useUpdateUnit: () => ({ mutateAsync: updateCall }),
+}));
+
+const entry = {
+  id: "01a230ac-0000-7000-8000-0000000000d1",
+  name: "Contoh",
+  isActive: true,
+  createdAt: "2026-12-01T09:00:00Z",
+  updatedAt: "2026-12-01T09:00:00Z",
+};
+
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <UnitListPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  hasPermission.mockImplementation((permission: string) => permission === "ms.unit.write");
+  useList.mockReturnValue({
+    data: { pages: [{ items: [entry] }] },
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+    hasNextPage: false,
+    isFetchingNextPage: false,
+    fetchNextPage: vi.fn(),
+  });
+  createCall.mockImplementation(async (body: { name: string }) => ({ ...entry, name: body.name }));
+});
+
+describe("UnitListPage", () => {
+  it("is titled Satuan and creates in the shared dialog with its own hint", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByRole("heading", { name: "Satuan" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Satuan baru" }));
+    expect(screen.getByRole("dialog", { name: "Satuan baru" })).toBeInTheDocument();
+    expect(screen.getByText("Pastikan satuan ini belum terdaftar.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Nama/), "Baru");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await waitFor(() => expect(createCall).toHaveBeenCalledWith({ name: "Baru" }));
+    expect(await screen.findByText("Satuan Baru disimpan.")).toBeInTheDocument();
+  });
+
+  it("shows the taken-name error (UNIT_NAME_TAKEN) under the name", async () => {
+    const user = userEvent.setup();
+    createCall.mockRejectedValue(new ApiError("UNIT_NAME_TAKEN", 409));
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Satuan baru" }));
+    await user.type(screen.getByLabelText(/Nama/), "Contoh");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    expect(await screen.findByText("Nama satuan sudah terdaftar. Pakai nama lain.")).toBeInTheDocument();
+  });
+
+  it("shows the history of its own audit entity when an entry is edited", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Ubah Contoh" }));
+    expect(screen.getByTestId("history")).toHaveTextContent("unit");
+  });
+
+  it("is read-only for a user who only holds ms.unit.read", async () => {
+    const user = userEvent.setup();
+    hasPermission.mockImplementation((permission: string) => permission === "ms.unit.read");
+    renderPage();
+
+    expect(screen.queryByRole("button", { name: "Satuan baru" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Lihat Contoh" }));
+    expect(screen.getByRole("dialog", { name: "Detail satuan" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+  });
+});

@@ -44,7 +44,7 @@ func TestIdentityAuditLog_RejectsUpdateAndDelete(t *testing.T) {
 
 	entryID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO identity_audit_log (id, company_id, action, entity, entity_id)
+		`INSERT INTO id_audit_log (id, company_id, action, entity, entity_id)
 		 VALUES ($1, $2, 'create', 'user', $3)`,
 		entryID, ids.DefaultCompanyID, newID(t),
 	); err != nil {
@@ -55,8 +55,8 @@ func TestIdentityAuditLog_RejectsUpdateAndDelete(t *testing.T) {
 		name string
 		sql  string
 	}{
-		{"update", `UPDATE identity_audit_log SET action = 'update' WHERE id = $1`},
-		{"delete", `DELETE FROM identity_audit_log WHERE id = $1`},
+		{"update", `UPDATE id_audit_log SET action = 'update' WHERE id = $1`},
+		{"delete", `DELETE FROM id_audit_log WHERE id = $1`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -70,7 +70,7 @@ func TestIdentityAuditLog_RejectsUpdateAndDelete(t *testing.T) {
 
 	var count int
 	if err := pool.QueryRow(ctx,
-		`SELECT count(*) FROM identity_audit_log WHERE id = $1`, entryID,
+		`SELECT count(*) FROM id_audit_log WHERE id = $1`, entryID,
 	).Scan(&count); err != nil {
 		t.Fatalf("read back: %v", err)
 	}
@@ -85,7 +85,7 @@ func TestIdentitySeed_CreatesBuiltinAdministrator(t *testing.T) {
 
 	var isBuiltin bool
 	if err := pool.QueryRow(ctx,
-		`SELECT is_builtin FROM identity_access_groups WHERE name = 'Administrator'`,
+		`SELECT is_builtin FROM id_access_groups WHERE name = 'Administrator'`,
 	).Scan(&isBuiltin); err != nil {
 		t.Fatalf("read Administrator group: %v", err)
 	}
@@ -95,8 +95,8 @@ func TestIdentitySeed_CreatesBuiltinAdministrator(t *testing.T) {
 
 	var permissions int
 	if err := pool.QueryRow(ctx,
-		`SELECT count(*) FROM identity_group_permissions gp
-		 JOIN identity_access_groups g ON g.id = gp.access_group_id
+		`SELECT count(*) FROM id_group_permissions gp
+		 JOIN id_access_groups g ON g.id = gp.access_group_id
 		 WHERE g.name = 'Administrator'`,
 	).Scan(&permissions); err != nil {
 		t.Fatalf("count Administrator permissions: %v", err)
@@ -166,7 +166,7 @@ func TestListPermissionsForUser_UnionsTwoGroups(t *testing.T) {
 			t.Fatalf("insert permission %s: %v", g.permission, err)
 		}
 		if _, err := pool.Exec(ctx,
-			`INSERT INTO identity_user_groups (user_id, access_group_id) VALUES ($1, $2)`,
+			`INSERT INTO id_user_groups (user_id, access_group_id) VALUES ($1, $2)`,
 			userID, groupID,
 		); err != nil {
 			t.Fatalf("assign group %s: %v", g.name, err)
@@ -209,7 +209,7 @@ func TestIdentityUsers_UsernameIsUniqueAcrossCompanies(t *testing.T) {
 	// branch, a child company row) cannot reuse the same login.
 	secondCompanyID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_companies (id, name) VALUES ($1, 'Apotek Uji Kedua')`,
+		`INSERT INTO ms_companies (id, name) VALUES ($1, 'Apotek Uji Kedua')`,
 		secondCompanyID,
 	); err != nil {
 		t.Fatalf("insert second company: %v", err)
@@ -251,12 +251,12 @@ func TestListUsers_KeysetPaginationAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list page 1: %v", err)
 	}
-	if len(first) != 3 || first[0].IdentityUser.Username != "adi" || first[2].IdentityUser.Username != "citra" {
+	if len(first) != 3 || first[0].IDUser.Username != "adi" || first[2].IDUser.Username != "citra" {
 		t.Fatalf("page 1 (3 rows) = %v", usernames(first))
 	}
 
 	// Page 2 continues after the last username of page 1.
-	after := first[2].IdentityUser.Username
+	after := first[2].IDUser.Username
 	second, err := queries.ListUsers(ctx, gen.ListUsersParams{AfterUsername: &after, PageSize: 3})
 	if err != nil {
 		t.Fatalf("list page 2: %v", err)
@@ -280,7 +280,7 @@ func TestListUsers_KeysetPaginationAndSearch(t *testing.T) {
 func usernames(users []gen.ListUsersRow) []string {
 	names := make([]string, 0, len(users))
 	for _, u := range users {
-		names = append(names, u.IdentityUser.Username)
+		names = append(names, u.IDUser.Username)
 	}
 	return names
 }

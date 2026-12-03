@@ -67,7 +67,7 @@ func TestCompany_LicenceNumberIsUnique(t *testing.T) {
 	// A second row (a branch-style child) claims a licence number.
 	otherID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_companies (id, parent_id, name, licence_number)
+		`INSERT INTO ms_companies (id, parent_id, name, licence_number)
 		 VALUES ($1, $2, 'Apotek Uji Cabang', 'SIA-UJI-0002')`,
 		otherID, ids.DefaultCompanyID,
 	); err != nil {

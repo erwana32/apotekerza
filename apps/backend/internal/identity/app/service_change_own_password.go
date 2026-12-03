@@ -47,7 +47,7 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, actor *SessionContext, 
 		if err != nil {
 			return err
 		}
-		user := row.IdentityUser
+		user := row.IDUser
 
 		if err := domain.VerifyPassword(user.PasswordHash, currentPassword); err != nil {
 			if errors.Is(err, domain.ErrPasswordMismatch) {

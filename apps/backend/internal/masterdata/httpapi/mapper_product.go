@@ -23,12 +23,12 @@ func toAPIProduct(p domain.Product) gen.Product {
 		BuyPeriodDays:        p.BuyPeriodDays,
 		ActiveIngredient:     p.ActiveIngredient,
 		DosageForm:           p.DosageForm,
-		Category:             p.Category,
 		Rack:                 p.Rack,
 		IsSold:               p.IsSold,
 		RegistrationNumber:   p.RegistrationNumber,
 		Indication:           p.Indication,
 		Notes:                p.Notes,
+		Categories:           toAPICategoryRefs(p.Categories),
 		Units:                make([]gen.ProductUnit, 0, len(p.Units)),
 		CreatedAt:            p.CreatedAt,
 		CreatedBy:            toAPIUserRef(p.CreatedBy),
@@ -66,6 +66,7 @@ func toAPIProduct(p domain.Product) gen.Product {
 func toAPIProductUnit(unit domain.ProductUnit) gen.ProductUnit {
 	return gen.ProductUnit{
 		Id:                 openapi_types.UUID(unit.ID),
+		UnitId:             openapi_types.UUID(unit.UnitID),
 		UnitName:           unit.Name,
 		ConversionFactor:   unit.ConversionFactor,
 		SellingPriceAmount: unit.SellingPrice.StringFixed(money.MoneyScale),

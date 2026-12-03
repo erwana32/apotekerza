@@ -43,7 +43,7 @@ function useMeQuery() {
       try {
         // `?? null` guards a degenerate response (for example a remount that
         // resolves with no body): no user is anonymous, never `undefined`.
-        return (await unwrap(await api.GET("/api/v1/identity/me"))) ?? null;
+        return (await unwrap(await api.GET("/api/v1/id/me"))) ?? null;
       } catch (error) {
         if (isSessionExpired(error)) {
           return null;
@@ -60,7 +60,7 @@ function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: LoginInput) =>
-      unwrap(await api.POST("/api/v1/identity/login", { body: input })),
+      unwrap(await api.POST("/api/v1/id/login", { body: input })),
     onSuccess: (me) => {
       queryClient.setQueryData(authKeys.me, me);
     },
@@ -71,7 +71,7 @@ function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
-      await api.POST("/api/v1/identity/logout");
+      await api.POST("/api/v1/id/logout");
     },
     onSettled: () => {
       // Clear the session and every cached resource: the next user must not read

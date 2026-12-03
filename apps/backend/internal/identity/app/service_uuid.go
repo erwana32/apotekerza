@@ -42,7 +42,7 @@ func actorRef(actor *SessionContext) *domain.UserRef {
 
 // userRefFromRow builds the "who touched the row" reference of a read row. The
 // id is stored on the row; the display name comes from the LEFT JOIN against
-// identity_users, so a missing user leaves the reference nil rather than
+// id_users, so a missing user leaves the reference nil rather than
 // inventing a name.
 func userRefFromRow(id pgtype.UUID, displayName *string) *domain.UserRef {
 	if !id.Valid {

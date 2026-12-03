@@ -12,13 +12,16 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/ids"
 )
 
-// UpdateProduct replaces the editable fields and the unit set in one
+// UpdateProduct replaces the editable fields, the unit set, and the category set in one
 // transaction and audits what moved. Deactivating means IsSold false; a product
 // is never deleted. The smallest unit is locked once the product has stock
 // movements, because stock and cost are kept in that unit.
 func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid.UUID, in ProductInput) (domain.Product, error) {
 	proposed := in.normalized().toDomain(productID)
 	if err := domain.ValidateProduct(proposed); err != nil {
+		return domain.Product{}, err
+	}
+	if err := domain.ValidateCategoryIDs(in.CategoryIDs); err != nil {
 		return domain.Product{}, err
 	}
 
@@ -35,10 +38,21 @@ func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid
 			return err
 		}
 
+		before.Categories, err = queries.ListProductCategoryRefs(ctx, productID)
+		if err != nil {
+			return err
+		}
+
 		if err := checkUnitOwnership(before.Units, proposed.Units); err != nil {
 			return err
 		}
 		if err := ensureTaxRule(ctx, queries, proposed.TaxRuleID); err != nil {
+			return err
+		}
+		// An inactive category or unit is accepted only when the product already has it.
+		proposed.Categories, err = resolveProductMasters(ctx, queries, actor.CompanyID, in.CategoryIDs,
+			proposed.Units, heldCategoryIDs(before.Categories), heldUnitIDs(before.Units))
+		if err != nil {
 			return err
 		}
 		if domain.SmallestUnitChanged(before.Units, proposed.Units) {
@@ -58,9 +72,13 @@ func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid
 		if err := syncProductUnits(ctx, queries, before.Units, &proposed, actor.userID()); err != nil {
 			return err
 		}
+		if err := queries.ReplaceProductCategories(ctx, productID, categoryIDsOf(proposed.Categories)); err != nil {
+			return err
+		}
 
 		updated = stored
 		updated.Units = proposed.Units
+		updated.Categories = proposed.Categories
 		updated.CreatedBy = before.CreatedBy
 		updated.UpdatedBy = actor.ref()
 		return s.recordAudit(ctx, tx, AuditEvent{
@@ -108,7 +126,7 @@ func syncProductUnits(ctx context.Context, queries *store.Queries, before []doma
 			continue
 		}
 		if _, err := queries.UpdateProductUnit(ctx, updateProductUnitParams(unit, by)); err != nil {
-			return unitStoreError(err, unit.Name)
+			return unitStoreError(err, unit.UnitID)
 		}
 	}
 	for i := range after.Units {
@@ -117,7 +135,7 @@ func syncProductUnits(ctx context.Context, queries *store.Queries, before []doma
 			continue
 		}
 		if _, err := queries.UpdateProductUnit(ctx, updateProductUnitParams(unit, by)); err != nil {
-			return unitStoreError(err, unit.Name)
+			return unitStoreError(err, unit.UnitID)
 		}
 	}
 
@@ -150,7 +168,7 @@ func insertProductUnit(ctx context.Context, queries *store.Queries, unit *domain
 	}
 	unit.ID = unitID
 	if _, err := queries.InsertProductUnit(ctx, insertProductUnitParams(*unit, by)); err != nil {
-		return unitStoreError(err, unit.Name)
+		return unitStoreError(err, unit.UnitID)
 	}
 	return nil
 }

@@ -17,7 +17,7 @@ import (
 // Every session of that user is revoked, because the reason for a reset is
 // often a forgotten or compromised credential: an old cookie must stop working.
 //
-// Permission (identity.user.write) is checked by the guard, not here. The plain
+// Permission (id.user.write) is checked by the guard, not here. The plain
 // password never leaves this function, and the audit row names the field only.
 func (s *Service) ResetUserPassword(ctx context.Context, actor *SessionContext, userID uuid.UUID, newPassword string) error {
 	if len(newPassword) < MinPasswordLength {
@@ -41,7 +41,7 @@ func (s *Service) ResetUserPassword(ctx context.Context, actor *SessionContext, 
 		if err != nil {
 			return err
 		}
-		user := row.IdentityUser
+		user := row.IDUser
 
 		if _, err := queries.UpdateUserPasswordHash(ctx, gen.UpdateUserPasswordHashParams{
 			ID:           user.ID,

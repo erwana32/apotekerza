@@ -8,7 +8,7 @@ import { useAuth } from "./AuthProvider";
 
 export type RouteGuardProps = {
   /**
-   * The `x-permission` the screen needs (e.g. `identity.user.write`). A route
+   * The `x-permission` the screen needs (e.g. `id.user.write`). A route
    * without one still requires a signed-in user; the login page is rendered
    * outside the guard. The backend checks the same permission: hiding a screen
    * is not security (apps/web/AGENTS.md).

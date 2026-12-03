@@ -15,14 +15,14 @@ const routes: AppRoute[] = [
   {
     path: "/identity/users",
     title: "Pengguna",
-    permission: "identity.user.read",
+    permission: "id.user.read",
     element: null,
     menu: { group: "Identitas", label: "Pengguna", groupIcon: Icon },
   },
   {
     path: "/identity/access-groups",
     title: "Grup akses",
-    permission: "identity.group.read",
+    permission: "id.group.read",
     element: null,
     menu: { group: "Identitas", label: "Grup akses", groupIcon: Icon },
   },
@@ -30,7 +30,7 @@ const routes: AppRoute[] = [
     // A detail route must never appear in the menu.
     path: "/identity/users/:userId",
     title: "Detail Pengguna",
-    permission: "identity.user.read",
+    permission: "id.user.read",
     element: null,
   },
 ];
@@ -48,7 +48,7 @@ describe("buildMenu", () => {
 
 describe("filterMenu", () => {
   it("hides entries without permission and keeps entries that need none", () => {
-    const menu = filterMenu(buildMenu(routes), (permission) => permission === "identity.group.read");
+    const menu = filterMenu(buildMenu(routes), (permission) => permission === "id.group.read");
     expect(menu.map((group) => group.label)).toEqual(["Dashboard", "Identitas"]);
     expect(menu[1].items.map((item) => item.label)).toEqual(["Grup akses"]);
   });

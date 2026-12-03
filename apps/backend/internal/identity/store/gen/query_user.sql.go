@@ -16,14 +16,14 @@ const getUserByID = `-- name: GetUserByID :one
 SELECT u.id, u.company_id, u.username, u.password_hash, u.display_name, u.is_active, u.created_at, u.updated_at, u.created_by, u.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_users u
-LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+FROM id_users u
+LEFT JOIN id_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = u.updated_by
 WHERE u.id = $1
 `
 
 type GetUserByIDRow struct {
-	IdentityUser  IdentityUser
+	IDUser        IDUser
 	CreatedByName *string
 	UpdatedByName *string
 }
@@ -34,16 +34,16 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 	row := q.db.QueryRow(ctx, getUserByID, id)
 	var i GetUserByIDRow
 	err := row.Scan(
-		&i.IdentityUser.ID,
-		&i.IdentityUser.CompanyID,
-		&i.IdentityUser.Username,
-		&i.IdentityUser.PasswordHash,
-		&i.IdentityUser.DisplayName,
-		&i.IdentityUser.IsActive,
-		&i.IdentityUser.CreatedAt,
-		&i.IdentityUser.UpdatedAt,
-		&i.IdentityUser.CreatedBy,
-		&i.IdentityUser.UpdatedBy,
+		&i.IDUser.ID,
+		&i.IDUser.CompanyID,
+		&i.IDUser.Username,
+		&i.IDUser.PasswordHash,
+		&i.IDUser.DisplayName,
+		&i.IDUser.IsActive,
+		&i.IDUser.CreatedAt,
+		&i.IDUser.UpdatedAt,
+		&i.IDUser.CreatedBy,
+		&i.IDUser.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -53,13 +53,13 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (GetUserByIDRow
 const getUserByUsername = `-- name: GetUserByUsername :one
 SELECT id, company_id, username, password_hash, display_name, is_active,
        created_at, updated_at, created_by, updated_by
-FROM identity_users
+FROM id_users
 WHERE username = $1
 `
 
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (IdentityUser, error) {
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (IDUser, error) {
 	row := q.db.QueryRow(ctx, getUserByUsername, username)
-	var i IdentityUser
+	var i IDUser
 	err := row.Scan(
 		&i.ID,
 		&i.CompanyID,
@@ -76,7 +76,7 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (Ident
 }
 
 const insertUser = `-- name: InsertUser :one
-INSERT INTO identity_users (
+INSERT INTO id_users (
     id, company_id, username, password_hash, display_name, is_active, created_by, updated_by
 )
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -95,7 +95,7 @@ type InsertUserParams struct {
 	UpdatedBy    pgtype.UUID
 }
 
-func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (IdentityUser, error) {
+func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (IDUser, error) {
 	row := q.db.QueryRow(ctx, insertUser,
 		arg.ID,
 		arg.CompanyID,
@@ -106,7 +106,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (Identit
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i IdentityUser
+	var i IDUser
 	err := row.Scan(
 		&i.ID,
 		&i.CompanyID,
@@ -126,9 +126,9 @@ const listUsers = `-- name: ListUsers :many
 SELECT u.id, u.company_id, u.username, u.password_hash, u.display_name, u.is_active, u.created_at, u.updated_at, u.created_by, u.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_users u
-LEFT JOIN identity_users created_by_user ON created_by_user.id = u.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = u.updated_by
+FROM id_users u
+LEFT JOIN id_users created_by_user ON created_by_user.id = u.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = u.updated_by
 WHERE ($1::text IS NULL
         OR u.username ILIKE '%' || $1::text || '%')
   AND ($2::text IS NULL OR u.username > $2::text)
@@ -143,7 +143,7 @@ type ListUsersParams struct {
 }
 
 type ListUsersRow struct {
-	IdentityUser  IdentityUser
+	IDUser        IDUser
 	CreatedByName *string
 	UpdatedByName *string
 }
@@ -162,16 +162,16 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 	for rows.Next() {
 		var i ListUsersRow
 		if err := rows.Scan(
-			&i.IdentityUser.ID,
-			&i.IdentityUser.CompanyID,
-			&i.IdentityUser.Username,
-			&i.IdentityUser.PasswordHash,
-			&i.IdentityUser.DisplayName,
-			&i.IdentityUser.IsActive,
-			&i.IdentityUser.CreatedAt,
-			&i.IdentityUser.UpdatedAt,
-			&i.IdentityUser.CreatedBy,
-			&i.IdentityUser.UpdatedBy,
+			&i.IDUser.ID,
+			&i.IDUser.CompanyID,
+			&i.IDUser.Username,
+			&i.IDUser.PasswordHash,
+			&i.IDUser.DisplayName,
+			&i.IDUser.IsActive,
+			&i.IDUser.CreatedAt,
+			&i.IDUser.UpdatedAt,
+			&i.IDUser.CreatedBy,
+			&i.IDUser.UpdatedBy,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 		); err != nil {
@@ -186,7 +186,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 }
 
 const updateUser = `-- name: UpdateUser :one
-UPDATE identity_users
+UPDATE id_users
 SET display_name = $2,
     is_active = $3,
     updated_by = $4,
@@ -203,14 +203,14 @@ type UpdateUserParams struct {
 	UpdatedBy   pgtype.UUID
 }
 
-func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (IdentityUser, error) {
+func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (IDUser, error) {
 	row := q.db.QueryRow(ctx, updateUser,
 		arg.ID,
 		arg.DisplayName,
 		arg.IsActive,
 		arg.UpdatedBy,
 	)
-	var i IdentityUser
+	var i IDUser
 	err := row.Scan(
 		&i.ID,
 		&i.CompanyID,
@@ -227,7 +227,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (Identit
 }
 
 const updateUserPasswordHash = `-- name: UpdateUserPasswordHash :one
-UPDATE identity_users
+UPDATE id_users
 SET password_hash = $2,
     updated_by = $3,
     updated_at = now()
@@ -242,9 +242,9 @@ type UpdateUserPasswordHashParams struct {
 	UpdatedBy    pgtype.UUID
 }
 
-func (q *Queries) UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) (IdentityUser, error) {
+func (q *Queries) UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) (IDUser, error) {
 	row := q.db.QueryRow(ctx, updateUserPasswordHash, arg.ID, arg.PasswordHash, arg.UpdatedBy)
-	var i IdentityUser
+	var i IDUser
 	err := row.Scan(
 		&i.ID,
 		&i.CompanyID,

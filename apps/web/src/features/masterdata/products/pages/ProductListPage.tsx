@@ -38,7 +38,9 @@ import {
   TableRow, NumberCell
 } from "@/shared/ui/Table";
 
+import { ProductCategoryFilter, type CategoryChoice } from "../components/ProductCategoryFilter";
 import { useProductList, type ProductListParams } from "../hooks/useProducts";
+import { categoriesLabel } from "../productMasters";
 import { DRUG_CLASS_LABELS, DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../productLabels";
 import { allUnitsLabel, mainSellingPrice, smallestUnit } from "../productUnits";
 
@@ -57,6 +59,7 @@ const COLUMNS: ColumnDef[] = [
   { id: "manufacturer", label: "Pabrik", defaultVisible: true },
   { id: "smallestUnit", label: "Satuan terkecil", defaultVisible: false },
   { id: "allUnits", label: "Semua satuan", defaultVisible: true },
+  { id: "categories", label: "Kategori", defaultVisible: false },
   { id: "referenceCost", label: "Harga pokok acuan", defaultVisible: false },
   { id: "het", label: "HET", defaultVisible: false },
   { id: "mainPrice", label: "Harga jual utama", defaultVisible: true },
@@ -82,11 +85,14 @@ export function ProductListPage() {
   const [productType, setProductType] = useState("");
   const [drugClass, setDrugClass] = useState("");
   const [status, setStatus] = useState<StatusFilter>("");
-  const hasFilter = Boolean(search || productType || drugClass || status);
+  // The id goes to the server; the name is kept for the chip, so the categories need not be loaded again.
+  const [category, setCategory] = useState<CategoryChoice | null>(null);
+  const hasFilter = Boolean(search || productType || drugClass || status || category);
   const resetFilterFields = () => {
     setProductType("");
     setDrugClass("");
     setStatus("");
+    setCategory(null);
   };
   const resetFilters = () => {
     setSearch("");
@@ -98,6 +104,7 @@ export function ProductListPage() {
     productType: productType ? (productType as ProductListParams["productType"]) : undefined,
     drugClass: drugClass ? (drugClass as ProductListParams["drugClass"]) : undefined,
     isSold: status === "" ? undefined : status === "true",
+    categoryId: category?.id,
   };
   const columns = useColumnVisibility("apotekerza.list.products.columns", COLUMNS);
   const show = columns.isVisible;
@@ -108,7 +115,7 @@ export function ProductListPage() {
     hasMore: Boolean(query.hasNextPage),
     isFetchingMore: query.isFetchingNextPage,
     fetchMore: () => void query.fetchNextPage(),
-    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status]),
+    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status, category?.id]),
   });
 
   const exportCsv = () => {
@@ -119,6 +126,7 @@ export function ProductListPage() {
         "SKU",
         "Barcode",
         "Pabrik",
+        "Kategori",
         "Satuan terkecil",
         "Semua satuan",
         "Harga pokok acuan",
@@ -136,6 +144,7 @@ export function ProductListPage() {
         product.code,
         product.barcode ?? "",
         product.manufacturer ?? "",
+        product.categories.map((entry) => entry.name).join(", "),
         smallestUnit(product.units)?.unitName ?? "",
         allUnitsLabel(product.units),
         product.referenceCostAmount,
@@ -156,7 +165,7 @@ export function ProductListPage() {
       <PageHeader
         title="Produk"
         actions={
-          <PermissionGate permission="masterdata.product.write">
+          <PermissionGate permission="ms.product.write">
             <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" />
           </PermissionGate>
         }
@@ -198,6 +207,11 @@ export function ProductListPage() {
               label: `Status: ${status === "true" ? "Dijual" : "Tidak dijual"}`,
               onRemove: () => setStatus(""),
             },
+            category && {
+              key: "category",
+              label: `Kategori: ${category.name}`,
+              onRemove: () => setCategory(null),
+            },
           ].filter((item): item is ActiveFilter => Boolean(item)),
           fields: (
             <>
@@ -233,6 +247,10 @@ export function ProductListPage() {
                   ))}
                 </Select>
               </div>
+              {/* Without ms.category.read the field is not shown, and the categories are never requested. */}
+              <PermissionGate permission="ms.category.read">
+                <ProductCategoryFilter value={category?.id ?? ""} onChange={setCategory} />
+              </PermissionGate>
               <div>
                 <Label htmlFor="product-status">Status</Label>
                 <Select
@@ -266,7 +284,7 @@ export function ProductListPage() {
                 hasFilter={hasFilter}
                 onReset={resetFilters}
                 create={
-                  <PermissionGate permission="masterdata.product.write">
+                  <PermissionGate permission="ms.product.write">
                     <CreateAction to={PATHS.masterdata.products.create} label="Produk baru" variant="secondary" />
                   </PermissionGate>
                 }
@@ -315,6 +333,7 @@ export function ProductListPage() {
                         </TableCell>
                       )}
                       {show("allUnits") && <TableCell>{allUnitsLabel(product.units)}</TableCell>}
+                      {show("categories") && <TableCell>{categoriesLabel(product.categories)}</TableCell>}
                       {show("referenceCost") && (
                         <TableCell className="text-right tabular-nums">
                           {formatMoney(product.referenceCostAmount)}
@@ -355,7 +374,7 @@ export function ProductListPage() {
                         <TableCell>{product.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       )}
                       <TableCell className="text-right">
-                        <PermissionGate permission="masterdata.product.write">
+                        <PermissionGate permission="ms.product.write">
                           <EditAction compact to={PATHS.masterdata.products.edit(product.id)} subject={product.name} />
                         </PermissionGate>
                       </TableCell>

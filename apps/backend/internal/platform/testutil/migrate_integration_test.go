@@ -27,7 +27,7 @@ func TestMigrateUp_SeedsDefaultCompany(t *testing.T) {
 	pool := testutil.NewDatabase(t)
 
 	var count int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM masterdata_companies`).Scan(&count); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM ms_companies`).Scan(&count); err != nil {
 		t.Fatalf("count companies: %v", err)
 	}
 	if count != 1 {
@@ -47,7 +47,7 @@ func TestMigrateUp_SeedsDefaultCompany(t *testing.T) {
 	err := pool.QueryRow(ctx,
 		`SELECT id, name, licence_number, pharmacist_in_charge,
 		        pharmacist_sipa_number, pharmacist_stra_number, parent_id, is_active
-		 FROM masterdata_companies`).
+		 FROM ms_companies`).
 		Scan(&id, &name, &licence, &apj, &sipa, &stra, &parentID, &isActive)
 	if err != nil {
 		t.Fatalf("read seeded company: %v", err)
@@ -93,19 +93,19 @@ func TestMigrateUp_AddsCompanyForeignKeys(t *testing.T) {
 	}{
 		{
 			name: "user",
-			statement: `INSERT INTO identity_users
+			statement: `INSERT INTO id_users
 				(id, company_id, username, password_hash, display_name)
 				VALUES ($1, $2, 'pengguna.uji', 'argon2id$placeholder', 'Pengguna Uji')`,
 			id:         newID(t),
-			constraint: "identity_users_company_id_fkey",
+			constraint: "id_users_company_id_fkey",
 		},
 		{
 			name: "audit event",
-			statement: `INSERT INTO identity_audit_log
+			statement: `INSERT INTO id_audit_log
 				(id, company_id, action, entity, entity_id)
 				VALUES ($1, $2, 'create', 'company', $1)`,
 			id:         newID(t),
-			constraint: "identity_audit_log_company_id_fkey",
+			constraint: "id_audit_log_company_id_fkey",
 		},
 	}
 	for _, tt := range tests {
@@ -120,7 +120,7 @@ func TestMigrateUp_AddsCompanyForeignKeys(t *testing.T) {
 
 	// The seeded default is a real row, so the same insert succeeds.
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO identity_users (id, company_id, username, password_hash, display_name)
+		`INSERT INTO id_users (id, company_id, username, password_hash, display_name)
 		 VALUES ($1, $2, 'pengguna.uji', 'argon2id$placeholder', 'Pengguna Uji')`,
 		newID(t), ids.DefaultCompanyID,
 	); err != nil {
@@ -142,7 +142,7 @@ func TestMigrateUp_EnforcesContactAndTaxRuleRules(t *testing.T) {
 		{true, true, false},
 	} {
 		if _, err := pool.Exec(ctx,
-			`INSERT INTO masterdata_contacts (id, is_supplier, is_customer, is_pbf, name)
+			`INSERT INTO ms_contacts (id, is_supplier, is_customer, is_pbf, name)
 			 VALUES ($1, $2, $3, $4, 'Kontak Uji')`,
 			newID(t), contact.supplier, contact.customer, contact.pbf,
 		); err != nil {
@@ -152,37 +152,37 @@ func TestMigrateUp_EnforcesContactAndTaxRuleRules(t *testing.T) {
 
 	// A contact must have at least one role.
 	_, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_contacts (id, name) VALUES ($1, 'Kontak Uji')`,
+		`INSERT INTO ms_contacts (id, name) VALUES ($1, 'Kontak Uji')`,
 		newID(t))
-	requirePgError(t, err, "23514", "masterdata_contacts_role_present")
+	requirePgError(t, err, "23514", "ms_contacts_role_present")
 
 	// PBF implies supplier.
 	_, err = pool.Exec(ctx,
-		`INSERT INTO masterdata_contacts (id, is_customer, is_pbf, name)
+		`INSERT INTO ms_contacts (id, is_customer, is_pbf, name)
 		 VALUES ($1, true, true, 'Kontak Uji')`,
 		newID(t))
-	requirePgError(t, err, "23514", "masterdata_contacts_pbf_requires_supplier")
+	requirePgError(t, err, "23514", "ms_contacts_pbf_requires_supplier")
 
 	// A tax rule accepts 11%, refuses 101%, and its name is unique
 	// case-insensitively.
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_tax_rules (id, name, rate_percent)
+		`INSERT INTO ms_tax_rules (id, name, rate_percent)
 		 VALUES ($1, 'PPN 11%', '11.00')`,
 		newID(t),
 	); err != nil {
 		t.Fatalf("insert tax rule: %v", err)
 	}
 	_, err = pool.Exec(ctx,
-		`INSERT INTO masterdata_tax_rules (id, name, rate_percent)
+		`INSERT INTO ms_tax_rules (id, name, rate_percent)
 		 VALUES ($1, 'PPN 101%', '101.00')`,
 		newID(t))
-	requirePgError(t, err, "23514", "masterdata_tax_rules_rate_percent_range")
+	requirePgError(t, err, "23514", "ms_tax_rules_rate_percent_range")
 
 	_, err = pool.Exec(ctx,
-		`INSERT INTO masterdata_tax_rules (id, name, rate_percent)
+		`INSERT INTO ms_tax_rules (id, name, rate_percent)
 		 VALUES ($1, 'ppn 11%', '11.00')`,
 		newID(t))
-	requirePgError(t, err, "23505", "masterdata_tax_rules_name_key")
+	requirePgError(t, err, "23505", "ms_tax_rules_name_key")
 }
 
 // newID returns a UUIDv7 for test rows.
@@ -196,25 +196,30 @@ func newID(t *testing.T) uuid.UUID {
 }
 
 // TestMigrateUp_EnforcesProductUnitRules exercises the unit table's shape: one
-// smallest unit per product, case-insensitive unique names, whole positive
-// factors, and non-negative prices.
+// smallest unit per product, one row per unit of the unit master, whole positive
+// factors, and non-negative prices. The unit name itself is a rule of the master
+// (ms_units), checked in TestMigrateUp_EnforcesUnitMasterRules.
 func TestMigrateUp_EnforcesProductUnitRules(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.NewDatabase(t)
 
 	productID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class)
 		 VALUES ($1, 'OBT-0200', 'Obat Uji Unit', 'drug', 'otc')`, productID); err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
 
+	// A row refers to a unit of the master by id; the migration seeded the starter
+	// list, so a test names the unit and looks the id up (case-insensitively).
 	insertUnit := func(name string, factor int, price string) error {
 		_, err := pool.Exec(ctx,
-			`INSERT INTO masterdata_product_units
-			    (id, product_id, unit_name, conversion_factor, selling_price_amount)
-			 VALUES ($1, $2, $3, $4, $5)`,
-			newID(t), productID, name, factor, price)
+			`INSERT INTO ms_product_units
+			    (id, product_id, unit_id, conversion_factor, selling_price_amount)
+			 VALUES ($1, $2,
+			         (SELECT id FROM ms_units WHERE company_id = $3 AND lower(name) = lower($4)),
+			         $5, $6)`,
+			newID(t), productID, ids.DefaultCompanyID, name, factor, price)
 		return err
 	}
 
@@ -234,28 +239,59 @@ func TestMigrateUp_EnforcesProductUnitRules(t *testing.T) {
 
 	// Only one smallest unit.
 	requirePgError(t, insertUnit("Lembar", 1, "500.00"), "23505",
-		"masterdata_product_units_product_id_smallest_key")
+		"ms_product_units_product_id_smallest_key")
 
-	// Unit names are unique per product, case-insensitively.
+	// A unit of the master is used once per product, whatever its spelling.
 	requirePgError(t, insertUnit("tablet", 3, "500.00"), "23505",
-		"masterdata_product_units_product_id_unit_name_key")
+		"ms_product_units_product_id_unit_id_key")
 
-	// A stored unit name is trimmed.
-	requirePgError(t, insertUnit(" Kapsul", 4, "500.00"), "23514",
-		"masterdata_product_units_unit_name_trimmed")
+	// A row must refer to a unit.
+	requirePgError(t, insertUnit("Tidak Ada", 4, "500.00"), "23502", "")
 
 	// The factor is a whole number >= 1; the service requires >= 2 for tiers.
 	requirePgError(t, insertUnit("Botol", 0, "500.00"), "23514",
-		"masterdata_product_units_conversion_factor_positive")
+		"ms_product_units_conversion_factor_positive")
 
 	// A price is never negative.
 	requirePgError(t, insertUnit("Sachet", 5, "-1.00"), "23514",
-		"masterdata_product_units_selling_price_amount_non_negative")
+		"ms_product_units_selling_price_amount_non_negative")
+}
+
+// TestMigrateUp_EnforcesUnitMasterRules exercises the shape of the two small
+// masters: a trimmed name of 1 to 60 characters, unique per company
+// case-insensitively, the same for categories and units.
+func TestMigrateUp_EnforcesUnitMasterRules(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.NewDatabase(t)
+
+	for _, table := range []string{"ms_units", "ms_product_categories"} {
+		insert := func(company any, name string) error {
+			_, err := pool.Exec(ctx,
+				`INSERT INTO `+table+` (id, company_id, name) VALUES ($1, $2, $3)`, newID(t), company, name)
+			return err
+		}
+		if err := insert(ids.DefaultCompanyID, "Nama Uji "+table); err != nil {
+			t.Fatalf("%s insert: %v", table, err)
+		}
+		requirePgError(t, insert(ids.DefaultCompanyID, "nama uji "+table), "23505", table+"_company_id_lower_name_key")
+		requirePgError(t, insert(ids.DefaultCompanyID, " Spasi"), "23514", table+"_name_trimmed")
+		requirePgError(t, insert(ids.DefaultCompanyID, "   "), "23514", table+"_name_not_blank")
+		requirePgError(t, insert(ids.DefaultCompanyID, repeatString("a", 61)), "23514", table+"_name_length")
+		requirePgError(t, insert(newID(t), "Tanpa Perusahaan"), "23503", table+"_company_id_fkey")
+	}
+}
+
+func repeatString(s string, n int) string {
+	out := ""
+	for i := 0; i < n; i++ {
+		out += s
+	}
+	return out
 }
 
 // TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent
 // guards the function that decides whether a product's smallest unit is locked.
-// inventory_stock_movements does not exist until Phase 2, so the test creates a
+// stock_movements does not exist until Phase 2, so the test creates a
 // stub with the documented product_id column in its cloned database.
 func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t *testing.T) {
 	ctx := context.Background()
@@ -268,12 +304,12 @@ func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t 
 		t.Fatalf("check inventory table: %v", err)
 	}
 	if inventoryTableExists {
-		t.Skip("inventory_stock_movements exists; its own tests cover this guard")
+		t.Skip("stock_movements exists; its own tests cover this guard")
 	}
 
 	productID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class)
 		 VALUES ($1, 'OBT-0201', 'Obat Uji Guard', 'drug', 'otc')`, productID); err != nil {
 		t.Fatalf("insert product: %v", err)
 	}
@@ -282,7 +318,7 @@ func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t 
 		t.Helper()
 		var has bool
 		if err := pool.QueryRow(ctx,
-			`SELECT masterdata_product_has_stock_movements($1)`, productID).Scan(&has); err != nil {
+			`SELECT ms_product_has_stock_movements($1)`, productID).Scan(&has); err != nil {
 			t.Fatalf("call guard: %v", err)
 		}
 		return has
@@ -292,11 +328,11 @@ func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t 
 		t.Fatal("without the inventory table the guard must answer false")
 	}
 
-	if _, err := pool.Exec(ctx, `CREATE TABLE inventory_stock_movements (product_id uuid NOT NULL)`); err != nil {
+	if _, err := pool.Exec(ctx, `CREATE TABLE stock_movements (product_id uuid NOT NULL)`); err != nil {
 		t.Fatalf("create stub inventory table: %v", err)
 	}
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO inventory_stock_movements (product_id) VALUES ($1)`, productID); err != nil {
+		`INSERT INTO stock_movements (product_id) VALUES ($1)`, productID); err != nil {
 		t.Fatalf("insert stub movement: %v", err)
 	}
 	if !hasMovements(productID) {
@@ -305,7 +341,7 @@ func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t 
 
 	otherProductID := newID(t)
 	if _, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class)
 		 VALUES ($1, 'OBT-0202', 'Obat Uji Lain', 'drug', 'otc')`, otherProductID); err != nil {
 		t.Fatalf("insert other product: %v", err)
 	}
@@ -334,7 +370,7 @@ func TestMigrateUp_EnforcesProductRules(t *testing.T) {
 
 	insert := func(code, name, productType string, drugClass *string, rx bool, het, minStock, maxStock, barcode *string) error {
 		_, err := pool.Exec(ctx,
-			`INSERT INTO masterdata_products
+			`INSERT INTO ms_products
 			    (id, code, name, product_type, drug_class, requires_prescription,
 			     het_amount, min_stock, max_stock, barcode)
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
@@ -372,13 +408,13 @@ func TestMigrateUp_EnforcesProductRules(t *testing.T) {
 		het, min, max *string
 		constraint    string
 	}{
-		{"drug without a class", "OBT-0010", "drug", nil, false, nil, nil, nil, "masterdata_products_drug_class_by_type"},
-		{"non-drug with a class", "UMM-0010", "general_goods", &otc, false, nil, nil, nil, "masterdata_products_drug_class_by_type"},
-		{"controlled without prescription", "OBT-0011", "drug", &narcotic, false, nil, nil, nil, "masterdata_products_requires_prescription_controlled"},
-		{"HET on general goods", "UMM-0011", "general_goods", nil, false, ptr("1000.00"), nil, nil, "masterdata_products_het_amount_product_type"},
-		{"max below min", "OBT-0012", "drug", &otc, false, nil, ptr("10.0000"), ptr("5.0000"), "masterdata_products_stock_range"},
-		{"deferred service type", "OBT-0013", "service", nil, false, nil, nil, nil, "masterdata_products_product_type_valid"},
-		{"unknown drug class", "OBT-0014", "drug", ptr("herbal"), false, nil, nil, nil, "masterdata_products_drug_class_valid"},
+		{"drug without a class", "OBT-0010", "drug", nil, false, nil, nil, nil, "ms_products_drug_class_by_type"},
+		{"non-drug with a class", "UMM-0010", "general_goods", &otc, false, nil, nil, nil, "ms_products_drug_class_by_type"},
+		{"controlled without prescription", "OBT-0011", "drug", &narcotic, false, nil, nil, nil, "ms_products_requires_prescription_controlled"},
+		{"HET on general goods", "UMM-0011", "general_goods", nil, false, ptr("1000.00"), nil, nil, "ms_products_het_amount_product_type"},
+		{"max below min", "OBT-0012", "drug", &otc, false, nil, ptr("10.0000"), ptr("5.0000"), "ms_products_stock_range"},
+		{"deferred service type", "OBT-0013", "service", nil, false, nil, nil, nil, "ms_products_product_type_valid"},
+		{"unknown drug class", "OBT-0014", "drug", ptr("herbal"), false, nil, nil, nil, "ms_products_drug_class_valid"},
 	}
 	for _, product := range invalid {
 		t.Run(product.name, func(t *testing.T) {
@@ -390,35 +426,35 @@ func TestMigrateUp_EnforcesProductRules(t *testing.T) {
 
 	// The SKU is unique; a second product with the same code is refused.
 	if err := insert("OBT-0001", "Duplikat Uji", "drug", &otc, false, nil, nil, nil, nil); err != nil {
-		requirePgError(t, err, "23505", "masterdata_products_code_key")
+		requirePgError(t, err, "23505", "ms_products_code_key")
 	} else {
 		t.Fatal("duplicate code was accepted")
 	}
 
 	// One barcode per product.
 	if err := insert("ALK-0002", "Alkes Uji B", "medical_device", nil, false, nil, nil, nil, ptr("8990000000001")); err != nil {
-		requirePgError(t, err, "23505", "masterdata_products_barcode_key")
+		requirePgError(t, err, "23505", "ms_products_barcode_key")
 	} else {
 		t.Fatal("duplicate barcode was accepted")
 	}
 
 	// A tax rule must exist; NULL means not taxable.
 	_, err := pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class, tax_rule_id)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class, tax_rule_id)
 		 VALUES ($1, 'OBT-0015', 'Obat Uji C', 'drug', 'otc', $2)`,
 		newID(t), newID(t))
-	requirePgError(t, err, "23503", "masterdata_products_tax_rule_id_fkey")
+	requirePgError(t, err, "23503", "ms_products_tax_rule_id_fkey")
 
 	// Negative purchase period and reference cost are refused.
 	_, err = pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class, buy_period_days)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class, buy_period_days)
 		 VALUES ($1, 'OBT-0016', 'Obat Uji D', 'drug', 'otc', -1)`,
 		newID(t))
-	requirePgError(t, err, "23514", "masterdata_products_buy_period_days_non_negative")
+	requirePgError(t, err, "23514", "ms_products_buy_period_days_non_negative")
 
 	_, err = pool.Exec(ctx,
-		`INSERT INTO masterdata_products (id, code, name, product_type, drug_class, reference_cost_amount)
+		`INSERT INTO ms_products (id, code, name, product_type, drug_class, reference_cost_amount)
 		 VALUES ($1, 'OBT-0017', 'Obat Uji E', 'drug', 'otc', '-1.00')`,
 		newID(t))
-	requirePgError(t, err, "23514", "masterdata_products_reference_cost_amount_non_negative")
+	requirePgError(t, err, "23514", "ms_products_reference_cost_amount_non_negative")
 }

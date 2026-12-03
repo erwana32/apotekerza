@@ -13,7 +13,7 @@ import (
 )
 
 const deleteGroupPermissions = `-- name: DeleteGroupPermissions :exec
-DELETE FROM identity_group_permissions
+DELETE FROM id_group_permissions
 WHERE access_group_id = $1
 `
 
@@ -26,30 +26,30 @@ const getAccessGroupByID = `-- name: GetAccessGroupByID :one
 SELECT g.id, g.name, g.is_builtin, g.is_active, g.created_at, g.updated_at, g.created_by, g.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_access_groups g
-LEFT JOIN identity_users created_by_user ON created_by_user.id = g.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = g.updated_by
+FROM id_access_groups g
+LEFT JOIN id_users created_by_user ON created_by_user.id = g.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = g.updated_by
 WHERE g.id = $1
 `
 
 type GetAccessGroupByIDRow struct {
-	IdentityAccessGroup IdentityAccessGroup
-	CreatedByName       *string
-	UpdatedByName       *string
+	IDAccessGroup IDAccessGroup
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 func (q *Queries) GetAccessGroupByID(ctx context.Context, id uuid.UUID) (GetAccessGroupByIDRow, error) {
 	row := q.db.QueryRow(ctx, getAccessGroupByID, id)
 	var i GetAccessGroupByIDRow
 	err := row.Scan(
-		&i.IdentityAccessGroup.ID,
-		&i.IdentityAccessGroup.Name,
-		&i.IdentityAccessGroup.IsBuiltin,
-		&i.IdentityAccessGroup.IsActive,
-		&i.IdentityAccessGroup.CreatedAt,
-		&i.IdentityAccessGroup.UpdatedAt,
-		&i.IdentityAccessGroup.CreatedBy,
-		&i.IdentityAccessGroup.UpdatedBy,
+		&i.IDAccessGroup.ID,
+		&i.IDAccessGroup.Name,
+		&i.IDAccessGroup.IsBuiltin,
+		&i.IDAccessGroup.IsActive,
+		&i.IDAccessGroup.CreatedAt,
+		&i.IDAccessGroup.UpdatedAt,
+		&i.IDAccessGroup.CreatedBy,
+		&i.IDAccessGroup.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -58,20 +58,20 @@ func (q *Queries) GetAccessGroupByID(ctx context.Context, id uuid.UUID) (GetAcce
 
 const getBuiltinAccessGroups = `-- name: GetBuiltinAccessGroups :many
 SELECT id, name, is_builtin, is_active, created_at, updated_at, created_by, updated_by
-FROM identity_access_groups
+FROM id_access_groups
 WHERE is_builtin
 ORDER BY name
 `
 
-func (q *Queries) GetBuiltinAccessGroups(ctx context.Context) ([]IdentityAccessGroup, error) {
+func (q *Queries) GetBuiltinAccessGroups(ctx context.Context) ([]IDAccessGroup, error) {
 	rows, err := q.db.Query(ctx, getBuiltinAccessGroups)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []IdentityAccessGroup{}
+	items := []IDAccessGroup{}
 	for rows.Next() {
-		var i IdentityAccessGroup
+		var i IDAccessGroup
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
@@ -93,7 +93,7 @@ func (q *Queries) GetBuiltinAccessGroups(ctx context.Context) ([]IdentityAccessG
 }
 
 const insertAccessGroup = `-- name: InsertAccessGroup :one
-INSERT INTO identity_access_groups (id, name, is_builtin, is_active, created_by, updated_by)
+INSERT INTO id_access_groups (id, name, is_builtin, is_active, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, is_builtin, is_active, created_at, updated_at, created_by, updated_by
 `
@@ -107,7 +107,7 @@ type InsertAccessGroupParams struct {
 	UpdatedBy pgtype.UUID
 }
 
-func (q *Queries) InsertAccessGroup(ctx context.Context, arg InsertAccessGroupParams) (IdentityAccessGroup, error) {
+func (q *Queries) InsertAccessGroup(ctx context.Context, arg InsertAccessGroupParams) (IDAccessGroup, error) {
 	row := q.db.QueryRow(ctx, insertAccessGroup,
 		arg.ID,
 		arg.Name,
@@ -116,7 +116,7 @@ func (q *Queries) InsertAccessGroup(ctx context.Context, arg InsertAccessGroupPa
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i IdentityAccessGroup
+	var i IDAccessGroup
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -131,7 +131,7 @@ func (q *Queries) InsertAccessGroup(ctx context.Context, arg InsertAccessGroupPa
 }
 
 const insertGroupPermission = `-- name: InsertGroupPermission :exec
-INSERT INTO identity_group_permissions (access_group_id, permission)
+INSERT INTO id_group_permissions (access_group_id, permission)
 VALUES ($1, $2)
 ON CONFLICT DO NOTHING
 `
@@ -150,9 +150,9 @@ const listAccessGroups = `-- name: ListAccessGroups :many
 SELECT g.id, g.name, g.is_builtin, g.is_active, g.created_at, g.updated_at, g.created_by, g.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM identity_access_groups g
-LEFT JOIN identity_users created_by_user ON created_by_user.id = g.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = g.updated_by
+FROM id_access_groups g
+LEFT JOIN id_users created_by_user ON created_by_user.id = g.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = g.updated_by
 WHERE ($1::text IS NULL
         OR g.name ILIKE '%' || $1::text || '%')
   AND ($2::text IS NULL OR g.name > $2::text)
@@ -167,9 +167,9 @@ type ListAccessGroupsParams struct {
 }
 
 type ListAccessGroupsRow struct {
-	IdentityAccessGroup IdentityAccessGroup
-	CreatedByName       *string
-	UpdatedByName       *string
+	IDAccessGroup IDAccessGroup
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Keyset pagination on the unique name (groups are global): pass the last name
@@ -185,14 +185,14 @@ func (q *Queries) ListAccessGroups(ctx context.Context, arg ListAccessGroupsPara
 	for rows.Next() {
 		var i ListAccessGroupsRow
 		if err := rows.Scan(
-			&i.IdentityAccessGroup.ID,
-			&i.IdentityAccessGroup.Name,
-			&i.IdentityAccessGroup.IsBuiltin,
-			&i.IdentityAccessGroup.IsActive,
-			&i.IdentityAccessGroup.CreatedAt,
-			&i.IdentityAccessGroup.UpdatedAt,
-			&i.IdentityAccessGroup.CreatedBy,
-			&i.IdentityAccessGroup.UpdatedBy,
+			&i.IDAccessGroup.ID,
+			&i.IDAccessGroup.Name,
+			&i.IDAccessGroup.IsBuiltin,
+			&i.IDAccessGroup.IsActive,
+			&i.IDAccessGroup.CreatedAt,
+			&i.IDAccessGroup.UpdatedAt,
+			&i.IDAccessGroup.CreatedBy,
+			&i.IDAccessGroup.UpdatedBy,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 		); err != nil {
@@ -208,7 +208,7 @@ func (q *Queries) ListAccessGroups(ctx context.Context, arg ListAccessGroupsPara
 
 const listGroupPermissions = `-- name: ListGroupPermissions :many
 SELECT permission
-FROM identity_group_permissions
+FROM id_group_permissions
 WHERE access_group_id = $1
 ORDER BY permission
 `
@@ -235,9 +235,9 @@ func (q *Queries) ListGroupPermissions(ctx context.Context, accessGroupID uuid.U
 
 const listPermissionsForUser = `-- name: ListPermissionsForUser :many
 SELECT DISTINCT gp.permission
-FROM identity_group_permissions gp
-JOIN identity_user_groups ug ON ug.access_group_id = gp.access_group_id
-JOIN identity_access_groups g ON g.id = ug.access_group_id
+FROM id_group_permissions gp
+JOIN id_user_groups ug ON ug.access_group_id = gp.access_group_id
+JOIN id_access_groups g ON g.id = ug.access_group_id
 WHERE ug.user_id = $1 AND g.is_active
 ORDER BY gp.permission
 `
@@ -263,7 +263,7 @@ func (q *Queries) ListPermissionsForUser(ctx context.Context, userID uuid.UUID) 
 }
 
 const updateAccessGroup = `-- name: UpdateAccessGroup :one
-UPDATE identity_access_groups
+UPDATE id_access_groups
 SET name = $2,
     is_active = $3,
     updated_by = $4,
@@ -279,14 +279,14 @@ type UpdateAccessGroupParams struct {
 	UpdatedBy pgtype.UUID
 }
 
-func (q *Queries) UpdateAccessGroup(ctx context.Context, arg UpdateAccessGroupParams) (IdentityAccessGroup, error) {
+func (q *Queries) UpdateAccessGroup(ctx context.Context, arg UpdateAccessGroupParams) (IDAccessGroup, error) {
 	row := q.db.QueryRow(ctx, updateAccessGroup,
 		arg.ID,
 		arg.Name,
 		arg.IsActive,
 		arg.UpdatedBy,
 	)
-	var i IdentityAccessGroup
+	var i IDAccessGroup
 	err := row.Scan(
 		&i.ID,
 		&i.Name,

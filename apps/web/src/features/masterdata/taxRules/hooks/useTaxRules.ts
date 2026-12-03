@@ -15,7 +15,7 @@ export const taxRuleKeys = {
 export function useTaxRuleList() {
   return useQuery({
     queryKey: taxRuleKeys.list(),
-    queryFn: async () => unwrap(await api.GET("/api/v1/masterdata/tax-rules")),
+    queryFn: async () => unwrap(await api.GET("/api/v1/ms/tax-rules")),
   });
 }
 
@@ -25,7 +25,7 @@ export function useTaxRule(taxRuleId: string) {
     queryKey: taxRuleKeys.detail(taxRuleId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/masterdata/tax-rules/{taxRuleId}", {
+        await api.GET("/api/v1/ms/tax-rules/{taxRuleId}", {
           params: { path: { taxRuleId } },
         }),
       ),
@@ -38,7 +38,7 @@ export function useCreateTaxRule() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateTaxRuleRequest) =>
-      unwrap(await api.POST("/api/v1/masterdata/tax-rules", { body })),
+      unwrap(await api.POST("/api/v1/ms/tax-rules", { body })),
     onSuccess: (taxRule: TaxRule) => {
       queryClient.setQueryData(taxRuleKeys.detail(taxRule.id), taxRule);
       void queryClient.invalidateQueries({ queryKey: taxRuleKeys.all });
@@ -53,7 +53,7 @@ export function useUpdateTaxRule(taxRuleId: string) {
   return useMutation({
     mutationFn: async (body: UpdateTaxRuleRequest) =>
       unwrap(
-        await api.PUT("/api/v1/masterdata/tax-rules/{taxRuleId}", {
+        await api.PUT("/api/v1/ms/tax-rules/{taxRuleId}", {
           params: { path: { taxRuleId } },
           body,
         }),

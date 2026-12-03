@@ -41,8 +41,18 @@ for f in "$DOCS"/modules/*.md; do
 done
 
 # ---------- 2. Every table is documented in its module ----------
-for t in $(grep -hoE 'CREATE TABLE [a-z_]+' "$MIGRATIONS"/*.sql 2>/dev/null | awk '{print $3}' | sort -u); do
-  m="${t%%_*}"
+# Table prefixes, API paths, and permissions use short module codes (docs/conventions/naming.md, section 2). Early
+# migrations created identity_* and masterdata_* tables that a later migration renamed
+# (20261203090000), so those two old prefixes are translated before the lookup.
+module_of_prefix() {
+  case "$1" in
+    id) echo identity ;; ms) echo masterdata ;; account) echo finance ;; stock) echo inventory ;;
+    purchase) echo purchase ;; pos) echo pos ;; pharmacy) echo pharmacy ;; *) echo "$1" ;;
+  esac
+}
+for t in $(grep -hoE 'CREATE TABLE [a-z_]+' "$MIGRATIONS"/*.sql 2>/dev/null | awk '{print $3}' \
+    | sed -e 's/^identity_/id_/' -e 's/^masterdata_/ms_/' | sort -u); do
+  m="$(module_of_prefix "${t%%_*}")"
   f="$DOCS/modules/$m.md"
   if [ ! -f "$f" ]; then
     err "table $t: there is no docs/modules/$m.md"
@@ -53,7 +63,7 @@ done
 
 # ---------- 3. Every x-permission is documented in its module ----------
 for p in $(grep -oE 'x-permission: [a-z_.]+' "$SPEC" 2>/dev/null | awk '{print $2}' | sort -u); do
-  m="${p%%.*}"
+  m="$(module_of_prefix "${p%%.*}")"
   [ "$m" = "platform" ] && continue
   f="$DOCS/modules/$m.md"
   if [ ! -f "$f" ]; then
@@ -74,6 +84,7 @@ while read -r op path; do
   [ -z "$op" ] && continue
   m="$(printf '%s' "$path" | awk -F/ '{print $4}' | tr -d ':')"
   case "$m" in health|"") continue ;; esac
+  m="$(module_of_prefix "$m")"
   f="$DOCS/modules/$m.md"
   if [ ! -f "$f" ]; then
     err "operation $op ($path): there is no docs/modules/$m.md"

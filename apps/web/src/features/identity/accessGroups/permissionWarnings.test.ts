@@ -24,8 +24,8 @@ const declaredPermissions = new Set(
 describe("permissionWarnings", () => {
   it("finds the declared permissions in the spec", () => {
     expect(declaredPermissions.size).toBeGreaterThan(0);
-    expect(declaredPermissions).toContain("identity.user.write");
-    expect(declaredPermissions).toContain("identity.group.write");
+    expect(declaredPermissions).toContain("id.user.write");
+    expect(declaredPermissions).toContain("id.group.write");
   });
 
   it("only warns about permissions that exist in api/openapi.yaml", () => {
@@ -35,15 +35,15 @@ describe("permissionWarnings", () => {
   });
 
   it("returns the warning for a high-privilege permission", () => {
-    expect(warningForPermission("identity.user.write")).toBe(
-      PERMISSION_WARNINGS["identity.user.write"],
+    expect(warningForPermission("id.user.write")).toBe(
+      PERMISSION_WARNINGS["id.user.write"],
     );
-    expect(warningForPermission("identity.group.write")).toBe(
-      PERMISSION_WARNINGS["identity.group.write"],
+    expect(warningForPermission("id.group.write")).toBe(
+      PERMISSION_WARNINGS["id.group.write"],
     );
   });
 
   it("returns nothing for an ordinary permission", () => {
-    expect(warningForPermission("identity.user.read")).toBeUndefined();
+    expect(warningForPermission("id.user.read")).toBeUndefined();
   });
 });

@@ -90,7 +90,6 @@ func TestProduct_InsertGetUpdateRoundTrip(t *testing.T) {
 	params.BuyPeriodDays = 14
 	params.ActiveIngredient = ptr("Paracetamol")
 	params.DosageForm = ptr("Tablet 500 mg")
-	params.Category = ptr("Analgesik")
 	params.Rack = ptr("R1")
 	params.RegistrationNumber = ptr("DKL0000000000A1")
 	params.Indication = ptr("Demam")
@@ -140,7 +139,7 @@ func TestProduct_InsertGetUpdateRoundTrip(t *testing.T) {
 		ReferenceCostAmount: stored.ReferenceCost.Decimal, HetAmount: ptr(stored.HET.Decimal),
 		MinStock: ptr(stored.MinStock.Decimal), MaxStock: ptr(stored.MaxStock.Decimal),
 		BuyPeriodDays: int32(stored.BuyPeriodDays), ActiveIngredient: stored.ActiveIngredient,
-		DosageForm: stored.DosageForm, Category: stored.Category, Rack: stored.Rack,
+		DosageForm: stored.DosageForm, Rack: stored.Rack,
 		IsSold: false, RegistrationNumber: stored.RegistrationNumber,
 		Indication: stored.Indication, Notes: stored.Notes,
 	}

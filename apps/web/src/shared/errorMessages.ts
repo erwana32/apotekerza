@@ -42,7 +42,14 @@ export const ERROR_MESSAGES = {
   DUPLICATE_SMALLEST_UNIT: "Hanya boleh ada satu satuan dengan faktor 1. Beri satuan yang lain faktor yang lebih besar.",
   UNIT_FACTOR_INVALID:
     "Faktor satuan harus bilangan bulat, lebih besar dari 1 untuk satuan selain yang terkecil, dan berbeda tiap satuan. Contoh: 1 Strip = 10 Tablet, faktornya 10.",
-  UNIT_NAME_DUPLICATE: "Nama satuan tidak boleh sama dalam satu produk. Beri nama yang berbeda.",
+  UNIT_NAME_DUPLICATE: "Satuan tidak boleh sama dalam satu produk. Pilih satuan yang berbeda untuk tiap baris.",
+  PRODUCT_CATEGORY_NAME_TAKEN: "Nama kategori sudah terdaftar. Pakai nama lain.",
+  PRODUCT_CATEGORY_NOT_FOUND: "Kategori tidak ditemukan. Muat ulang halaman dan pilih lagi.",
+  PRODUCT_CATEGORY_INACTIVE: "Kategori ini sudah tidak aktif. Pilih kategori yang aktif.",
+  PRODUCT_CATEGORY_LIMIT_EXCEEDED: "Satu produk paling banyak punya 3 kategori. Lepas satu kategori dulu.",
+  UNIT_NAME_TAKEN: "Nama satuan sudah terdaftar. Pakai nama lain.",
+  UNIT_NOT_FOUND: "Satuan tidak ditemukan. Muat ulang halaman dan pilih lagi.",
+  UNIT_INACTIVE: "Satuan ini sudah tidak aktif. Pilih satuan yang aktif.",
   PRICE_EXCEEDS_HET: "Harga jual melebihi HET (harga eceran tertinggi) dikali faktor satuannya. Turunkan harga jual atau periksa HET.",
   SMALLEST_UNIT_LOCKED:
     "Satuan terkecil tidak dapat diubah karena produk sudah punya pergerakan stok. Tambahkan satuan baru bila perlu.",

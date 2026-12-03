@@ -99,6 +99,30 @@ func (healthOnlyServer) GetTaxRule(context.Context, gen.GetTaxRuleRequestObject)
 func (healthOnlyServer) UpdateTaxRule(context.Context, gen.UpdateTaxRuleRequestObject) (gen.UpdateTaxRuleResponseObject, error) {
 	return nil, nil
 }
+func (healthOnlyServer) ListProductCategories(context.Context, gen.ListProductCategoriesRequestObject) (gen.ListProductCategoriesResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateProductCategory(context.Context, gen.CreateProductCategoryRequestObject) (gen.CreateProductCategoryResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetProductCategory(context.Context, gen.GetProductCategoryRequestObject) (gen.GetProductCategoryResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateProductCategory(context.Context, gen.UpdateProductCategoryRequestObject) (gen.UpdateProductCategoryResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) ListUnits(context.Context, gen.ListUnitsRequestObject) (gen.ListUnitsResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateUnit(context.Context, gen.CreateUnitRequestObject) (gen.CreateUnitResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetUnit(context.Context, gen.GetUnitRequestObject) (gen.GetUnitResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateUnit(context.Context, gen.UpdateUnitRequestObject) (gen.UpdateUnitResponseObject, error) {
+	return nil, nil
+}
 func (healthOnlyServer) GetCompany(context.Context, gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
 	return nil, nil
 }

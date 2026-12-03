@@ -1,6 +1,8 @@
 import { Database } from "lucide-react";
 
 import { CompanyDetailPage } from "@/features/masterdata/companies/pages/CompanyDetailPage";
+import { ProductCategoryListPage } from "@/features/masterdata/productCategories/pages/ProductCategoryListPage";
+import { UnitListPage } from "@/features/masterdata/units/pages/UnitListPage";
 import { ProductCreatePage } from "@/features/masterdata/products/pages/ProductCreatePage";
 import { ProductDetailPage } from "@/features/masterdata/products/pages/ProductDetailPage";
 import { ProductEditPage } from "@/features/masterdata/products/pages/ProductEditPage";
@@ -31,95 +33,109 @@ export const masterdataRoutes: AppRoute[] = [
   {
     path: PATHS.masterdata.products.list,
     title: "Produk",
-    permission: "masterdata.product.read",
+    permission: "ms.product.read",
     element: <ProductListPage />,
     menu: { group: "Master Data", label: "Produk", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.products.create,
     title: "Produk baru",
-    permission: "masterdata.product.write",
+    permission: "ms.product.write",
     element: <ProductCreatePage />,
   },
   {
     path: PATHS.masterdata.products.detail(":productId"),
     title: "Detail produk",
-    permission: "masterdata.product.read",
+    permission: "ms.product.read",
     element: <ProductDetailPage />,
   },
   {
     path: PATHS.masterdata.products.edit(":productId"),
     title: "Ubah produk",
-    permission: "masterdata.product.write",
+    permission: "ms.product.write",
     element: <ProductEditPage />,
+  },
+  {
+    path: PATHS.masterdata.productCategories.list,
+    title: "Kategori produk",
+    permission: "ms.category.read",
+    element: <ProductCategoryListPage />,
+    menu: { group: "Master Data", label: "Kategori produk", groupIcon: Database },
+  },
+  {
+    path: PATHS.masterdata.units.list,
+    title: "Satuan",
+    permission: "ms.unit.read",
+    element: <UnitListPage />,
+    menu: { group: "Master Data", label: "Satuan", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.contacts.list,
     title: "Kontak",
-    permission: "masterdata.contact.read",
+    permission: "ms.contact.read",
     element: <ContactListPage />,
     menu: { group: "Master Data", label: "Kontak", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.contacts.create,
     title: "Kontak baru",
-    permission: "masterdata.contact.write",
+    permission: "ms.contact.write",
     element: <ContactCreatePage />,
   },
   {
     path: PATHS.masterdata.contacts.detail(":contactId"),
     title: "Detail kontak",
-    permission: "masterdata.contact.read",
+    permission: "ms.contact.read",
     element: <ContactDetailPage />,
   },
   {
     path: PATHS.masterdata.contacts.edit(":contactId"),
     title: "Ubah kontak",
-    permission: "masterdata.contact.write",
+    permission: "ms.contact.write",
     element: <ContactEditPage />,
   },
   {
     path: PATHS.masterdata.taxRules.list,
     title: "Aturan pajak",
-    permission: "masterdata.tax.read",
+    permission: "ms.tax.read",
     element: <TaxRuleListPage />,
     menu: { group: "Master Data", label: "Aturan pajak", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.taxRules.create,
     title: "Aturan pajak baru",
-    permission: "masterdata.tax.write",
+    permission: "ms.tax.write",
     element: <TaxRuleCreatePage />,
   },
   {
     path: PATHS.masterdata.taxRules.detail(":taxRuleId"),
     title: "Detail aturan pajak",
-    permission: "masterdata.tax.read",
+    permission: "ms.tax.read",
     element: <TaxRuleDetailPage />,
   },
   {
     path: PATHS.masterdata.taxRules.edit(":taxRuleId"),
     title: "Ubah aturan pajak",
-    permission: "masterdata.tax.write",
+    permission: "ms.tax.write",
     element: <TaxRuleEditPage />,
   },
   {
     path: PATHS.masterdata.companies.list,
     title: "Perusahaan",
-    permission: "masterdata.company.read",
+    permission: "ms.company.read",
     element: <CompanyRedirectPage />,
     menu: { group: "Master Data", label: "Perusahaan", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.companies.detail(":companyId"),
     title: "Detail perusahaan",
-    permission: "masterdata.company.read",
+    permission: "ms.company.read",
     element: <CompanyDetailPage />,
   },
   {
     path: PATHS.masterdata.companies.edit(":companyId"),
     title: "Ubah perusahaan",
-    permission: "masterdata.company.write",
+    permission: "ms.company.write",
     element: <CompanyEditPage />,
   },
 ];

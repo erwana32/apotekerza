@@ -18,9 +18,9 @@ import (
 func rulesFor() app.PermissionRules {
 	return app.PermissionRules{
 		Permissions: map[string]string{
-			"GetMe":           "identity.user.read",
-			"CreateUser":      "identity.user.write",
-			"ListPermissions": "identity.group.read",
+			"GetMe":           "id.user.read",
+			"CreateUser":      "id.user.write",
+			"ListPermissions": "id.group.read",
 		},
 		Public: map[string]struct{}{"Login": {}},
 	}
@@ -35,7 +35,7 @@ func runGuard(t *testing.T, middleware gen.StrictMiddlewareFunc, operationID str
 		return "ok", nil
 	}, operationID)
 
-	req := httptest.NewRequest(nethttp.MethodGet, "/api/v1/identity/me", nil)
+	req := httptest.NewRequest(nethttp.MethodGet, "/api/v1/id/me", nil)
 	if cookie != nil {
 		req.AddCookie(cookie)
 	}
@@ -89,7 +89,7 @@ func TestGuard_AllowsPublicOperationWithoutSession(t *testing.T) {
 		return "ok", nil
 	}, "Login")
 
-	req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/identity/login", nil)
+	req := httptest.NewRequest(nethttp.MethodPost, "/api/v1/id/login", nil)
 	rec := httptest.NewRecorder()
 	if _, err := handler(req.Context(), rec, req, nil); err != nil {
 		t.Fatalf("public operation returned %v", err)

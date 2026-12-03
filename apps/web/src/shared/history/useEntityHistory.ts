@@ -26,7 +26,7 @@ export function useEntityHistory(entity: string, entityId: string, limit?: numbe
     queryKey: [...historyKeys.entity(entity, entityId), limit ?? "all"],
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/identity/audit-events", {
+        await api.GET("/api/v1/id/audit-events", {
           params: {
             query: {
               entity,
@@ -47,18 +47,18 @@ export function useEntityHistory(entity: string, entityId: string, limit?: numbe
  * useActorName resolves the display name of an audit actor through GetUser.
  * The audit event carries only `actorUserId`, so the answer is cached per id
  * (many events in one history share an actor). A viewer without
- * `identity.user.read`, a deleted user, or a failing request falls back to a
+ * `id.user.read`, a deleted user, or a failing request falls back to a
  * short id: history stays readable without leaking anything.
  */
 export function useActorName(userId?: string): string | null {
   const { hasPermission } = useAuth();
-  const canReadUsers = hasPermission("identity.user.read");
+  const canReadUsers = hasPermission("id.user.read");
 
   const query = useQuery({
     queryKey: historyKeys.actor(userId ?? ""),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/identity/users/{userId}", {
+        await api.GET("/api/v1/id/users/{userId}", {
           params: { path: { userId: userId ?? "" } },
         }),
       ),
