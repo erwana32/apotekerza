@@ -698,6 +698,7 @@ export interface components {
             isPbf: boolean;
             name: string;
             address?: string;
+            /** @description Digits only, starting with 08, 10 to 13 digits in all. Older rows may hold another format; they are corrected on the next edit. */
             phone?: string;
             email?: string;
             notes?: string;
@@ -710,6 +711,7 @@ export interface components {
             isPbf: boolean;
             name: string;
             address?: string;
+            /** @description Digits only, starting with 08, 10 to 13 digits in all. Older rows may hold another format; they are corrected on the next edit. */
             phone?: string;
             email?: string;
             notes?: string;

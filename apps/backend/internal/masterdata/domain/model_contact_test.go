@@ -29,6 +29,15 @@ func TestValidateContact(t *testing.T) {
 			c.IsCustomer = true
 		}, "isPbf"},
 		{"blank name", func(c *domain.Contact) { c.Name = "  " }, "name"},
+		{"no phone", func(c *domain.Contact) { c.Phone = nil }, ""},
+		{"phone with 10 digits", func(c *domain.Contact) { c.Phone = ptr("0812345678") }, ""},
+		{"phone with 13 digits", func(c *domain.Contact) { c.Phone = ptr("0812345678901") }, ""},
+		{"phone with 9 digits", func(c *domain.Contact) { c.Phone = ptr("081234567") }, "phone"},
+		{"phone with 14 digits", func(c *domain.Contact) { c.Phone = ptr("08123456789012") }, "phone"},
+		{"phone not starting with 08", func(c *domain.Contact) { c.Phone = ptr("0712345678") }, "phone"},
+		{"phone with a plus sign", func(c *domain.Contact) { c.Phone = ptr("+628123456789") }, "phone"},
+		{"phone with a space", func(c *domain.Contact) { c.Phone = ptr("0812 3456 7890") }, "phone"},
+		{"phone with a letter", func(c *domain.Contact) { c.Phone = ptr("08123abc789") }, "phone"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

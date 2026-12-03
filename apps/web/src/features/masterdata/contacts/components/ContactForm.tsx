@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import { isApiError } from "@/shared/apiClient";
 import { messageForError } from "@/shared/errorMessages";
@@ -7,13 +7,18 @@ import { Alert } from "@/shared/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
-import { FieldError } from "@/shared/ui/FieldMessage";
+import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { Switch } from "@/shared/ui/Switch";
 import { Textarea } from "@/shared/ui/Textarea";
 import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
-import { contactFormSchema, type ContactFormValues } from "../schemas/contactFormSchema";
+import {
+  contactFormSchema,
+  digitsOnly,
+  PHONE_RULE,
+  type ContactFormValues,
+} from "../schemas/contactFormSchema";
 
 /** Field-scoped Indonesian messages for a `VALIDATION_FAILED` from the server. */
 const FIELD_MESSAGES: Record<string, string> = {
@@ -21,11 +26,12 @@ const FIELD_MESSAGES: Record<string, string> = {
   isSupplier: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isCustomer: "Pilih minimal satu peran: pemasok atau pelanggan.",
   isPbf: "PBF hanya dapat dipilih untuk pemasok.",
+  phone: PHONE_RULE,
   isActive: "Status kontak tidak valid. Periksa isian ini.",
 };
 
 /** The fields that show an error message under their control. */
-const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf"]);
+const DISPLAYED_FIELDS = new Set(["name", "isSupplier", "isPbf", "phone"]);
 
 export type ContactFormProps = {
   mode: "create" | "edit";
@@ -50,6 +56,7 @@ export function ContactForm({
 }: ContactFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isDirty },
@@ -116,14 +123,33 @@ export function ContactForm({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="contact-phone">Telepon</Label>
-                <Input
-                  id="contact-phone"
-                  className="mt-1"
-                  inputMode="tel"
-                  placeholder="Misalnya 0812 3456 7890"
-                  disabled={readOnly}
-                  {...register("phone")}
+                <Controller
+                  control={control}
+                  name="phone"
+                  render={({ field }) => (
+                    <Input
+                      id="contact-phone"
+                      className="mt-1"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      maxLength={13}
+                      placeholder="Misalnya 081234567890"
+                      disabled={readOnly}
+                      invalid={Boolean(errors.phone)}
+                      aria-describedby="contact-phone-message"
+                      value={field.value}
+                      onChange={(event) => field.onChange(digitsOnly(event.target.value))}
+                      onBlur={field.onBlur}
+                    />
+                  )}
                 />
+                {errors.phone ? (
+                  <FieldError id="contact-phone-message">{errors.phone.message}</FieldError>
+                ) : (
+                  !readOnly && (
+                    <FieldHint id="contact-phone-message">Angka saja, diawali 08, 10 sampai 13 angka.</FieldHint>
+                  )
+                )}
               </div>
               <div>
                 <Label htmlFor="contact-email">Email</Label>
