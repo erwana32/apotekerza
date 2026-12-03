@@ -660,7 +660,7 @@ $ make dc ENV=stg CMD="exec -e CREATEADMIN_PASSWORD='...' backend /app/createadm
 ## 12. Your daily workflow
 
 ```text
-git checkout -b slice/<short-description>   one branch per vertical slice
+git checkout -b <type>/<short-description>  one branch per vertical slice, e.g. feat/inventory-batches
   ... change code and docs ...
 make check                                   must pass
 git commit                                   Conventional Commits, in English

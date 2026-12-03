@@ -25,8 +25,8 @@ Browser (React SPA) --HTTPS--> Caddy --/api/*--> backend (Go, one binary) --> Po
 
 | Module | Responsibility | Depends on | Status |
 |---|---|---|---|
-| `identity` | Users, sessions, access groups, permissions, audit trail | none | Planned |
-| `masterdata` | Contacts (suppliers/customers; patients live in `pharmacy`), products, tiered units, tax, `company` (the pharmacy, with branches as child companies). Shared kernel | `identity` | Planned |
+| `identity` | Users, sessions, access groups, permissions, audit trail | none | In progress |
+| `masterdata` | Contacts (suppliers/customers; patients live in `pharmacy`), products, tiered units, tax, `company` (the pharmacy, with branches as child companies). Shared kernel | `identity` | In progress |
 | `inventory` | Batches and expiry, stock movements, FEFO, batch cost, min/max stock, stock take | `masterdata`, `finance` | Planned |
 | `finance` | Chart of accounts, double-entry journals, general ledger, accounts payable, cash/bank, financial reports | `masterdata` | Planned |
 | `purchase` | Defecta, cart, purchase plans (draft), purchase orders (SP, per type), goods receipt, supplier invoices, returns, payments | `masterdata`, `inventory`, `finance` | Planned |
@@ -90,4 +90,4 @@ See `deploy/AGENTS.md`. In short: local dev and production, secrets in the serve
 
 ## 11. AI tooling
 
-OpenCode v2. `AGENTS.md` is canonical (root and nested), skills in `.opencode/skills/`, configuration and permissions in `opencode.json`, read-only `plan` and `reviewer` agents. ADR-0008, ADR-0008.
+OpenCode v2. `AGENTS.md` is canonical (root and nested), skills in `.opencode/skills/`, configuration and permissions in `opencode.json`, read-only `plan` and `reviewer` agents. ADR-0008.

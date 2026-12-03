@@ -79,7 +79,7 @@ All five masterdata tables (`masterdata_companies`, `masterdata_contacts`, `mast
 
 ### Screens
 
-The routes live in `apps/web/src/features/masterdata/routes.tsx` and join the app route tree. The sidebar group **Master Data** is derived from them and filtered by permission (`buildMenu` + `filterMenu`); a direct URL without the `.read` permission shows the existing "Tidak punya akses" page. The tax-rule screens are built in Phase 1.5; the other routes still show the shared `PlaceholderPage` until their step of the phase.
+The routes live in `apps/web/src/features/masterdata/routes.tsx` and join the app route tree. The sidebar group **Master Data** is derived from them and filtered by permission (`buildMenu` + `filterMenu`); a direct URL without the `.read` permission shows the existing "Tidak punya akses" page. Every route below has its real screen (Phase 1.5); `PlaceholderPage` remains in `shared/components` only for a route that is declared before its screen is built.
 
 | Screen | Route | Permission | Notes |
 |---|---|---|---|

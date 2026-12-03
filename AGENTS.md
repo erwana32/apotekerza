@@ -28,6 +28,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 | `deploy/` | Docker Compose, Caddyfile, `.env.example` | `deploy/AGENTS.md` |
 | `docs/` | Architecture, modules, ADRs, conventions, glossary | `docs/README.md` |
 | `.opencode/skills/` | Skills for repeatable procedures (`<name>/SKILL.md`) | table below |
+| `.claude/` | Claude Code setup: `skills` is a symlink to `.opencode/skills/` (one source), and `settings.json` mirrors the permissions of `opencode.json` | `docs/adr/0008-opencode-agents-md.md` |
 | `scripts/` | Checker scripts (`check-naming.sh`, `check-docs.sh`) | |
 | `source/` | `logo.svg` and `logo-mark.png`: **the only source of the company logo, never edited**. Also `start-setup.md` (the phased build guide) and `learn.md` (the hands-on learning guide for people) | `docs/branding.md` |
 

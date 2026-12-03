@@ -88,7 +88,7 @@ For an index on several columns, list the columns in index order, joined by `_` 
 
 - Docs: `docs/modules/<module>.md`, `docs/adr/NNNN-<kebab-title>.md` (zero-padded sequence, never reused).
 - Commits: English, Conventional Commits: `feat(inventory): add FEFO allocation`.
-- Branches: one per vertical slice, `slice/<short-description>`.
+- Branches: one per vertical slice, `<type>/<short-description>`, where `<type>` is the Conventional Commits type of the work (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`) or `design` for a UI pass: `feat/inventory-batches`, `fix/last-administrator`, `design/phase-1.6-polish`.
 
 ## 7. Language of names
 
