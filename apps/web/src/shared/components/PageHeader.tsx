@@ -30,7 +30,7 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
     document.title = `${title} · Apotek Erza`;
   }, [title]);
   usePageTitle(title);
-  const { setSlot, toolbarActive } = useContext(PageActionsSlotContext);
+  const { setSlot, setTabsSlot, toolbarActive, tabsActive } = useContext(PageActionsSlotContext);
 
   return (
     <header
@@ -38,7 +38,9 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
         "mb-4 flex flex-wrap items-start justify-between gap-3",
         // A form's Batal and Simpan live in this row and the row stays at the top while the form scrolls.
         toolbarActive &&
-          "sticky -top-4 z-10 -mx-4 items-center border-b border-line bg-surface-muted px-4 py-2 md:-top-5 md:-mx-5 md:px-5 lg:-top-6 lg:-mx-6 lg:px-6",
+          "sticky -top-4 z-10 -mx-4 items-center border-b border-line bg-surface-muted px-4 pt-2 md:-top-5 md:-mx-5 md:px-5 lg:-top-6 lg:-mx-6 lg:px-6",
+        // Without tabs the row has room under it; with tabs the tabs sit on the border.
+        toolbarActive && (tabsActive ? "gap-y-1 pb-0" : "pb-2"),
         className,
       )}
     >
@@ -69,6 +71,8 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
         {/* Where a form without tabs draws its Batal and Simpan (`pageActionsSlot`); it adds no box of its own. */}
         <div ref={setSlot} className="contents" />
       </div>
+      {/* Where the tabs of a form go (`pageActionsSlot`): a row of their own under the title, empty for other screens. */}
+      <div ref={setTabsSlot} className="min-w-0 basis-full empty:hidden print:hidden" />
     </header>
   );
 }

@@ -52,15 +52,41 @@ describe("FormToolbar", () => {
   });
 });
 
+const noSlot = {
+  slot: null,
+  setSlot: () => undefined,
+  tabsSlot: null,
+  setTabsSlot: () => undefined,
+  toolbarActive: false,
+  setToolbarActive: () => undefined,
+  tabsActive: false,
+  setTabsActive: () => undefined,
+  phoneBar: false,
+  setPhoneBar: () => undefined,
+};
+
 describe("FormToolbar in the title row", () => {
   function Page({ children, onSubmit }: { children?: ReactNode; onSubmit: () => void }) {
     const [slot, setSlot] = useState<HTMLElement | null>(null);
+    const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null);
     const [toolbarActive, setToolbarActive] = useState(false);
+    const [tabsActive, setTabsActive] = useState(false);
     return (
-      <PageActionsSlotContext.Provider value={{ slot, setSlot, toolbarActive, setToolbarActive, phoneBar: false, setPhoneBar: () => undefined }}>
+      <PageActionsSlotContext.Provider value={{
+          ...noSlot,
+          slot,
+          setSlot,
+          tabsSlot,
+          setTabsSlot,
+          toolbarActive,
+          setToolbarActive,
+          tabsActive,
+          setTabsActive,
+        }}>
         <MemoryRouter>
           <header data-testid="header" data-sticky={toolbarActive}>
             <div ref={setSlot} />
+            <div ref={setTabsSlot} data-testid="tabs-row" data-tabs={tabsActive} />
           </header>
           <form
             onSubmit={(event) => {
@@ -92,9 +118,41 @@ describe("FormToolbar in the title row", () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps its own bar when the form has tabs", () => {
-    render(<Page onSubmit={vi.fn()}><div role="tablist" /></Page>);
-    expect(within(screen.getByTestId("header")).queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+  it("puts the tabs in a row of the header, with the buttons in the title row, so the whole header stays on top", async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Page onSubmit={onSubmit}>
+        <div role="tablist" aria-label="Bagian" />
+      </Page>,
+    );
+
+    const header = screen.getByTestId("header");
+    expect(within(screen.getByTestId("tabs-row")).getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByTestId("tabs-row")).toHaveAttribute("data-tabs", "true");
+    expect(header).toHaveAttribute("data-sticky", "true");
+    await user.click(within(header).getByRole("button", { name: "Simpan" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the tabs in the header for a read-only record, with no buttons", () => {
+    render(
+      <PageActionsSlotContext.Provider value={{ ...noSlot, tabsSlot: document.body, slot: document.body }}>
+        <MemoryRouter>
+          <form>
+            <FormToolbar editable={false}>
+              <div role="tablist" aria-label="Bagian" />
+            </FormToolbar>
+          </form>
+        </MemoryRouter>
+      </PageActionsSlotContext.Provider>,
+    );
+    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+  });
+
+  it("keeps its own bar when there is no header to hold the tabs (a bare render)", () => {
+    renderBar({ children: <div role="tablist" /> });
     expect(screen.getByRole("button", { name: "Simpan" })).toHaveAttribute("type", "submit");
   });
 });
@@ -116,7 +174,7 @@ describe("FormToolbar on a phone", () => {
     const setPhoneBar = vi.fn();
     render(
       <PageActionsSlotContext.Provider
-        value={{ slot: document.body, setSlot: () => undefined, toolbarActive: false, setToolbarActive: () => undefined, phoneBar: false, setPhoneBar }}
+        value={{ ...noSlot, slot: document.body, setPhoneBar }}
       >
         <MemoryRouter>
           <form>

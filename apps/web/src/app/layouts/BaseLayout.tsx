@@ -59,11 +59,24 @@ export function BaseLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pageTitle, setPageTitle] = useState<string>();
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [tabsSlot, setTabsSlot] = useState<HTMLElement | null>(null);
   const [toolbarActive, setToolbarActive] = useState(false);
+  const [tabsActive, setTabsActive] = useState(false);
   const [phoneBar, setPhoneBar] = useState(false);
   const actionsSlotValue = useMemo(
-    () => ({ slot: actionsSlot, setSlot: setActionsSlot, toolbarActive, setToolbarActive, phoneBar, setPhoneBar }),
-    [actionsSlot, toolbarActive, phoneBar],
+    () => ({
+      slot: actionsSlot,
+      setSlot: setActionsSlot,
+      tabsSlot,
+      setTabsSlot,
+      toolbarActive,
+      setToolbarActive,
+      tabsActive,
+      setTabsActive,
+      phoneBar,
+      setPhoneBar,
+    }),
+    [actionsSlot, tabsSlot, toolbarActive, tabsActive, phoneBar],
   );
   const groups = baseMenuGroups(hasPermission);
   // The icon rail is a wide-screen layout; a phone always shows the full menu.

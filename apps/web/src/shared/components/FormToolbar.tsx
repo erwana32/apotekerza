@@ -44,20 +44,31 @@ export function FormToolbar({
   cancelTo,
   className,
 }: FormToolbarProps) {
-  const { slot, setToolbarActive, setPhoneBar } = useContext(PageActionsSlotContext);
+  const { slot, tabsSlot, setToolbarActive, setTabsActive, setPhoneBar } = useContext(PageActionsSlotContext);
   const wide = useMediaQuery("(min-width: 768px)", true);
   const anchor = useRef<HTMLSpanElement>(null);
   const hasTabs = Boolean(children);
-  const inHeader = !hasTabs && editable && wide && slot !== null;
+  // The tabs go under the title in the header, and the header (title, buttons, tabs) stays at the top.
+  const tabsInHeader = hasTabs && tabsSlot !== null;
+  const inHeader = editable && wide && slot !== null && (!hasTabs || tabsInHeader);
+  const headerSticks = inHeader || tabsInHeader;
   const onPhone = editable && !wide;
 
   useEffect(() => {
-    if (!inHeader) {
+    if (!headerSticks) {
       return;
     }
     setToolbarActive(true);
     return () => setToolbarActive(false);
-  }, [inHeader, setToolbarActive]);
+  }, [headerSticks, setToolbarActive]);
+
+  useEffect(() => {
+    if (!tabsInHeader) {
+      return;
+    }
+    setTabsActive(true);
+    return () => setTabsActive(false);
+  }, [tabsInHeader, setTabsActive]);
 
   // The page leaves room under its content for the bar at the bottom of a phone screen.
   useEffect(() => {
@@ -99,11 +110,14 @@ export function FormToolbar({
     <div className={cn("flex items-center justify-end gap-3 py-2 print:hidden", phoneBarClass)}>{buttons}</div>
   );
 
-  if (inHeader) {
+  if (headerSticks) {
     return (
       <>
         <span ref={anchor} hidden />
-        {createPortal(buttons, slot)}
+        {inHeader && createPortal(buttons, slot)}
+        {tabsInHeader && createPortal(children, tabsSlot)}
+        {/* Not in the title row: on a phone the buttons are the bar at the bottom of the screen. */}
+        {!inHeader && buttonsBar}
       </>
     );
   }
