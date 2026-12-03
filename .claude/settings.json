@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make *)",
+      "Bash(go test *)",
+      "Bash(go vet *)",
+      "Bash(go build *)",
+      "Bash(gofmt *)",
+      "Bash(pnpm *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Read(**/.env.example)",
+      "Read(**/.env.*.example)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Edit(apps/backend/migrations/**)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)",
+      "Bash(docker compose down -v *)",
+      "Edit(**/gen/**)",
+      "Edit(**/*.gen.go)",
+      "Edit(packages/api-client/src/generated/**)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.stg)",
+      "Read(**/.env.prod)"
+    ]
+  }
+}
