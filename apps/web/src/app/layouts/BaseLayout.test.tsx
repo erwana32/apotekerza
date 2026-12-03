@@ -92,12 +92,13 @@ describe("BaseLayout", () => {
     renderLayout();
     await user.click(screen.getByRole("button", { name: "Perkecil sidebar" }));
 
-    expect(screen.getByRole("complementary", { name: "Kerangka aplikasi" })).toHaveClass("md:w-18");
+    const aside = screen.getByRole("complementary", { name: "Kerangka aplikasi" });
+    // The column is 72 px (and animates to it); the content inside has the fixed width of the rail.
+    expect(aside.parentElement).toHaveClass("md:grid-cols-[4.5rem_1fr]", "md:transition-[grid-template-columns]");
+    expect(aside.firstElementChild).toHaveClass("md:w-18");
     expect(screen.getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
 
-    // The rail has one icon per group. A group with one screen opens it; a group
-    // with several (the current one, Master Data) is marked and widens the sidebar.
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("title", "Dashboard");
+    // The rail has one icon per group; the screens of a group are in the flyout of its icon.
     expect(screen.queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
     const masterData = screen.getByRole("button", { name: "Master Data" });
     expect(masterData).toHaveAttribute("aria-current", "true");
@@ -107,16 +108,36 @@ describe("BaseLayout", () => {
     expect(screen.getByRole("button", { name: /Admin Utama/ })).toBeInTheDocument();
   });
 
-  it("widens the sidebar with a group open when its rail icon is pressed", async () => {
+  it("opens a flyout with the screens of a group when its rail icon is pointed at, as in KebunPRO", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem("apotekerza.sidebar.collapsed", "true");
-    window.localStorage.setItem("apotekerza.sidebar.groups", JSON.stringify([]));
     renderLayout();
-    await user.click(screen.getByRole("button", { name: "Identitas" }));
 
-    expect(screen.getByRole("button", { name: "Perkecil sidebar" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Identitas" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Pengguna" })).toBeInTheDocument();
+    await user.hover(screen.getByRole("button", { name: "Identitas" }));
+    const flyout = await screen.findByRole("group", { name: "Identitas" });
+    expect(within(flyout).getByRole("link", { name: "Pengguna" })).toHaveAttribute("href", "/identity/users");
+    expect(within(flyout).queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
+    // The sidebar stays narrow.
+    expect(screen.getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
+  });
+
+  it("opens the flyout from the keyboard, picks a screen, and closes it with Escape or a choice", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("apotekerza.sidebar.collapsed", "true");
+    renderLayout();
+
+    const icon = screen.getByRole("button", { name: "Master Data" });
+    icon.focus();
+    await user.keyboard("{Enter}");
+    expect(icon).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("group", { name: "Master Data" })).getByRole("link", { name: "Produk" })).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "Master Data" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Identitas" }));
+    await user.click(within(screen.getByRole("group", { name: "Identitas" })).getByRole("link", { name: "Pengguna" }));
+    expect(screen.getByText("Daftar pengguna")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Identitas" })).not.toBeInTheDocument();
   });
 
   it("gives the main menu an icon and the screens inside it none", () => {
@@ -124,6 +145,19 @@ describe("BaseLayout", () => {
     const group = screen.getByRole("button", { name: "Master Data" });
     expect(group.querySelectorAll("svg")).toHaveLength(2); // the group icon and the chevron
     expect(screen.getByRole("link", { name: "Produk" }).querySelector("svg")).toBeNull();
+  });
+
+  it("keeps the toggle in the top bar, in the same place, whether the sidebar is wide or narrow", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+    const bar = screen.getByRole("banner", { name: "Bilah atas" });
+    expect(within(bar).getByRole("button", { name: "Perkecil sidebar" })).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "Perkecil sidebar" }));
+
+    // The same button, now offering to widen; it did not move to the sidebar.
+    expect(within(bar).getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
+    const aside = screen.getByRole("complementary", { name: "Kerangka aplikasi" });
+    expect(within(aside).queryByRole("button", { name: /sidebar/ })).not.toBeInTheDocument();
   });
 
   it("starts collapsed when the browser remembers that state", () => {

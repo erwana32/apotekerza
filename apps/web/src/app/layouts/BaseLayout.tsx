@@ -14,29 +14,13 @@ import { Tooltip } from "@/shared/ui/Tooltip";
 import { useMediaQuery } from "@/shared/useMediaQuery";
 
 import { AccountMenu } from "./AccountMenu";
+import { RailGroup } from "./RailGroup";
+import { itemClass } from "./sidebarStyles";
 import { useExpandedGroups } from "./useExpandedGroups";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
 
 const CRUMB =
   "rounded-md px-1.5 py-0.5 hover:bg-brand-pink-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-blue-dark";
-
-/**
- * Classes shared by the menu items of the expanded sidebar and the icon rail.
- * The selected item is on a blue tint, with its bar, icon, and label in
- * `brand-blue-dark`, the colour of the primary buttons (the developer's choice
- * of 2026-12-02), bold, and carries a bar on its left edge, so the state is
- * never colour alone; hover is a pink tint (docs/branding.md, interface rules
- * 2 and 3).
- */
-function itemClass(isActive: boolean, size: string) {
-  return cn(
-    "relative flex items-center rounded-lg text-sm",
-    size,
-    isActive
-      ? "bg-brand-blue-tint font-semibold text-brand-blue-dark before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-brand-blue-dark"
-      : "text-ink hover:bg-brand-pink-tint",
-  );
-}
 
 /**
  * BaseLayout is the signed-in shell: the company mark, the sidebar menu derived
@@ -102,7 +86,7 @@ export function BaseLayout() {
   const currentTitle =
     activeItem && !onItemScreen && pageTitle && pageTitle !== activeItem.label ? pageTitle : undefined;
   const onOwnPasswordScreen = Boolean(matchPath({ path: PATHS.identity.me.password, end: true }, pathname));
-  const { isOpen, toggle: toggleGroup, openGroup } = useExpandedGroups(activeGroupLabel);
+  const { isOpen, toggle: toggleGroup } = useExpandedGroups(activeGroupLabel);
 
   // The content area is the scroller (the shell never moves), so a new screen starts at its top.
   const contentRef = useRef<HTMLElement>(null);
@@ -141,55 +125,14 @@ export function BaseLayout() {
   const nav = (
     <nav
       aria-label="Menu utama"
-      className={cn("flex-1 overflow-y-auto py-2", rail ? "px-2" : "px-3")}
+      className="flex-1 overflow-y-auto px-3 py-2"
     >
       {rail
         ? (
             <ul className="space-y-1">
-              {groups.map((group) => {
-                const active = group.label === activeGroupLabel;
-                const single = group.items.length === 1;
-                const className = itemClass(active, "size-12 justify-center");
-                const icon = (
-                  <>
-                    <group.icon
-                      className={cn("size-5", active ? "text-brand-blue-dark" : "text-ink-muted")}
-                      aria-hidden="true"
-                    />
-                    <span className="sr-only">{group.label}</span>
-                  </>
-                );
-                return (
-                  <li key={group.label}>
-                    {single ? (
-                      // One screen: the icon opens it.
-                      <Link
-                        to={group.items[0].path}
-                        title={group.label}
-                        aria-current={active ? "page" : undefined}
-                        className={className}
-                      >
-                        {icon}
-                      </Link>
-                    ) : (
-                      // Several screens: the rail has no room for them, so the icon
-                      // widens the sidebar with this group open.
-                      <button
-                        type="button"
-                        title={`${group.label} (perbesar sidebar)`}
-                        aria-current={active ? "true" : undefined}
-                        onClick={() => {
-                          openGroup(group.label);
-                          toggle();
-                        }}
-                        className={className}
-                      >
-                        {icon}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
+              {groups.map((group) => (
+                <RailGroup key={group.label} group={group} active={group.label === activeGroupLabel} />
+              ))}
             </ul>
           )
         : groups.map((group, index) => {
@@ -233,12 +176,33 @@ export function BaseLayout() {
     </nav>
   );
 
+  // One button for every screen size and both states: on a wide screen it sits at the left of the
+  // top bar, so it does not jump when the sidebar widens or narrows; on a phone it is in the bar.
+  const toggleButton = (
+    <Tooltip content={toggleLabel} side="bottom">
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={onToggle}
+        aria-label={toggleLabel}
+        aria-expanded={toggleExpanded}
+        aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
+        className="text-ink-muted hover:text-ink"
+      >
+        <ToggleIcon className="size-5" aria-hidden="true" />
+      </Button>
+    </Tooltip>
+  );
+
   return (
     <PageTitleContext.Provider value={setPageTitle}>
       <PageActionsSlotContext.Provider value={actionsSlotValue}>
     <div
       className={cn(
         "relative flex h-dvh flex-col overflow-hidden md:grid md:grid-rows-1 print:block print:h-auto print:overflow-visible",
+        // The sidebar column slides between 72 px and 256 px; the content inside has a fixed width, so it is
+        // clipped instead of squeezed while it moves.
+        "md:transition-[grid-template-columns] md:duration-200 md:ease-out motion-reduce:transition-none",
         collapsed ? "md:grid-cols-[4.5rem_1fr]" : "md:grid-cols-[16rem_1fr]",
       )}
     >
@@ -246,37 +210,18 @@ export function BaseLayout() {
         id="main-sidebar"
         aria-label="Kerangka aplikasi"
         className={cn(
-          "relative z-30 flex shrink-0 flex-col border-b border-line bg-surface text-ink print:hidden md:h-full md:min-h-0 md:border-r md:border-b-0",
-          rail && "md:w-18 md:items-center",
+          "relative z-30 flex shrink-0 flex-col border-b border-line bg-surface text-ink print:hidden md:h-full md:min-h-0 md:overflow-hidden md:border-r md:border-b-0",
         )}
       >
-        <div
-          className={cn(
-            "flex h-13 items-center gap-2 px-4 md:h-auto md:py-3",
-            rail && "md:flex-col md:px-0",
-          )}
-        >
-          <AppLogo size={rail ? 32 : 36} />
+        {/* On a wide screen the content has the width of its state (72 or 256 px) while the column slides. */}
+        <div className={cn("flex min-h-0 flex-1 flex-col", rail ? "md:w-18" : "md:w-64")}>
+        <div className="flex h-13 items-center gap-2 px-4 md:h-auto md:py-3 md:pl-[18px]">
+          <AppLogo size={36} />
           {!rail && (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold">Apotek Erza</p>
-              <p className="truncate text-xs text-ink-muted">Sistem ERP Apotek</p>
-            </div>
+            <p className="min-w-0 truncate text-lg leading-tight font-bold">Apotek Erza</p>
           )}
           {!wide && <AccountMenu compact className="ml-auto" />}
-          <Tooltip content={toggleLabel} className={cn(wide && (rail ? "ml-auto md:ml-0" : "ml-auto"))}>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onToggle}
-              aria-label={toggleLabel}
-              aria-expanded={toggleExpanded}
-              aria-controls={wide || menuOpen ? "main-sidebar-body" : undefined}
-              className="text-ink-muted hover:text-ink"
-            >
-              <ToggleIcon className="size-5" aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          {!wide && toggleButton}
         </div>
 
         {wide ? (
@@ -302,14 +247,17 @@ export function BaseLayout() {
             </>
           )
         )}
+        </div>
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col print:block">
         {wide && (
           <header
             aria-label="Bilah atas"
-            className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5 print:hidden lg:px-6"
+            className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-3 print:hidden lg:px-4"
           >
+            <div className="flex min-w-0 items-center gap-2">
+            {toggleButton}
             {activeGroup && activeItem ? (
               <nav aria-label="Posisi layar">
                 <ol className="flex min-w-0 items-center gap-1 text-sm text-ink-muted">
@@ -361,6 +309,7 @@ export function BaseLayout() {
             ) : (
               <span />
             )}
+            </div>
             <AccountMenu />
           </header>
         )}

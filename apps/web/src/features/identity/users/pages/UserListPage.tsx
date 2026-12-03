@@ -85,7 +85,7 @@ export function UserListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Pengguna"
         actions={
@@ -141,8 +141,8 @@ export function UserListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {filtered.length === 0 ? (
               <ListEmpty
                 noun="pengguna"
@@ -158,7 +158,7 @@ export function UserListPage() {
                 }
               />
             ) : (
-              <Table stickyHeader scrollX>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />

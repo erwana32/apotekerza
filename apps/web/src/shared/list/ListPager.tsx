@@ -21,7 +21,7 @@ export function ListPager<T>({ pager }: { pager: PagedRows<T> }) {
   return (
     <nav
       aria-label="Halaman daftar"
-      className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-muted print:hidden"
+      className="mt-3 flex shrink-0 flex-wrap items-center justify-between gap-3 text-sm text-ink-muted print:hidden"
     >
       <div className="flex items-center gap-2">
         <span>Baris per halaman</span>

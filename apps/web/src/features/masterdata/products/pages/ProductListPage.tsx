@@ -152,7 +152,7 @@ export function ProductListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Produk"
         actions={
@@ -258,8 +258,8 @@ export function ProductListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {products.length === 0 ? (
               <ListEmpty
                 noun="produk"
@@ -272,7 +272,7 @@ export function ProductListPage() {
                 }
               />
             ) : (
-              <Table stickyHeader scrollX>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     {COLUMNS.filter((column) => show(column.id)).map((column) => (

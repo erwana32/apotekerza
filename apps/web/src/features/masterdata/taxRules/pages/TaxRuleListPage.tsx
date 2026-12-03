@@ -76,7 +76,7 @@ export function TaxRuleListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Aturan pajak"
         actions={
@@ -132,8 +132,8 @@ export function TaxRuleListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {rules.length === 0 ? (
               <ListEmpty
                 noun="aturan pajak"
@@ -155,7 +155,7 @@ export function TaxRuleListPage() {
                 }}
               />
             ) : (
-              <Table stickyHeader scrollX>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />

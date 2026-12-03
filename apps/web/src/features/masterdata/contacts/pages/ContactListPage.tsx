@@ -75,7 +75,7 @@ export function ContactListPage() {
   };
 
   return (
-    <div>
+    <div className="flex h-full flex-col">
       <PageHeader
         title="Kontak"
         actions={
@@ -154,8 +154,8 @@ export function ContactListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
+        <Card className="flex min-h-0 flex-col overflow-hidden">
+          <CardContent className="flex min-h-0 flex-col p-0">
             {contacts.length === 0 ? (
               <ListEmpty
                 noun="kontak"
@@ -173,7 +173,7 @@ export function ContactListPage() {
                 }
               />
             ) : (
-              <Table stickyHeader scrollX>
+              <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
                     <NumberHeaderCell />
