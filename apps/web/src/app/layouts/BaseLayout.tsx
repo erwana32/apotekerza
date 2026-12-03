@@ -6,6 +6,7 @@ import { baseMenuGroups } from "@/app/routes";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
+import { PageTitleContext } from "@/shared/components/pageTitle";
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
 import { Tooltip } from "@/shared/ui/Tooltip";
@@ -55,6 +56,7 @@ export function BaseLayout() {
   const { collapsed, toggle } = useSidebarCollapsed();
   const wide = useMediaQuery("(min-width: 768px)", true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [pageTitle, setPageTitle] = useState<string>();
   const groups = baseMenuGroups(hasPermission);
   // The icon rail is a wide-screen layout; a phone always shows the full menu.
   const rail = wide && collapsed;
@@ -75,6 +77,10 @@ export function BaseLayout() {
   const activeGroupLabel = activeGroup?.label;
   // On the list screen itself the last crumb is the current page; on a new, detail, or edit screen it links back to the list.
   const onItemScreen = activeItem ? Boolean(matchPath({ path: activeItem.path, end: true }, pathname)) : false;
+  // A new, detail, or edit screen adds its own title as the last crumb (never the same word twice).
+  const currentTitle =
+    activeItem && !onItemScreen && pageTitle && pageTitle !== activeItem.label ? pageTitle : undefined;
+  const onOwnPasswordScreen = Boolean(matchPath({ path: PATHS.identity.me.password, end: true }, pathname));
   const { isOpen, toggle: toggleGroup, openGroup } = useExpandedGroups(activeGroupLabel);
 
   // The content area is the scroller (the shell never moves), so a new screen starts at its top.
@@ -207,6 +213,7 @@ export function BaseLayout() {
   );
 
   return (
+    <PageTitleContext.Provider value={setPageTitle}>
     <div
       className={cn(
         "relative flex h-dvh flex-col overflow-hidden md:grid md:grid-rows-1 print:block print:h-auto print:overflow-visible",
@@ -283,7 +290,7 @@ export function BaseLayout() {
           >
             {activeGroup && activeItem ? (
               <nav aria-label="Posisi layar">
-                <ol className="flex items-center gap-1 text-sm text-ink-muted">
+                <ol className="flex min-w-0 items-center gap-1 text-sm text-ink-muted">
                   <li>
                     {/* A group is not a screen: its link opens the first screen of the group. */}
                     <Link to={activeGroup.items[0].path} className={CRUMB}>
@@ -302,6 +309,31 @@ export function BaseLayout() {
                       </Link>
                     )}
                   </li>
+                  {currentTitle && (
+                    <>
+                      <li aria-hidden="true">/</li>
+                      <li className="min-w-0">
+                        <span
+                          aria-current="page"
+                          className="block max-w-[28rem] truncate px-1.5 py-0.5 font-medium text-ink"
+                        >
+                          {currentTitle}
+                        </span>
+                      </li>
+                    </>
+                  )}
+                </ol>
+              </nav>
+            ) : onOwnPasswordScreen ? (
+              <nav aria-label="Posisi layar">
+                <ol className="flex items-center gap-1 text-sm text-ink-muted">
+                  <li className="px-1.5 py-0.5">Akun saya</li>
+                  <li aria-hidden="true">/</li>
+                  <li>
+                    <span aria-current="page" className="px-1.5 py-0.5 font-medium text-ink">
+                      Ubah kata sandi
+                    </span>
+                  </li>
                 </ol>
               </nav>
             ) : (
@@ -318,5 +350,6 @@ export function BaseLayout() {
         </main>
       </div>
     </div>
+    </PageTitleContext.Provider>
   );
 }

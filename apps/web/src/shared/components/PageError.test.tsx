@@ -21,7 +21,7 @@ describe("PageError", () => {
     renderError({ error: new ApiError("INTERNAL_ERROR", 500), onRetry });
 
     expect(screen.getByRole("heading", { name: "Produk" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Produk" })).toHaveAttribute("href", "/masterdata/products");
+    expect(screen.getByRole("link", { name: "Kembali ke Produk" })).toHaveAttribute("href", "/masterdata/products");
     expect(screen.getByRole("alert")).toHaveTextContent("Terjadi kesalahan");
     await userEvent.click(screen.getByRole("button", { name: "Coba lagi" }));
     expect(onRetry).toHaveBeenCalledOnce();

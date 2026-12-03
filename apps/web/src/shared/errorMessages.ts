@@ -32,7 +32,7 @@ export const ERROR_MESSAGES = {
   // masterdata (docs/modules/masterdata.md)
   PRODUCT_NOT_FOUND: "Produk tidak ditemukan. Kembali ke daftar produk dan pilih lagi.",
   CONTACT_NOT_FOUND: "Kontak tidak ditemukan. Kembali ke daftar kontak dan pilih lagi.",
-  COMPANY_NOT_FOUND: "Data apotek tidak ditemukan. Muat ulang halaman atau hubungi Administrator.",
+  COMPANY_NOT_FOUND: "Data perusahaan tidak ditemukan. Muat ulang halaman atau hubungi Administrator.",
   TAX_RULE_NOT_FOUND: "Aturan pajak tidak ditemukan. Kembali ke daftar aturan pajak dan pilih lagi.",
   PRODUCT_CODE_TAKEN: "SKU sudah dipakai produk lain. Pakai SKU yang berbeda atau pilih Buatkan SKU.",
   BARCODE_TAKEN: "Barcode sudah dipakai produk lain. Periksa barcode, atau kosongkan bila produk tidak punya.",

@@ -105,10 +105,10 @@ export const masterdataRoutes: AppRoute[] = [
   },
   {
     path: PATHS.masterdata.companies.list,
-    title: "Perusahaan / Apotek",
+    title: "Perusahaan",
     permission: "masterdata.company.read",
     element: <CompanyRedirectPage />,
-    menu: { group: "Master Data", label: "Perusahaan / Apotek", groupIcon: Database },
+    menu: { group: "Master Data", label: "Perusahaan", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.companies.detail(":companyId"),

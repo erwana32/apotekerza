@@ -47,7 +47,7 @@ describe("masterdata routes", () => {
       "Produk",
       "Kontak",
       "Aturan pajak",
-      "Perusahaan / Apotek",
+      "Perusahaan",
     ]);
     expect(group?.items.every((item) => item.permission?.endsWith(".read"))).toBe(true);
   });

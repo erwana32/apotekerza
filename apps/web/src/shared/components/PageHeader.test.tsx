@@ -19,7 +19,7 @@ describe("PageHeader", () => {
     );
     expect(screen.getByRole("heading", { name: "Parasetamol" })).toBeInTheDocument();
     expect(screen.getByText("Dibuat kemarin")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Produk" })).toHaveAttribute("href", "/masterdata/products");
+    expect(screen.getByRole("link", { name: "Kembali ke Produk" })).toHaveAttribute("href", "/masterdata/products");
     expect(document.title).toBe("Parasetamol · Apotek Erza");
   });
 });

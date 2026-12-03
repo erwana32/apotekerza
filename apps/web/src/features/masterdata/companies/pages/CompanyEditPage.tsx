@@ -24,7 +24,7 @@ export function CompanyEditPage() {
     return (
       <PageError
         title="Ubah data apotek"
-        back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+        back={{ to: PATHS.masterdata.companies.list, label: "Perusahaan" }}
         message={messageForCode("COMPANY_NOT_FOUND")}
       />
     );
@@ -33,7 +33,7 @@ export function CompanyEditPage() {
     return (
     <PageLoading
       title="Ubah data apotek"
-      back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+      back={{ to: PATHS.masterdata.companies.list, label: "Perusahaan" }}
       label="Memuat data apotek…"
     />
   );
@@ -42,7 +42,7 @@ export function CompanyEditPage() {
     return (
       <PageError
         title="Ubah data apotek"
-        back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+        back={{ to: PATHS.masterdata.companies.list, label: "Perusahaan" }}
         error={query.error}
         onRetry={() => void query.refetch()}
       />
@@ -53,7 +53,7 @@ export function CompanyEditPage() {
     return (
     <PageLoading
       title="Ubah data apotek"
-      back={{ to: PATHS.masterdata.companies.list, label: "Data apotek" }}
+      back={{ to: PATHS.masterdata.companies.list, label: "Perusahaan" }}
       label="Memuat data apotek…"
     />
   );
@@ -75,7 +75,7 @@ export function CompanyEditPage() {
     <div className="space-y-6">
       <PageHeader
         title={`Ubah ${data.name}`}
-        back={{ to: PATHS.masterdata.companies.detail(data.id), label: "Data apotek" }}
+        back={{ to: PATHS.masterdata.companies.detail(data.id), label: "Perusahaan" }}
         meta={
           <RecordMeta
             createdAt={data.createdAt}
@@ -90,7 +90,7 @@ export function CompanyEditPage() {
         defaultValues={defaultValues}
         onSubmit={async (values) => {
           const company = await updateCompany.mutateAsync(values);
-          navigate(PATHS.masterdata.companies.detail(company.id), flash("Data apotek disimpan."));
+          navigate(PATHS.masterdata.companies.detail(company.id), flash("Data perusahaan disimpan."));
         }}
       />
       <HistoryPanel entity="company" entityId={data.id} />

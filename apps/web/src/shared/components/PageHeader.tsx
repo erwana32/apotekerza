@@ -1,8 +1,12 @@
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { cn } from "@/shared/cn";
+import { Button } from "@/shared/ui/Button";
+import { Tooltip } from "@/shared/ui/Tooltip";
+
+import { usePageTitle } from "./pageTitle";
 
 export type PageHeaderProps = {
   title: string;
@@ -23,22 +27,30 @@ export function PageHeader({ title, description, meta, actions, back, className 
   useEffect(() => {
     document.title = `${title} · Apotek Erza`;
   }, [title]);
+  usePageTitle(title);
 
   return (
     <header className={cn("mb-4 flex flex-wrap items-start justify-between gap-3", className)}>
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-start gap-2">
         {back && (
-          <Link
-            to={back.to}
-            className="mb-1 -ml-1 inline-flex items-center gap-0.5 rounded-md px-1 text-sm text-ink-muted hover:bg-brand-pink-tint hover:text-ink print:hidden"
-          >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-            {back.label}
-          </Link>
+          <Tooltip content={`Kembali ke ${back.label}`}>
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="-ml-1.5 size-9 text-ink-muted hover:text-ink md:-ml-1 md:size-7 print:hidden"
+            >
+              <Link to={back.to} aria-label={`Kembali ke ${back.label}`}>
+                <ArrowLeft className="size-5" aria-hidden="true" />
+              </Link>
+            </Button>
+          </Tooltip>
         )}
-        <h1 className="text-xl font-semibold text-ink">{title}</h1>
-        {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
-        {meta && <div className="mt-1.5">{meta}</div>}
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold text-ink">{title}</h1>
+          {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
+          {meta && <div className="mt-1.5">{meta}</div>}
+        </div>
       </div>
       {actions && <div className="flex items-center gap-2 print:hidden">{actions}</div>}
     </header>

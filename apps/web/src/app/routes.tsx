@@ -15,7 +15,7 @@ import type { AppRoute } from "@/shared/routes";
 export const appRoutes: AppRoute[] = [
   {
     path: PATHS.home,
-    title: "Dashboard",
+    title: "Ringkasan",
     element: <DashboardPage />,
     // Dashboard is a group like Identitas and Master Data: it will get more
     // screens later, so the first one is "Ringkasan" inside the group.

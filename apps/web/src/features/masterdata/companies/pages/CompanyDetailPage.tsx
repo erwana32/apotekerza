@@ -25,7 +25,7 @@ export function CompanyDetailPage() {
   if (!companyId) {
     return (
       <PageError
-        title="Data apotek"
+        title="Perusahaan"
         message={messageForCode("COMPANY_NOT_FOUND")}
       />
     );
@@ -33,7 +33,7 @@ export function CompanyDetailPage() {
   if (query.isLoading) {
     return (
     <PageLoading
-      title="Data apotek"
+      title="Perusahaan"
       label="Memuat data apotek…"
     />
   );
@@ -41,7 +41,7 @@ export function CompanyDetailPage() {
   if (query.isError) {
     return (
       <PageError
-        title="Data apotek"
+        title="Perusahaan"
         error={query.error}
         onRetry={() => void query.refetch()}
       />
@@ -51,7 +51,7 @@ export function CompanyDetailPage() {
   if (!data) {
     return (
     <PageLoading
-      title="Data apotek"
+      title="Perusahaan"
       label="Memuat data apotek…"
     />
   );

@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { PageHeader } from "@/shared/components/PageHeader";
+
 import { BaseLayout } from "./BaseLayout";
 
 const auth = vi.hoisted(() => ({
@@ -23,7 +25,8 @@ function renderLayout(initialPath = "/masterdata/products") {
           <Route path="/masterdata/products" element={<p>Daftar produk</p>} />
           <Route path="/masterdata/contacts" element={<p>Daftar kontak</p>} />
           <Route path="/identity/users" element={<p>Daftar pengguna</p>} />
-          <Route path="/identity/users/new" element={<p>Form pengguna baru</p>} />
+          <Route path="/identity/users/new" element={<PageHeader title="Pengguna baru" back={{ to: "/identity/users", label: "Pengguna" }} />} />
+          <Route path="/identity/me/password" element={<PageHeader title="Ubah kata sandi" />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -150,10 +153,10 @@ describe("BaseLayout top bar", () => {
     renderLayout("/identity/users/new");
     const position = screen.getByRole("navigation", { name: "Posisi layar" });
 
-    // On a sub-screen the last crumb is a link back to the list, not the current page.
+    // On a sub-screen the screen crumb is a link back to the list, and the screen's own title is the current page.
     const list = within(position).getByRole("link", { name: "Pengguna" });
     expect(list).toHaveAttribute("href", "/identity/users");
-    expect(position.querySelector("[aria-current]")).toBeNull();
+    expect(within(position).getByText("Pengguna baru")).toHaveAttribute("aria-current", "page");
     expect(within(position).getByRole("link", { name: "Identitas" })).toHaveAttribute("href", "/identity/users");
 
     await user.click(list);
@@ -161,6 +164,24 @@ describe("BaseLayout top bar", () => {
     // On the list itself the last crumb is the current page and no longer a link.
     expect(within(position).queryByRole("link", { name: "Pengguna" })).not.toBeInTheDocument();
     expect(within(position).getByText("Pengguna")).toHaveAttribute("aria-current", "page");
+  });
+
+  it("ends the crumbs at the open screen, and never repeats a word", () => {
+    renderLayout("/identity/users/new");
+    const position = screen.getByRole("navigation", { name: "Posisi layar" });
+    expect(position.textContent?.replace(/\s+/g, " ")).toBe("Identitas/Pengguna/Pengguna baru");
+
+    // On the list the title is the menu label, so no third crumb is added.
+    renderLayout("/identity/users");
+    const lists = screen.getAllByRole("navigation", { name: "Posisi layar" });
+    expect(lists[lists.length - 1]).toHaveTextContent(/^Identitas\/Pengguna$/);
+  });
+
+  it("names the account screen outside the menu: Akun saya / Ubah kata sandi", () => {
+    renderLayout("/identity/me/password");
+    const position = screen.getByRole("navigation", { name: "Posisi layar" });
+    expect(position).toHaveTextContent("Akun saya");
+    expect(within(position).getByText("Ubah kata sandi")).toHaveAttribute("aria-current", "page");
   });
 
   it("follows a sub-screen of the same menu entry", () => {

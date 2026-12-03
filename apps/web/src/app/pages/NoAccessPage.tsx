@@ -18,7 +18,7 @@ export function NoAccessPage() {
           hint="Hubungi Administrator bila Anda memerlukan akses ke halaman ini."
           action={
             <Button asChild variant="secondary">
-              <Link to={PATHS.home}>Kembali ke Dashboard</Link>
+              <Link to={PATHS.home}>Kembali ke Ringkasan</Link>
             </Button>
           }
         >

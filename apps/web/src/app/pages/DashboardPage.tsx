@@ -15,7 +15,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
+        title="Ringkasan"
         description={`Selamat datang, ${user?.displayName ?? "Pengguna"}.`}
       />
       <Card>

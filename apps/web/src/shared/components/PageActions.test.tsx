@@ -31,15 +31,15 @@ describe("page and row actions", () => {
     expect(screen.getByRole("link", { name: "Ubah" })).toHaveAttribute("href", "/a/1/edit");
   });
 
-  it("PageHeader shows a back link above the title only when asked", () => {
+  it("PageHeader shows the back arrow before the title only when asked", () => {
     const { rerender } = inRouter(<PageHeader title="Kontak baru" />);
-    expect(screen.queryByRole("link", { name: "Kontak" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Kembali ke Kontak" })).not.toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
         <PageHeader title="Kontak baru" back={{ to: "/masterdata/contacts", label: "Kontak" }} />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Kontak" })).toHaveAttribute("href", "/masterdata/contacts");
+    expect(screen.getByRole("link", { name: "Kembali ke Kontak" })).toHaveAttribute("href", "/masterdata/contacts");
   });
 });
