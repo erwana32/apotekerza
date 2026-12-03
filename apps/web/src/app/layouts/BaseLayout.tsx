@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, matchPath, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { baseMenuGroups } from "@/app/routes";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { AppLogo } from "@/shared/brand/AppLogo";
+import { PageActionsSlotContext } from "@/shared/components/pageActionsSlot";
 import { PageTitleContext } from "@/shared/components/pageTitle";
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
@@ -57,6 +58,12 @@ export function BaseLayout() {
   const wide = useMediaQuery("(min-width: 768px)", true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pageTitle, setPageTitle] = useState<string>();
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
+  const [toolbarActive, setToolbarActive] = useState(false);
+  const actionsSlotValue = useMemo(
+    () => ({ slot: actionsSlot, setSlot: setActionsSlot, toolbarActive, setToolbarActive }),
+    [actionsSlot, toolbarActive],
+  );
   const groups = baseMenuGroups(hasPermission);
   // The icon rail is a wide-screen layout; a phone always shows the full menu.
   const rail = wide && collapsed;
@@ -214,6 +221,7 @@ export function BaseLayout() {
 
   return (
     <PageTitleContext.Provider value={setPageTitle}>
+      <PageActionsSlotContext.Provider value={actionsSlotValue}>
     <div
       className={cn(
         "relative flex h-dvh flex-col overflow-hidden md:grid md:grid-rows-1 print:block print:h-auto print:overflow-visible",
@@ -350,6 +358,7 @@ export function BaseLayout() {
         </main>
       </div>
     </div>
+      </PageActionsSlotContext.Provider>
     </PageTitleContext.Provider>
   );
 }

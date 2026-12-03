@@ -1,11 +1,12 @@
 import { ArrowLeft } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useContext, useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
 import { Tooltip } from "@/shared/ui/Tooltip";
 
+import { PageActionsSlotContext } from "./pageActionsSlot";
 import { usePageTitle } from "./pageTitle";
 
 export type PageHeaderProps = {
@@ -29,9 +30,18 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
     document.title = `${title} · Apotek Erza`;
   }, [title]);
   usePageTitle(title);
+  const { setSlot, toolbarActive } = useContext(PageActionsSlotContext);
 
   return (
-    <header className={cn("mb-4 flex flex-wrap items-start justify-between gap-3", className)}>
+    <header
+      className={cn(
+        "mb-4 flex flex-wrap items-start justify-between gap-3",
+        // A form's Batal and Simpan live in this row and the row stays at the top while the form scrolls.
+        toolbarActive &&
+          "sticky -top-4 z-10 -mx-4 items-center border-b border-line bg-surface-muted px-4 py-2 md:-top-5 md:-mx-5 md:px-5 lg:-top-6 lg:-mx-6 lg:px-6",
+        className,
+      )}
+    >
       <div className="flex min-w-0 items-start gap-2">
         {back && (
           <Tooltip content={`Kembali ke ${back.label}`}>
@@ -54,7 +64,11 @@ export function PageHeader({ title, meta, actions, back, className }: PageHeader
           </div>
         </div>
       </div>
-      {actions && <div className="flex items-center gap-2 print:hidden">{actions}</div>}
+      <div className="flex items-center gap-2 print:hidden">
+        {actions}
+        {/* Where a form without tabs draws its Batal and Simpan (`pageActionsSlot`); it adds no box of its own. */}
+        <div ref={setSlot} className="contents" />
+      </div>
     </header>
   );
 }

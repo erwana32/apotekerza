@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { FormToolbar } from "./FormToolbar";
+import { PageActionsSlotContext } from "./pageActionsSlot";
 
 const renderBar = (props: Partial<Parameters<typeof FormToolbar>[0]> = {}) =>
   render(
@@ -46,5 +49,52 @@ describe("FormToolbar", () => {
   it("uses the given label for the save button", () => {
     renderBar({ submitLabel: "Simpan perubahan" });
     expect(screen.getByRole("button", { name: "Simpan perubahan" })).toBeInTheDocument();
+  });
+});
+
+describe("FormToolbar in the title row", () => {
+  function Page({ children, onSubmit }: { children?: ReactNode; onSubmit: () => void }) {
+    const [slot, setSlot] = useState<HTMLElement | null>(null);
+    const [toolbarActive, setToolbarActive] = useState(false);
+    return (
+      <PageActionsSlotContext.Provider value={{ slot, setSlot, toolbarActive, setToolbarActive }}>
+        <MemoryRouter>
+          <header data-testid="header" data-sticky={toolbarActive}>
+            <div ref={setSlot} />
+          </header>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSubmit();
+            }}
+          >
+            <FormToolbar cancelTo="/daftar" dirty>
+              {children}
+            </FormToolbar>
+          </form>
+        </MemoryRouter>
+      </PageActionsSlotContext.Provider>
+    );
+  }
+
+  it("draws a form without tabs into the title row, makes the row stick, and still submits the form", async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<Page onSubmit={onSubmit} />);
+
+    const header = screen.getByTestId("header");
+    expect(within(header).getByRole("button", { name: "Simpan" })).toBeInTheDocument();
+    expect(within(header).getByRole("link", { name: "Batal" })).toBeInTheDocument();
+    expect(within(header).getByRole("status")).toHaveTextContent("Belum disimpan");
+    expect(header).toHaveAttribute("data-sticky", "true");
+
+    await user.click(within(header).getByRole("button", { name: "Simpan" }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps its own bar when the form has tabs", () => {
+    render(<Page onSubmit={vi.fn()}><div role="tablist" /></Page>);
+    expect(within(screen.getByTestId("header")).queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan" })).toHaveAttribute("type", "submit");
   });
 });
