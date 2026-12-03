@@ -80,7 +80,7 @@ export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCel
 /**
  * NumberHeaderCell and NumberCell are the "No." column of every list: the
  * position of the row in what is shown (after a search or filter, and across
- * every page loaded with "Muat lebih banyak"), counted from 1. They are a
+ * every page of the pager), counted from 1. They are a
  * counter for reading and for talking about a row, not a record number.
  */
 export function NumberHeaderCell() {
