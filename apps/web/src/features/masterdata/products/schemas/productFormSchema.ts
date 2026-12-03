@@ -16,8 +16,8 @@ const DRUG_CLASSES = [
 
 export const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 export const QUANTITY_PATTERN = /^\d+(\.\d{1,4})?$/;
-const MONEY_RULE = "Gunakan angka desimal dengan maksimal dua angka di belakang titik.";
-const QUANTITY_RULE = "Gunakan angka desimal dengan maksimal empat angka di belakang titik.";
+const MONEY_RULE = "Gunakan angka dengan maksimal dua angka di belakang koma.";
+const QUANTITY_RULE = "Gunakan angka dengan maksimal empat angka di belakang koma.";
 
 /** Controlled classes always force `requiresPrescription` (Needs APJ confirmation). */
 export const CONTROLLED_DRUG_CLASSES: readonly DrugClass[] = [
@@ -74,7 +74,7 @@ export const productFormSchema = z
     hetAmount: z.string(),
     minStock: z.string(),
     maxStock: z.string(),
-    buyPeriodDays: z.number().int("Periode beli harus bilangan bulat.").min(0, "Periode beli tidak boleh negatif."),
+    buyPeriodDays: z.number({ error: "Periode beli harus berupa angka bulat." }).int("Periode beli harus bilangan bulat.").min(0, "Periode beli tidak boleh negatif."),
     activeIngredient: z.string(),
     dosageForm: z.string(),
     category: z.string(),

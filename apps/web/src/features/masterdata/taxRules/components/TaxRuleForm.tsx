@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 
 import { isApiError } from "@/shared/apiClient";
 import { messageForCode, messageForError } from "@/shared/errorMessages";
@@ -7,6 +7,7 @@ import { Alert } from "@/shared/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
+import { PercentInput } from "@/shared/ui/PercentInput";
 import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { Switch } from "@/shared/ui/Switch";
@@ -53,6 +54,7 @@ export function TaxRuleForm({
 }: TaxRuleFormProps) {
   const {
     register,
+    control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting, isDirty },
@@ -123,14 +125,22 @@ export function TaxRuleForm({
               <Label htmlFor="tax-rule-rate" required>
                 Tarif (%)
               </Label>
-              <Input
-                id="tax-rule-rate"
-                className="mt-1"
-                inputMode="decimal"
-                disabled={readOnly}
-                invalid={Boolean(errors.ratePercent)}
-                aria-describedby={errors.ratePercent ? "tax-rule-rate-error" : "tax-rule-rate-hint"}
-                {...register("ratePercent")}
+              <Controller
+                control={control}
+                name="ratePercent"
+                render={({ field }) => (
+                  <PercentInput
+                    id="tax-rule-rate"
+                    className="mt-1"
+                    allowEmpty
+                    disabled={readOnly}
+                    invalid={Boolean(errors.ratePercent)}
+                    aria-describedby={errors.ratePercent ? "tax-rule-rate-error" : "tax-rule-rate-hint"}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    onBlur={field.onBlur}
+                  />
+                )}
               />
               {errors.ratePercent ? (
                 <FieldError id="tax-rule-rate-error">{errors.ratePercent.message}</FieldError>

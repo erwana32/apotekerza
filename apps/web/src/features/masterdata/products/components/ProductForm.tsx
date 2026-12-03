@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { MoneyInput } from "@/shared/ui/MoneyInput";
+import { QuantityInput } from "@/shared/ui/QuantityInput";
 import { Segmented } from "@/shared/ui/Segmented";
 import { Switch } from "@/shared/ui/Switch";
 import { Textarea } from "@/shared/ui/Textarea";
@@ -603,14 +604,22 @@ export function ProductForm({
               <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="product-min-stock">Stok minimum ({smallestName})</Label>
-                  <Input
-                    id="product-min-stock"
-                    className="mt-1"
-                    inputMode="decimal"
-                    disabled={readOnly}
-                    invalid={Boolean(errors.minStock)}
-                    aria-describedby={errors.minStock ? "product-min-stock-error" : undefined}
-                    {...register("minStock")}
+                  <Controller
+                    control={control}
+                    name="minStock"
+                    render={({ field }) => (
+                      <QuantityInput
+                        id="product-min-stock"
+                        className="mt-1"
+                        allowEmpty
+                        disabled={readOnly}
+                        invalid={Boolean(errors.minStock)}
+                        aria-describedby={errors.minStock ? "product-min-stock-error" : undefined}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        onBlur={field.onBlur}
+                      />
+                    )}
                   />
                   {errors.minStock && (
                     <FieldError id="product-min-stock-error">
@@ -621,14 +630,22 @@ export function ProductForm({
                 </div>
                 <div>
                   <Label htmlFor="product-max-stock">Stok maksimal ({smallestName})</Label>
-                  <Input
-                    id="product-max-stock"
-                    className="mt-1"
-                    inputMode="decimal"
-                    disabled={readOnly}
-                    invalid={Boolean(errors.maxStock)}
-                    aria-describedby={errors.maxStock ? "product-max-stock-error" : undefined}
-                    {...register("maxStock")}
+                  <Controller
+                    control={control}
+                    name="maxStock"
+                    render={({ field }) => (
+                      <QuantityInput
+                        id="product-max-stock"
+                        className="mt-1"
+                        allowEmpty
+                        disabled={readOnly}
+                        invalid={Boolean(errors.maxStock)}
+                        aria-describedby={errors.maxStock ? "product-max-stock-error" : undefined}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                        onBlur={field.onBlur}
+                      />
+                    )}
                   />
                   {errors.maxStock && (
                     <FieldError id="product-max-stock-error">
