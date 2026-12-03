@@ -13,6 +13,7 @@ import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { DataItem, DataList } from "@/shared/ui/DataList";
 
 import { useCompany } from "../hooks/useCompany";
 
@@ -83,54 +84,19 @@ export function CompanyDetailPage() {
           <CardTitle>Data perusahaan / apotek</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Nama apotek</dt>
-              <dd className="mt-1 text-sm text-ink">{data.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">SIA</dt>
-              <dd className="mt-1 text-sm text-ink">{data.licenceNumber ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">APJ</dt>
-              <dd className="mt-1 text-sm text-ink">
-                {data.pharmacistInCharge ?? EMPTY_PLACEHOLDER}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">SIPA APJ</dt>
-              <dd className="mt-1 text-sm text-ink">
-                {data.pharmacistSipaNumber ?? EMPTY_PLACEHOLDER}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">STRA APJ</dt>
-              <dd className="mt-1 text-sm text-ink">
-                {data.pharmacistStraNumber ?? EMPTY_PLACEHOLDER}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Alamat</dt>
-              <dd className="mt-1 text-sm text-ink">{data.address ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Telepon</dt>
-              <dd className="mt-1 text-sm text-ink">{data.phone ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Email</dt>
-              <dd className="mt-1 text-sm text-ink">{data.email ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={data.isActive ? "success" : "neutral"}>
+          <DataList>
+            <DataItem label="Nama apotek">{data.name}</DataItem>
+            <DataItem label="SIA">{data.licenceNumber ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="APJ">{data.pharmacistInCharge ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="SIPA APJ">{data.pharmacistSipaNumber ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="STRA APJ">{data.pharmacistStraNumber ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Alamat">{data.address ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Telepon">{data.phone ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Email">{data.email ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Status"><Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </dd>
-            </div>
-          </dl>
+                </Badge></DataItem>
+          </DataList>
         </CardContent>
       </Card>
 

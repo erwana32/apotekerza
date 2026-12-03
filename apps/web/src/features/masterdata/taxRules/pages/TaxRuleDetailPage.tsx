@@ -12,6 +12,7 @@ import { formatDecimalString } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { DataItem, DataList } from "@/shared/ui/DataList";
 
 import { useTaxRule } from "../hooks/useTaxRules";
 
@@ -85,26 +86,13 @@ export function TaxRuleDetailPage() {
           <CardTitle>Data aturan pajak</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Nama</dt>
-              <dd className="mt-1 text-sm text-ink">{data.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Tarif</dt>
-              <dd className="mt-1 text-sm tabular-nums text-ink">
-                {formatDecimalString(data.ratePercent, 2)}%
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={data.isActive ? "success" : "neutral"}>
+          <DataList>
+            <DataItem label="Nama">{data.name}</DataItem>
+            <DataItem label="Tarif" valueClassName="tabular-nums">{formatDecimalString(data.ratePercent, 2)}%</DataItem>
+            <DataItem label="Status"><Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </dd>
-            </div>
-          </dl>
+                </Badge></DataItem>
+          </DataList>
         </CardContent>
       </Card>
 

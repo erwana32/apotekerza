@@ -18,6 +18,7 @@ import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { DataItem, DataList } from "@/shared/ui/DataList";
 
 import { ResetUserPasswordDialog } from "../components/ResetUserPasswordDialog";
 import { useResetUserPassword, useUser } from "../hooks/useUsers";
@@ -124,28 +125,14 @@ export function UserDetailPage() {
           <CardTitle>Data pengguna</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Nama pengguna</dt>
-              <dd className="mt-1 text-sm text-ink">{data.username}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Nama tampilan</dt>
-              <dd className="mt-1 text-sm text-ink">{data.displayName}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={data.isActive ? "success" : "neutral"}>
+          <DataList>
+            <DataItem label="Nama pengguna">{data.username}</DataItem>
+            <DataItem label="Nama tampilan">{data.displayName}</DataItem>
+            <DataItem label="Status"><Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Grup akses</dt>
-              <dd className="mt-1 text-sm text-ink">{groupLabel(data.groupIds, names)}</dd>
-            </div>
-          </dl>
+                </Badge></DataItem>
+            <DataItem label="Grup akses">{groupLabel(data.groupIds, names)}</DataItem>
+          </DataList>
         </CardContent>
       </Card>
 

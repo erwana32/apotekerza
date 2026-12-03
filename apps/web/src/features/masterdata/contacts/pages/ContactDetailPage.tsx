@@ -13,6 +13,7 @@ import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { DataItem, DataList } from "@/shared/ui/DataList";
 
 import { useContact } from "../hooks/useContacts";
 
@@ -86,40 +87,17 @@ export function ContactDetailPage() {
           <CardTitle>Data kontak</CardTitle>
         </CardHeader>
         <CardContent>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <dt className="text-sm text-ink-muted">Nama</dt>
-              <dd className="mt-1 text-sm text-ink">{data.name}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Peran</dt>
-              <dd className="mt-1 text-sm text-ink">{contactRoles(data)}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Alamat</dt>
-              <dd className="mt-1 text-sm text-ink">{data.address ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Telepon</dt>
-              <dd className="mt-1 text-sm text-ink">{data.phone ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Email</dt>
-              <dd className="mt-1 text-sm text-ink">{data.email ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Catatan</dt>
-              <dd className="mt-1 text-sm text-ink">{data.notes ?? EMPTY_PLACEHOLDER}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-ink-muted">Status</dt>
-              <dd className="mt-1">
-                <Badge tone={data.isActive ? "success" : "neutral"}>
+          <DataList>
+            <DataItem label="Nama">{data.name}</DataItem>
+            <DataItem label="Peran">{contactRoles(data)}</DataItem>
+            <DataItem label="Alamat">{data.address ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Telepon">{data.phone ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Email">{data.email ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Catatan">{data.notes ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Status"><Badge tone={data.isActive ? "success" : "neutral"}>
                   {data.isActive ? "Aktif" : "Nonaktif"}
-                </Badge>
-              </dd>
-            </div>
-          </dl>
+                </Badge></DataItem>
+          </DataList>
         </CardContent>
       </Card>
 

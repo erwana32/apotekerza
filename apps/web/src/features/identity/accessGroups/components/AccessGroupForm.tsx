@@ -7,6 +7,7 @@ import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
+import { DataItem } from "@/shared/ui/DataList";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { FieldError } from "@/shared/ui/FieldMessage";
@@ -130,10 +131,7 @@ export function AccessGroupForm({
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <div>
               {readOnly ? (
-                <>
-                  <p className="text-sm font-medium text-ink">Nama grup</p>
-                  <p className="mt-1 text-sm text-ink">{defaultValues?.name}</p>
-                </>
+                <DataItem label="Nama grup">{defaultValues?.name}</DataItem>
               ) : (
                 <>
                   <Label htmlFor="access-group-name" required>
@@ -155,14 +153,11 @@ export function AccessGroupForm({
 
             <div>
               {readOnly ? (
-                <>
-                  <p className="text-sm font-medium text-ink">Status</p>
-                  <div className="mt-1">
-                    <Badge tone={defaultValues?.isActive ? "success" : "neutral"}>
-                      {defaultValues?.isActive ? "Aktif" : "Nonaktif"}
-                    </Badge>
-                  </div>
-                </>
+                <DataItem label="Status">
+                  <Badge tone={defaultValues?.isActive ? "success" : "neutral"}>
+                    {defaultValues?.isActive ? "Aktif" : "Nonaktif"}
+                  </Badge>
+                </DataItem>
               ) : (
                 <Switch
                   className="sm:pt-6"
@@ -181,7 +176,11 @@ export function AccessGroupForm({
           </CardHeader>
           <CardContent>
             <PermissionChecklist
-              intro="Centang izin untuk grup ini. “Hak tinggi” berarti setara Administrator, jadi berikan dengan hati-hati."
+              intro={
+                readOnly
+                  ? "Izin yang diberikan grup ini. “Hak tinggi” berarti setara Administrator."
+                  : "Centang izin untuk grup ini. “Hak tinggi” berarti setara Administrator, jadi berikan dengan hati-hati."
+              }
               permissions={permissions}
               value={selectedPermissions}
               onChange={readOnly ? undefined : onPermissionsChange}
