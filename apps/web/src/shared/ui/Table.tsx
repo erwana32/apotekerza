@@ -58,14 +58,14 @@ export function TableHeaderCell({
   return (
     <th
       scope="col"
-      className={cn("px-3 py-2 text-xs font-semibold tracking-wide text-ink-muted", className)}
+      className={cn("px-3 py-1.5 text-[0.6875rem] font-semibold tracking-wide text-ink-muted", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-2.5 align-middle text-ink", className)} {...props} />;
+  return <td className={cn("h-10 px-3 py-1.5 align-middle text-ink", className)} {...props} />;
 }
 
 /**

@@ -38,7 +38,7 @@ export function FormToolbar({
   className,
 }: FormToolbarProps) {
   return (
-    <div className="sticky -top-4 z-10 -mx-4 mb-6 border-b border-line bg-surface-muted px-4 print:hidden md:-top-6 md:-mx-6 md:px-6 lg:-top-8 lg:-mx-8 lg:px-8">
+    <div className="sticky -top-4 z-10 -mx-4 mb-4 border-b border-line bg-surface-muted px-4 print:hidden md:-top-5 md:-mx-5 md:px-5 lg:-top-6 lg:-mx-6 lg:px-6">
       {/* On a phone the buttons come first, above the tabs, so neither covers the other. */}
       <div className={cn("flex flex-col-reverse gap-x-4 sm:flex-row sm:items-end sm:justify-between", className)}>
         <div className="min-w-0 flex-1">{children}</div>

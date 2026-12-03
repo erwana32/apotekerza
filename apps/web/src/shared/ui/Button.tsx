@@ -13,7 +13,7 @@ import { cn } from "@/shared/cn";
  *  - `danger`: an action that ends a session or removes something, and
  *    `danger-ghost`, its quiet form for a menu item;
  *  - `link`: text inside a sentence.
- * Heights are 36 px (28 px small) with a pointer and 44 px (36 px small) below
+ * Heights are 32 px (28 px small) with a pointer and 44 px (36 px small) below
  * 768 px, so a finger can hit them.
  */
 const buttonVariants = cva(
@@ -31,11 +31,11 @@ const buttonVariants = cva(
       },
       size: {
         sm: "h-9 px-2.5 md:h-7",
-        md: "h-11 px-4 md:h-9",
+        md: "h-11 px-4 md:h-8",
         /** A square button that holds only an icon; give it an `aria-label`. */
-        icon: "size-11 md:size-9",
+        icon: "size-11 md:size-8",
         /** A full-width row of a menu: left aligned, as tall as its text needs. */
-        menu: "w-full justify-start gap-3 px-3 py-2",
+        menu: "w-full justify-start gap-3 px-3 py-1.5",
       },
     },
     defaultVariants: { variant: "primary", size: "md" },

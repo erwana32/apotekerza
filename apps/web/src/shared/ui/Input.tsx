@@ -12,7 +12,7 @@ export function Input({ className, invalid = false, ...props }: InputProps) {
     <input
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-11 w-full md:h-9 rounded-lg border border-line-control bg-surface px-3 text-sm text-ink placeholder:text-ink-muted",
+        "h-11 w-full md:h-8 rounded-lg border border-line-control bg-surface px-3 text-sm text-ink placeholder:text-ink-muted",
         "focus-visible:border-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand-blue-dark",
         "disabled:cursor-not-allowed disabled:bg-surface-muted",
         invalid && "border-danger",

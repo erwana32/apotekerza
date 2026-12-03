@@ -25,7 +25,7 @@ export function PageHeader({ title, description, meta, actions, back, className 
   }, [title]);
 
   return (
-    <header className={cn("mb-6 flex flex-wrap items-start justify-between gap-3", className)}>
+    <header className={cn("mb-4 flex flex-wrap items-start justify-between gap-3", className)}>
       <div className="min-w-0">
         {back && (
           <Link
@@ -36,9 +36,9 @@ export function PageHeader({ title, description, meta, actions, back, className 
             {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
-        {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
-        {meta && <div className="mt-2">{meta}</div>}
+        <h1 className="text-xl font-semibold text-ink">{title}</h1>
+        {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
+        {meta && <div className="mt-1.5">{meta}</div>}
       </div>
       {actions && <div className="flex items-center gap-2 print:hidden">{actions}</div>}
     </header>

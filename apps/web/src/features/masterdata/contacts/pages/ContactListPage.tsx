@@ -92,7 +92,7 @@ export function ContactListPage() {
               Peran
             </span>
             {/* Same height as the search box next to it, so the row lines up with it. */}
-            <div className="mt-1 flex h-11 items-center gap-4 md:h-9">
+            <div className="mt-1 flex h-11 items-center gap-4 md:h-8">
               <label className="flex items-center gap-2 text-sm text-ink">
                 <input
                   id="contact-filter-supplier"

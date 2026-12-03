@@ -192,7 +192,7 @@ export function BaseLayout() {
                         <NavLink
                           to={item.path}
                           end={item.path === PATHS.home}
-                          className={({ isActive }) => itemClass(isActive, "py-2 pr-3 pl-10")}
+                          className={({ isActive }) => itemClass(isActive, "py-1.5 pr-3 pl-10")}
                         >
                           {item.label}
                         </NavLink>
@@ -223,7 +223,7 @@ export function BaseLayout() {
       >
         <div
           className={cn(
-            "flex h-13 items-center gap-2 px-4 md:h-auto md:py-4",
+            "flex h-13 items-center gap-2 px-4 md:h-auto md:py-3",
             rail && "md:flex-col md:px-0",
           )}
         >
@@ -279,7 +279,7 @@ export function BaseLayout() {
         {wide && (
           <header
             aria-label="Bilah atas"
-            className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-6 print:hidden lg:px-8"
+            className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-line bg-surface px-5 print:hidden lg:px-6"
           >
             {activeGroup && activeItem ? (
               <nav aria-label="Posisi layar">
@@ -312,7 +312,7 @@ export function BaseLayout() {
         )}
         <main
           ref={contentRef}
-          className="relative min-h-0 flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 print:overflow-visible"
+          className="relative min-h-0 flex-1 overflow-y-auto p-4 md:p-5 lg:p-6 print:overflow-visible"
         >
           <Outlet />
         </main>

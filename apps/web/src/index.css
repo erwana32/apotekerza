@@ -57,6 +57,14 @@
   --shadow-md: 0 8px 24px -8px rgb(15 23 42 / 0.18);
   --shadow-lg: 0 16px 40px -12px rgb(15 23 42 / 0.28);
 
+  /*
+   * Compact type scale (developer's request, 2026-12-03, after the reference
+   * system): body and table text is 13 px instead of 14 px. Every `text-sm`
+   * follows, so one change sets the whole application.
+   */
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+
   --font-sans:
     "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
     sans-serif;
