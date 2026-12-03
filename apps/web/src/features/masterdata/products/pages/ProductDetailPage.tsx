@@ -7,7 +7,6 @@ import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
@@ -76,23 +75,15 @@ export function ProductDetailPage() {
       <PageHeader
         title={product.name}
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-        description={`SKU ${product.code}`}
         actions={
           <PermissionGate permission="masterdata.product.write">
             <EditAction to={PATHS.masterdata.products.edit(product.id)} />
           </PermissionGate>
         }
         meta={
-          <RecordMeta
-            createdAt={product.createdAt}
-            updatedAt={product.updatedAt}
-            createdBy={product.createdBy}
-            updatedBy={product.updatedBy}
-          >
-            <Badge tone={product.isSold ? "success" : "neutral"}>
-              {product.isSold ? "Dijual" : "Tidak dijual"}
-            </Badge>
-          </RecordMeta>
+          <Badge tone={product.isSold ? "success" : "neutral"}>
+            {product.isSold ? "Dijual" : "Tidak dijual"}
+          </Badge>
         }
       />
 

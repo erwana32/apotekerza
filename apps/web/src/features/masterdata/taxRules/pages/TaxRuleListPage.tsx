@@ -70,7 +70,6 @@ export function TaxRuleListPage() {
     <div>
       <PageHeader
         title="Aturan pajak"
-        description="Tarif PPN yang dapat dipilih pada produk. Tidak ada aturan bawaan: buat sesuai kebutuhan apotek."
         actions={
           <PermissionGate permission="masterdata.tax.write">
             <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" />

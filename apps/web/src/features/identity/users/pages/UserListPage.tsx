@@ -80,7 +80,6 @@ export function UserListPage() {
     <div>
       <PageHeader
         title="Pengguna"
-        description="Akun yang dapat masuk ke apotek ini beserta grup aksesnya."
         actions={
           <PermissionGate permission="identity.user.write">
             <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" />

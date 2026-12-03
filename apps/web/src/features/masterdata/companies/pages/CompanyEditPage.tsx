@@ -4,7 +4,6 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { flash } from "@/shared/list/flashState";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -76,14 +75,6 @@ export function CompanyEditPage() {
       <PageHeader
         title={`Ubah ${data.name}`}
         back={{ to: PATHS.masterdata.companies.detail(data.id), label: "Perusahaan" }}
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
-        }
       />
       <CompanyForm
         cancelTo={PATHS.masterdata.companies.detail(data.id)}

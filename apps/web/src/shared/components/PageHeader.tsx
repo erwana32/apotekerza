@@ -10,9 +10,8 @@ import { usePageTitle } from "./pageTitle";
 
 export type PageHeaderProps = {
   title: string;
-  description?: string;
   actions?: ReactNode;
-  /** One quiet line under the description, for example the `RecordMeta` of a record. */
+  /** A small fact next to the title, for example the status badge of a record. */
   meta?: ReactNode;
   /** A way back to the parent list, shown above the title (for example "Produk"). */
   back?: { to: string; label: string };
@@ -21,9 +20,11 @@ export type PageHeaderProps = {
 
 /**
  * PageHeader is the heading of every screen. It also sets the document title,
- * so the browser tab always names the current screen.
+ * so the browser tab always names the current screen. It has no subtitle: what
+ * a screen is for is clear from its title, its fields carry their own hints, and
+ * who changed a record and when is in the history, not in the header.
  */
-export function PageHeader({ title, description, meta, actions, back, className }: PageHeaderProps) {
+export function PageHeader({ title, meta, actions, back, className }: PageHeaderProps) {
   useEffect(() => {
     document.title = `${title} · Apotek Erza`;
   }, [title]);
@@ -47,9 +48,10 @@ export function PageHeader({ title, description, meta, actions, back, className 
           </Tooltip>
         )}
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold text-ink">{title}</h1>
-          {description && <p className="mt-0.5 text-sm text-ink-muted">{description}</p>}
-          {meta && <div className="mt-1.5">{meta}</div>}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 className="text-xl font-semibold text-ink">{title}</h1>
+            {meta}
+          </div>
         </div>
       </div>
       {actions && <div className="flex items-center gap-2 print:hidden">{actions}</div>}

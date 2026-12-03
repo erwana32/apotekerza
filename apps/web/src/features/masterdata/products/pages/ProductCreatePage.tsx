@@ -42,7 +42,6 @@ export function ProductCreatePage() {
       <PageHeader
         title="Produk baru"
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-        description="Isi nama, satuan, dan harga. Yang bertanda * wajib diisi."
       />
       <ProductForm
         mode="create"

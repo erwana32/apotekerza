@@ -18,7 +18,6 @@ export function TaxRuleCreatePage() {
       <PageHeader
         back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title="Aturan pajak baru"
-        description="Tentukan nama dan tarif dalam persen. Aturan dipilih pada produk yang kena pajak."
       />
       <TaxRuleForm
         cancelTo={PATHS.masterdata.taxRules.list}

@@ -42,7 +42,6 @@ export function AccessGroupCreatePage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title="Grup akses baru"
-        description="Beri nama grup dan centang izin yang boleh dipakai penggunanya."
       />
       <AccessGroupForm
         cancelTo={PATHS.identity.accessGroups.list}

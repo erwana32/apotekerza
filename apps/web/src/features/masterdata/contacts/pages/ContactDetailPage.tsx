@@ -7,7 +7,6 @@ import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -66,19 +65,10 @@ export function ContactDetailPage() {
       <PageHeader
         back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
         title={data.name}
-        description={contactRoles(data)}
         actions={
           <PermissionGate permission="masterdata.contact.write">
             <EditAction to={PATHS.masterdata.contacts.edit(data.id)} />
           </PermissionGate>
-        }
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
         }
       />
 

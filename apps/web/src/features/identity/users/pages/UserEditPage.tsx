@@ -7,7 +7,6 @@ import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -99,15 +98,6 @@ export function UserEditPage() {
       <PageHeader
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title={`Ubah ${data.username}`}
-        description="Ubah nama tampilan, status, dan grup. Kata sandi diatur dari halaman detail pengguna."
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
-        }
       />
       <UserForm
         cancelTo={PATHS.identity.users.list}

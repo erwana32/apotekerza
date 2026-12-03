@@ -72,7 +72,6 @@ export function AccessGroupListPage() {
     <div>
       <PageHeader
         title="Grup akses"
-        description="Nama grup dan izin yang diberikan kepada penggunanya."
         actions={
           <PermissionGate permission="identity.group.write">
             <CreateAction to={PATHS.identity.accessGroups.create} label="Grup baru" />

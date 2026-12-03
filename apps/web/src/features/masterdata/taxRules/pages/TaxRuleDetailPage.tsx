@@ -6,7 +6,6 @@ import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { formatDecimalString } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -65,19 +64,10 @@ export function TaxRuleDetailPage() {
       <PageHeader
         back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title={data.name}
-        description={`Tarif ${formatDecimalString(data.ratePercent, 2)}%`}
         actions={
           <PermissionGate permission="masterdata.tax.write">
             <EditAction to={PATHS.masterdata.taxRules.edit(data.id)} />
           </PermissionGate>
-        }
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
         }
       />
 

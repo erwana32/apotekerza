@@ -5,7 +5,6 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -77,14 +76,6 @@ export function ProductEditPage() {
       <PageHeader
         title={`Ubah ${product.name}`}
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-        meta={
-          <RecordMeta
-            createdAt={product.createdAt}
-            updatedAt={product.updatedAt}
-            createdBy={product.createdBy}
-            updatedBy={product.updatedBy}
-          />
-        }
       />
       <ProductForm
         mode="edit"

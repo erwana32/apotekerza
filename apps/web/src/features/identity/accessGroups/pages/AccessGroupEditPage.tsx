@@ -4,7 +4,6 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -91,15 +90,6 @@ export function AccessGroupEditPage() {
         <PageHeader
           back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
           title={data.name}
-          description="Grup bawaan Administrator."
-          meta={
-            <RecordMeta
-              createdAt={data.createdAt}
-              updatedAt={data.updatedAt}
-              createdBy={data.createdBy}
-              updatedBy={data.updatedBy}
-            />
-          }
         />
         <AccessGroupForm
           mode="edit"
@@ -117,15 +107,6 @@ export function AccessGroupEditPage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={`Ubah ${data.name}`}
-        description="Ubah nama, status, dan izin grup."
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
-        }
       />
       <AccessGroupForm
         mode="edit"

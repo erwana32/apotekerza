@@ -7,7 +7,6 @@ import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { FlashNotice } from "@/shared/list/FlashNotice";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { EMPTY_PLACEHOLDER } from "@/shared/format";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -61,19 +60,10 @@ export function CompanyDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={data.name}
-        description="Identitas apotek yang tercetak pada dokumen. Cabang belum dikelola di layar ini."
         actions={
           <PermissionGate permission="masterdata.company.write">
             <EditAction to={PATHS.masterdata.companies.edit(data.id)} />
           </PermissionGate>
-        }
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
         }
       />
 
@@ -81,7 +71,7 @@ export function CompanyDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Data perusahaan / apotek</CardTitle>
+          <CardTitle>Data perusahaan</CardTitle>
         </CardHeader>
         <CardContent>
           <DataList>

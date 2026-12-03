@@ -70,7 +70,6 @@ export function ContactListPage() {
     <div>
       <PageHeader
         title="Kontak"
-        description="Pemasok, pelanggan, dan PBF. Pasien dan dokter bukan kontak."
         actions={
           <PermissionGate permission="masterdata.contact.write">
             <CreateAction to={PATHS.masterdata.contacts.create} label="Kontak baru" />

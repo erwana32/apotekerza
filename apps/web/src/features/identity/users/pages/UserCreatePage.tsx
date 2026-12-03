@@ -50,7 +50,6 @@ export function UserCreatePage() {
       <PageHeader
         back={{ to: PATHS.identity.users.list, label: "Pengguna" }}
         title="Pengguna baru"
-        description="Buat akun untuk petugas apotek dan pilih grup aksesnya."
       />
       <UserForm
         cancelTo={PATHS.identity.users.list}

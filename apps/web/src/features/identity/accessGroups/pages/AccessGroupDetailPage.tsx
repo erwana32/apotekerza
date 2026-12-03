@@ -6,7 +6,6 @@ import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 
@@ -82,21 +81,12 @@ export function AccessGroupDetailPage() {
       <PageHeader
         back={{ to: PATHS.identity.accessGroups.list, label: "Grup akses" }}
         title={data.name}
-        description={data.isBuiltin ? "Grup bawaan Administrator." : "Detail grup akses."}
         actions={
           data.isBuiltin ? undefined : (
             <PermissionGate permission="identity.group.write">
               <EditAction to={PATHS.identity.accessGroups.edit(data.id)} />
             </PermissionGate>
           )
-        }
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
         }
       />
 

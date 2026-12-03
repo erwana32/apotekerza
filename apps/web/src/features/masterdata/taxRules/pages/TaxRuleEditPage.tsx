@@ -4,7 +4,6 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -70,15 +69,6 @@ export function TaxRuleEditPage() {
       <PageHeader
         back={{ to: PATHS.masterdata.taxRules.list, label: "Aturan pajak" }}
         title={`Ubah ${data.name}`}
-        description="Tarif berlaku juga untuk produk yang sudah memakai aturan ini."
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
-        }
       />
       <TaxRuleForm
         cancelTo={PATHS.masterdata.taxRules.list}

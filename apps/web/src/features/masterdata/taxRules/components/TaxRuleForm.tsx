@@ -145,7 +145,11 @@ export function TaxRuleForm({
               {errors.ratePercent ? (
                 <FieldError id="tax-rule-rate-error">{errors.ratePercent.message}</FieldError>
               ) : (
-                <FieldHint id="tax-rule-rate-hint">{PERCENT_RULE}</FieldHint>
+                <FieldHint id="tax-rule-rate-hint">
+                  {mode === "edit"
+                    ? "Berlaku juga untuk produk yang sudah memakai aturan ini."
+                    : "Persen dari 0 sampai 100, misalnya 11 atau 11,5."}
+                </FieldHint>
               )}
             </div>
           </CardContent>

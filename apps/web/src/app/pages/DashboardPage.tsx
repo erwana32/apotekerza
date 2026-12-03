@@ -1,5 +1,4 @@
 import { PageHeader } from "@/shared/components/PageHeader";
-import { useAuth } from "@/shared/auth/AuthProvider";
 import { Card, CardContent } from "@/shared/ui/Card";
 
 /**
@@ -10,14 +9,9 @@ import { Card, CardContent } from "@/shared/ui/Card";
  * blocks (`shared/dashboard`) are used when real figures exist.
  */
 export function DashboardPage() {
-  const { user } = useAuth();
-
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Ringkasan"
-        description={`Selamat datang, ${user?.displayName ?? "Pengguna"}.`}
-      />
+      <PageHeader title="Ringkasan" />
       <Card>
         <CardContent className="py-8 text-center text-sm text-ink-muted">
           Ringkasan penjualan, stok, dan keuangan tampil di sini setelah modulnya tersedia.

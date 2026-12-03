@@ -4,7 +4,6 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { RecordMeta } from "@/shared/components/RecordMeta";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
@@ -76,15 +75,6 @@ export function ContactEditPage() {
       <PageHeader
         back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
         title={`Ubah ${data.name}`}
-        description="Peran dan data kontak dapat diubah."
-        meta={
-          <RecordMeta
-            createdAt={data.createdAt}
-            updatedAt={data.updatedAt}
-            createdBy={data.createdBy}
-            updatedBy={data.updatedBy}
-          />
-        }
       />
       <ContactForm
         cancelTo={PATHS.masterdata.contacts.list}
