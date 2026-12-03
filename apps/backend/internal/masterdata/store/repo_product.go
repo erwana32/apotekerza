@@ -53,7 +53,7 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (domain.Prod
 	if err != nil {
 		return domain.Product{}, fmt.Errorf("store: get product by id: %w", err)
 	}
-	return productFromRow(row.MasterdataProduct, row.CreatedByName, row.UpdatedByName), nil
+	return productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // ListProducts returns one page of products ordered by code. The caller passes
@@ -66,7 +66,7 @@ func (q *Queries) ListProducts(ctx context.Context, params gen.ListProductsParam
 	}
 	products := make([]domain.Product, 0, len(rows))
 	for _, row := range rows {
-		products = append(products, productFromRow(row.MasterdataProduct, row.CreatedByName, row.UpdatedByName))
+		products = append(products, productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName))
 	}
 	return products, nil
 }
@@ -75,10 +75,10 @@ func (q *Queries) ListProducts(ctx context.Context, params gen.ListProductsParam
 // ErrProductCodeTaken.
 func (q *Queries) InsertProduct(ctx context.Context, params gen.InsertProductParams) (domain.Product, error) {
 	row, err := q.Queries.InsertProduct(ctx, params)
-	if isUniqueViolation(err, "masterdata_products_code_key") {
+	if isUniqueViolation(err, "ms_products_code_key") {
 		return domain.Product{}, fmt.Errorf("store: %w", ErrProductCodeTaken)
 	}
-	if isUniqueViolation(err, "masterdata_products_barcode_key") {
+	if isUniqueViolation(err, "ms_products_barcode_key") {
 		return domain.Product{}, fmt.Errorf("store: %w", ErrBarcodeTaken)
 	}
 	if err != nil {
@@ -94,10 +94,10 @@ func (q *Queries) UpdateProduct(ctx context.Context, params gen.UpdateProductPar
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Product{}, fmt.Errorf("store: product %s: %w", params.ID, ErrProductNotFound)
 	}
-	if isUniqueViolation(err, "masterdata_products_code_key") {
+	if isUniqueViolation(err, "ms_products_code_key") {
 		return domain.Product{}, fmt.Errorf("store: %w", ErrProductCodeTaken)
 	}
-	if isUniqueViolation(err, "masterdata_products_barcode_key") {
+	if isUniqueViolation(err, "ms_products_barcode_key") {
 		return domain.Product{}, fmt.Errorf("store: %w", ErrBarcodeTaken)
 	}
 	if err != nil {
@@ -120,7 +120,7 @@ func (q *Queries) ProductHasStockMovements(ctx context.Context, productID uuid.U
 // productFromRow converts a stored row to the domain type. Numeric columns are
 // exact decimals; a NULL amount stays nil. The actor display names are empty on
 // a write: the service fills them from the session that performed the change.
-func productFromRow(row gen.MasterdataProduct, createdByName, updatedByName *string) domain.Product {
+func productFromRow(row gen.MsProduct, createdByName, updatedByName *string) domain.Product {
 	return domain.Product{
 		ID:                   row.ID,
 		Code:                 row.Code,
@@ -139,7 +139,6 @@ func productFromRow(row gen.MasterdataProduct, createdByName, updatedByName *str
 		BuyPeriodDays:        int(row.BuyPeriodDays),
 		ActiveIngredient:     row.ActiveIngredient,
 		DosageForm:           row.DosageForm,
-		Category:             row.Category,
 		Rack:                 row.Rack,
 		IsSold:               row.IsSold,
 		RegistrationNumber:   row.RegistrationNumber,

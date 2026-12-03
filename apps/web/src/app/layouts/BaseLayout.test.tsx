@@ -276,9 +276,9 @@ describe("BaseLayout top bar", () => {
     expect(screen.queryByRole("group", { name: "Akun" })).not.toBeInTheDocument();
   });
 
-  it("hides Ubah kata sandi without identity.session.write", async () => {
+  it("hides Ubah kata sandi without id.session.write", async () => {
     const user = userEvent.setup();
-    auth.hasPermission = (permission: string) => permission !== "identity.session.write";
+    auth.hasPermission = (permission: string) => permission !== "id.session.write";
     renderLayout();
     await user.click(screen.getByRole("button", { name: /Admin Utama/ }));
     expect(screen.queryByRole("link", { name: "Ubah kata sandi" })).not.toBeInTheDocument();

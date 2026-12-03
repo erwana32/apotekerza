@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
 
 import { CreateAction } from "./CreateAction";
 import { EditAction } from "./EditAction";
@@ -29,6 +30,29 @@ describe("page and row actions", () => {
   it("EditAction without a subject is simply Ubah", () => {
     inRouter(<EditAction to="/a/1/edit" />);
     expect(screen.getByRole("link", { name: "Ubah" })).toHaveAttribute("href", "/a/1/edit");
+  });
+
+  it("opens a dialog instead of navigating when given onClick: a button with the same names and looks", async () => {
+    const user = userEvent.setup();
+    const create = vi.fn();
+    const edit = vi.fn();
+    const view = vi.fn();
+    inRouter(
+      <>
+        <CreateAction onClick={create} label="Satuan baru" />
+        <EditAction compact onClick={edit} subject="Strip" />
+        <ViewAction onClick={view} subject="Box" />
+      </>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Satuan baru" }));
+    await user.click(screen.getByRole("button", { name: "Ubah Strip" }));
+    await user.click(screen.getByRole("button", { name: "Lihat Box" }));
+
+    expect([create, edit, view].map((fn) => fn.mock.calls.length)).toEqual([1, 1, 1]);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ubah Strip" })).toHaveTextContent("Ubah");
+    expect(screen.getByRole("button", { name: "Lihat Box" })).toHaveTextContent("Lihat");
   });
 
   it("PageHeader shows the back arrow before the title only when asked", () => {

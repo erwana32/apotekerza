@@ -8,22 +8,22 @@
 SELECT sqlc.embed(p),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_products p
-LEFT JOIN identity_users created_by_user ON created_by_user.id = p.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = p.updated_by
+FROM ms_products p
+LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 WHERE p.id = $1;
 
 -- name: ListProducts :many
 -- Keyset pagination on the unique code: pass the last code of the previous page
 -- as after_code (NULL for the first page). The caller asks for one row more than
 -- the page size to know whether another page exists. Every filter is NULL for
--- "no filter".
+-- "no filter"; category_id keeps the products that have that category.
 SELECT sqlc.embed(p),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_products p
-LEFT JOIN identity_users created_by_user ON created_by_user.id = p.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = p.updated_by
+FROM ms_products p
+LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 WHERE (sqlc.narg('search')::text IS NULL
         OR p.name ILIKE '%' || sqlc.narg('search')::text || '%'
         OR p.code ILIKE '%' || sqlc.narg('search')::text || '%'
@@ -33,43 +33,46 @@ WHERE (sqlc.narg('search')::text IS NULL
   AND (sqlc.narg('product_type')::text IS NULL OR p.product_type = sqlc.narg('product_type')::text)
   AND (sqlc.narg('drug_class')::text IS NULL OR p.drug_class = sqlc.narg('drug_class')::text)
   AND (sqlc.narg('is_sold')::boolean IS NULL OR p.is_sold = sqlc.narg('is_sold')::boolean)
+  AND (sqlc.narg('category_id')::uuid IS NULL
+        OR EXISTS (SELECT 1 FROM ms_products_categories pc
+                   WHERE pc.product_id = p.id AND pc.category_id = sqlc.narg('category_id')::uuid))
   AND (sqlc.narg('after_code')::text IS NULL OR p.code > sqlc.narg('after_code')::text)
 ORDER BY p.code
 LIMIT sqlc.arg('page_size')::int;
 
 -- name: ProductHasStockMovements :one
 -- Whether the product already has any stock movement decides if its smallest
--- unit is locked (docs/modules/masterdata.md). inventory_stock_movements does
+-- unit is locked (docs/modules/masterdata.md). stock_movements does
 -- not exist until Phase 2; the function returns false until it does.
-SELECT masterdata_product_has_stock_movements(sqlc.arg('product_id')::uuid);
+SELECT ms_product_has_stock_movements(sqlc.arg('product_id')::uuid);
 
 -- name: InsertProduct :one
-INSERT INTO masterdata_products (
+INSERT INTO ms_products (
     id, code, name, manufacturer, product_type, drug_class,
     requires_prescription, tracks_batch, barcode, tax_rule_id,
     reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-    active_ingredient, dosage_form, category, rack, is_sold,
+    active_ingredient, dosage_form, rack, is_sold,
     registration_number, indication, notes,
     created_by, updated_by
 ) VALUES (
     $1, $2, $3, $4, $5, $6,
     $7, $8, $9, $10,
     $11, $12, $13, $14, $15,
-    $16, $17, $18, $19, $20,
-    $21, $22, $23,
-    $24, $25
+    $16, $17, $18, $19,
+    $20, $21, $22,
+    $23, $24
 )
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, category, rack, is_sold,
+          active_ingredient, dosage_form, rack, is_sold,
           registration_number, indication, notes, created_at, created_by,
           updated_at, updated_by;
 
 -- name: UpdateProduct :one
 -- parent fields (created_at) never change; updated_at is set here so every
 -- writer records the same server time.
-UPDATE masterdata_products
+UPDATE ms_products
 SET code = $2,
     name = $3,
     manufacturer = $4,
@@ -86,18 +89,17 @@ SET code = $2,
     buy_period_days = $15,
     active_ingredient = $16,
     dosage_form = $17,
-    category = $18,
-    rack = $19,
-    is_sold = $20,
-    registration_number = $21,
-    indication = $22,
-    notes = $23,
-    updated_by = $24,
+    rack = $18,
+    is_sold = $19,
+    registration_number = $20,
+    indication = $21,
+    notes = $22,
+    updated_by = $23,
     updated_at = now()
 WHERE id = $1
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, category, rack, is_sold,
+          active_ingredient, dosage_form, rack, is_sold,
           registration_number, indication, notes, created_at, created_by,
           updated_at, updated_by;

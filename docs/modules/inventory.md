@@ -28,7 +28,7 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 - Stock never goes negative by default; selling more than available is rejected with `INSUFFICIENT_STOCK` (a setting for backorder is deferred).
 - Every movement is posted together with its journal in the same transaction (see `post-journal` and `stock-movement` skills).
 - Corrections are reversing movements. No `UPDATE`/`DELETE` of movements.
-- **Column contract with `masterdata`:** `inventory_stock_movements.product_id` is read by `masterdata_product_has_stock_movements(p_product_id)` (created by the masterdata migration) to lock a product's smallest unit once it has any movement. Keep the column name. **Phase 2 must add an integration test that calls the function against the real table**, replacing the stub-based test in masterdata that exists only because the table does not yet exist.
+- **Column contract with `masterdata`:** `stock_movements.product_id` is read by `ms_product_has_stock_movements(p_product_id)` (created by the masterdata migration) to lock a product's smallest unit once it has any movement. Keep the column name. **Phase 2 must add an integration test that calls the function against the real table**, replacing the stub-based test in masterdata that exists only because the table does not yet exist.
 
 ## Public interface
 

@@ -164,7 +164,7 @@ func (h *Handler) UpdateUser(ctx context.Context, request gen.UpdateUserRequestO
 }
 
 // ResetUserPassword sets a new password for a user and revokes every session of
-// that user. The guard enforces identity.user.write.
+// that user. The guard enforces id.user.write.
 func (h *Handler) ResetUserPassword(ctx context.Context, request gen.ResetUserPasswordRequestObject) (gen.ResetUserPasswordResponseObject, error) {
 	if request.Body == nil {
 		return nil, domain.ErrValidation("body", "is required")

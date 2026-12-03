@@ -66,7 +66,7 @@ export function ContactDetailPage() {
         back={{ to: PATHS.masterdata.contacts.list, label: "Kontak" }}
         title={data.name}
         actions={
-          <PermissionGate permission="masterdata.contact.write">
+          <PermissionGate permission="ms.contact.write">
             <EditAction to={PATHS.masterdata.contacts.edit(data.id)} />
           </PermissionGate>
         }

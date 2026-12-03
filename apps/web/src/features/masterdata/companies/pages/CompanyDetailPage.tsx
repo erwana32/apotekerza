@@ -61,7 +61,7 @@ export function CompanyDetailPage() {
       <PageHeader
         title={data.name}
         actions={
-          <PermissionGate permission="masterdata.company.write">
+          <PermissionGate permission="ms.company.write">
             <EditAction to={PATHS.masterdata.companies.edit(data.id)} />
           </PermissionGate>
         }

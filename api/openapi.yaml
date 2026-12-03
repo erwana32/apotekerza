@@ -25,12 +25,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/login:
+  /api/v1/id/login:
     post:
       operationId: Login
       summary: Sign in and start a session
       description: Public. On success sets an HttpOnly session cookie and returns the current user.
-      x-permission: identity.session.write
+      x-permission: id.session.write
       x-public: true
       requestBody:
         required: true
@@ -50,23 +50,23 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/logout:
+  /api/v1/id/logout:
     post:
       operationId: Logout
       summary: End the current session
       description: Revokes the session cookie. Idempotent.
-      x-permission: identity.session.write
+      x-permission: id.session.write
       responses:
         '204':
           description: Signed out
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/me:
+  /api/v1/id/me:
     get:
       operationId: GetMe
       summary: Read the signed-in user
-      x-permission: identity.user.read
+      x-permission: id.user.read
       responses:
         '200':
           description: The current user
@@ -79,12 +79,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/me/password:
+  /api/v1/id/me/password:
     post:
       operationId: ChangeOwnPassword
       summary: Change your own password
       description: Verifies the current password, stores the new one, and revokes the user's other sessions; the session that made the request stays valid.
-      x-permission: identity.session.write
+      x-permission: id.session.write
       requestBody:
         required: true
         content:
@@ -99,11 +99,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/users:
+  /api/v1/id/users:
     get:
       operationId: ListUsers
       summary: List users
-      x-permission: identity.user.read
+      x-permission: id.user.read
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -124,7 +124,7 @@ paths:
     post:
       operationId: CreateUser
       summary: Create a user
-      x-permission: identity.user.write
+      x-permission: id.user.write
       requestBody:
         required: true
         content:
@@ -141,11 +141,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/users/{userId}:
+  /api/v1/id/users/{userId}:
     get:
       operationId: GetUser
       summary: Read one user
-      x-permission: identity.user.read
+      x-permission: id.user.read
       parameters:
         - $ref: '#/components/parameters/UserId'
       responses:
@@ -161,7 +161,7 @@ paths:
       operationId: UpdateUser
       summary: Update a user
       description: Changes the display name, the active flag, and optionally the group membership. A user is deactivated, never deleted. An update that would leave no active Administrator is refused with LAST_ADMINISTRATOR.
-      x-permission: identity.user.write
+      x-permission: id.user.write
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -180,12 +180,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/users/{userId}/password:
+  /api/v1/id/users/{userId}/password:
     post:
       operationId: ResetUserPassword
       summary: Reset a user's password
       description: An Administrator sets a new password and revokes every session of that user.
-      x-permission: identity.user.write
+      x-permission: id.user.write
       parameters:
         - $ref: '#/components/parameters/UserId'
       requestBody:
@@ -200,11 +200,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/access-groups:
+  /api/v1/id/access-groups:
     get:
       operationId: ListAccessGroups
       summary: List access groups
-      x-permission: identity.group.read
+      x-permission: id.group.read
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -225,7 +225,7 @@ paths:
     post:
       operationId: CreateAccessGroup
       summary: Create an access group
-      x-permission: identity.group.write
+      x-permission: id.group.write
       requestBody:
         required: true
         content:
@@ -242,11 +242,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/access-groups/{accessGroupId}:
+  /api/v1/id/access-groups/{accessGroupId}:
     get:
       operationId: GetAccessGroup
       summary: Read one access group
-      x-permission: identity.group.read
+      x-permission: id.group.read
       parameters:
         - $ref: '#/components/parameters/AccessGroupId'
       responses:
@@ -262,7 +262,7 @@ paths:
       operationId: UpdateAccessGroup
       summary: Update an access group and its permissions
       description: Replaces the permission set. The builtin Administrator group cannot be renamed or deactivated.
-      x-permission: identity.group.write
+      x-permission: id.group.write
       parameters:
         - $ref: '#/components/parameters/AccessGroupId'
       requestBody:
@@ -281,12 +281,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/permissions:
+  /api/v1/id/permissions:
     get:
       operationId: ListPermissions
       summary: List every permission the installation knows
       description: The registry read from api/openapi.yaml (x-permission values).
-      x-permission: identity.group.read
+      x-permission: id.group.read
       responses:
         '200':
           description: The permission registry
@@ -297,12 +297,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/identity/audit-events:
+  /api/v1/id/audit-events:
     get:
       operationId: ListAuditEvents
       summary: Read the audit trail
       description: Append-only audit trail and the source of per-document history (ADR-0010).
-      x-permission: identity.audit.read
+      x-permission: id.audit.read
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -327,12 +327,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/products:
+  /api/v1/ms/products:
     get:
       operationId: ListProducts
       summary: List products
       description: One page ordered by SKU. search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter.
-      x-permission: masterdata.product.read
+      x-permission: ms.product.read
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -357,6 +357,13 @@ paths:
           description: true for products that are sold (Dijual), false for those that are not
           schema:
             type: boolean
+        - name: categoryId
+          in: query
+          required: false
+          description: Only products that have this category
+          schema:
+            type: string
+            format: uuid
       responses:
         '200':
           description: One page of products
@@ -369,8 +376,8 @@ paths:
     post:
       operationId: CreateProduct
       summary: Create a product with its units
-      description: Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors and names unique per product. A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
-      x-permission: masterdata.product.write
+      description: Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors, each referring to an active unit of the unit master (unitId) used once per product (UNIT_NOT_FOUND, UNIT_INACTIVE, UNIT_NAME_DUPLICATE). categoryIds holds at most 3 active categories (PRODUCT_CATEGORY_NOT_FOUND, PRODUCT_CATEGORY_INACTIVE, PRODUCT_CATEGORY_LIMIT_EXCEEDED). A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
+      x-permission: ms.product.write
       requestBody:
         required: true
         content:
@@ -387,11 +394,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/products/{productId}:
+  /api/v1/ms/products/{productId}:
     get:
       operationId: GetProduct
       summary: Read one product with its units
-      x-permission: masterdata.product.read
+      x-permission: ms.product.read
       parameters:
         - $ref: '#/components/parameters/ProductId'
       responses:
@@ -406,8 +413,8 @@ paths:
     put:
       operationId: UpdateProduct
       summary: Update a product and replace its unit set
-      description: Full replace of the editable fields and the unit set. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
-      x-permission: masterdata.product.write
+      description: Full replace of the editable fields, the unit set, and the category set (an absent categoryIds clears it). A category or unit that is inactive is accepted only when the product already has it. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
+      x-permission: ms.product.write
       parameters:
         - $ref: '#/components/parameters/ProductId'
       requestBody:
@@ -426,12 +433,190 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/contacts:
+  /api/v1/ms/product-categories:
+    get:
+      operationId: ListProductCategories
+      summary: List product categorys
+      description: One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter.
+      x-permission: ms.category.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: One page of product categorys
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategoryList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: CreateProductCategory
+      summary: Create a product category
+      description: The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (PRODUCT_CATEGORY_NAME_TAKEN, 409). A product can have at most 3 categories, enforced when the product is saved.
+      x-permission: ms.category.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductCategoryRequest'
+      responses:
+        '201':
+          description: Created product category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/ms/product-categories/{productCategoryId}:
+    get:
+      operationId: GetProductCategory
+      summary: Read one product category
+      description: A missing product category, or one of another company, is PRODUCT_CATEGORY_NOT_FOUND (404).
+      x-permission: ms.category.read
+      parameters:
+        - $ref: '#/components/parameters/ProductCategoryId'
+      responses:
+        '200':
+          description: The product category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateProductCategory
+      summary: Update a product category
+      description: Full replace of the name and the active flag (PRODUCT_CATEGORY_NAME_TAKEN, 409 for a duplicate name; PRODUCT_CATEGORY_NOT_FOUND, 404). Renaming keeps every link to products. A product category is deactivated, never deleted; deactivating it does not remove it from products that already have it.
+      x-permission: ms.category.write
+      parameters:
+        - $ref: '#/components/parameters/ProductCategoryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductCategoryRequest'
+      responses:
+        '200':
+          description: Updated product category
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductCategory'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/ms/units:
+    get:
+      operationId: ListUnits
+      summary: List units
+      description: One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter.
+      x-permission: ms.unit.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: isActive
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: One page of units
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: CreateUnit
+      summary: Create a unit
+      description: The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (UNIT_NAME_TAKEN, 409). Units are seeded with a starter list; the conversion factor and the selling price live on the product unit row, not here.
+      x-permission: ms.unit.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUnitRequest'
+      responses:
+        '201':
+          description: Created unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unit'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/ms/units/{unitId}:
+    get:
+      operationId: GetUnit
+      summary: Read one unit
+      description: A missing unit, or one of another company, is UNIT_NOT_FOUND (404).
+      x-permission: ms.unit.read
+      parameters:
+        - $ref: '#/components/parameters/UnitId'
+      responses:
+        '200':
+          description: The unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unit'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateUnit
+      summary: Update a unit
+      description: Full replace of the name and the active flag (UNIT_NAME_TAKEN, 409 for a duplicate name; UNIT_NOT_FOUND, 404). Renaming keeps every link to products. A unit is deactivated, never deleted; deactivating it does not remove it from products that already have it.
+      x-permission: ms.unit.write
+      parameters:
+        - $ref: '#/components/parameters/UnitId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUnitRequest'
+      responses:
+        '200':
+          description: Updated unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unit'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/ms/contacts:
     get:
       operationId: ListContacts
       summary: List contacts
       description: One page ordered by name, case-insensitively. A filter that is absent means no filter.
-      x-permission: masterdata.contact.read
+      x-permission: ms.contact.read
       parameters:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
@@ -468,7 +653,7 @@ paths:
       operationId: CreateContact
       summary: Create a contact
       description: A contact is a supplier, a customer, or both. Only a supplier can be a PBF. Patients and doctors are not contacts.
-      x-permission: masterdata.contact.write
+      x-permission: ms.contact.write
       requestBody:
         required: true
         content:
@@ -485,11 +670,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/contacts/{contactId}:
+  /api/v1/ms/contacts/{contactId}:
     get:
       operationId: GetContact
       summary: Read one contact
-      x-permission: masterdata.contact.read
+      x-permission: ms.contact.read
       parameters:
         - $ref: '#/components/parameters/ContactId'
       responses:
@@ -505,7 +690,7 @@ paths:
       operationId: UpdateContact
       summary: Update a contact
       description: Full replace. Deactivating a contact sets isActive false; a contact is never deleted.
-      x-permission: masterdata.contact.write
+      x-permission: ms.contact.write
       parameters:
         - $ref: '#/components/parameters/ContactId'
       requestBody:
@@ -524,12 +709,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/tax-rules:
+  /api/v1/ms/tax-rules:
     get:
       operationId: ListTaxRules
       summary: List every tax rule
       description: Not paged; the tax rule set is small configuration data.
-      x-permission: masterdata.tax.read
+      x-permission: ms.tax.read
       responses:
         '200':
           description: Every tax rule, ordered by name
@@ -543,7 +728,7 @@ paths:
       operationId: CreateTaxRule
       summary: Create a tax rule
       description: The name is unique case-insensitively. The rate is the percent the user types (11.00 for 11%).
-      x-permission: masterdata.tax.write
+      x-permission: ms.tax.write
       requestBody:
         required: true
         content:
@@ -560,11 +745,11 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/tax-rules/{taxRuleId}:
+  /api/v1/ms/tax-rules/{taxRuleId}:
     get:
       operationId: GetTaxRule
       summary: Read one tax rule
-      x-permission: masterdata.tax.read
+      x-permission: ms.tax.read
       parameters:
         - $ref: '#/components/parameters/TaxRuleId'
       responses:
@@ -580,7 +765,7 @@ paths:
       operationId: UpdateTaxRule
       summary: Update a tax rule
       description: Full replace. Products that point at the rule use the new rate; the rate is never copied onto a product. A tax rule is deactivated, never deleted.
-      x-permission: masterdata.tax.write
+      x-permission: ms.tax.write
       parameters:
         - $ref: '#/components/parameters/TaxRuleId'
       requestBody:
@@ -599,12 +784,12 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
-  /api/v1/masterdata/companies/{companyId}:
+  /api/v1/ms/companies/{companyId}:
     get:
       operationId: GetCompany
       summary: Read one company
       description: Version 1 has one company, the default company of the installation. The web app passes the company id from the session.
-      x-permission: masterdata.company.read
+      x-permission: ms.company.read
       parameters:
         - $ref: '#/components/parameters/CompanyId'
       responses:
@@ -620,7 +805,7 @@ paths:
       operationId: UpdateCompany
       summary: Update a company
       description: Full replace of the editable fields. The licence number (SIA) and the APJ details (name, SIPA, STRA) are the pharmacy's identity on printed documents; documents snapshot them when confirmed, so a later change never rewrites an old document (ADR-0010). Branch creation is deferred, so parentId is not editable here.
-      x-permission: masterdata.company.write
+      x-permission: ms.company.write
       parameters:
         - $ref: '#/components/parameters/CompanyId'
       requestBody:
@@ -676,6 +861,20 @@ components:
 
     ProductId:
       name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProductCategoryId:
+      name: productCategoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UnitId:
+      name: unitId
       in: path
       required: true
       schema:
@@ -1005,16 +1204,16 @@ components:
 
     ProductUnitInput:
       type: object
-      required: [unitName, conversionFactor, sellingPriceAmount]
+      required: [unitId, conversionFactor, sellingPriceAmount]
       properties:
         id:
           type: string
           format: uuid
           description: Present on update to keep an existing unit row; ignored on create
-        unitName:
+        unitId:
           type: string
-          minLength: 1
-          description: Unique per product, case-insensitively
+          format: uuid
+          description: A unit of the unit master (Satuan); unique per product
         conversionFactor:
           type: integer
           minimum: 1
@@ -1024,13 +1223,17 @@ components:
 
     ProductUnit:
       type: object
-      required: [id, unitName, conversionFactor, sellingPriceAmount]
+      required: [id, unitId, unitName, conversionFactor, sellingPriceAmount]
       properties:
         id:
           type: string
           format: uuid
+        unitId:
+          type: string
+          format: uuid
         unitName:
           type: string
+          description: The name of the unit in the unit master
         conversionFactor:
           type: integer
         sellingPriceAmount:
@@ -1038,7 +1241,7 @@ components:
 
     Product:
       type: object
-      required: [id, code, name, productType, requiresPrescription, tracksBatch, referenceCostAmount, buyPeriodDays, isSold, units, createdAt, updatedAt]
+      required: [id, code, name, productType, requiresPrescription, tracksBatch, referenceCostAmount, buyPeriodDays, isSold, categories, units, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -1079,8 +1282,11 @@ components:
           type: string
         dosageForm:
           type: string
-        category:
-          type: string
+        categories:
+          type: array
+          description: The product's categories, ordered by name; may be empty
+          items:
+            $ref: '#/components/schemas/ProductCategoryRef'
         rack:
           type: string
         isSold:
@@ -1150,8 +1356,14 @@ components:
           type: string
         dosageForm:
           type: string
-        category:
-          type: string
+        categoryIds:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          description: Categories from the category master; at most 3, active, absent means none
+          items:
+            type: string
+            format: uuid
         rack:
           type: string
         isSold:
@@ -1211,8 +1423,14 @@ components:
           type: string
         dosageForm:
           type: string
-        category:
-          type: string
+        categoryIds:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          description: Categories from the category master; at most 3, active, absent means none
+          items:
+            type: string
+            format: uuid
         rack:
           type: string
         isSold:
@@ -1237,6 +1455,128 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Product'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
+
+    ProductCategoryRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    ProductCategory:
+      type: object
+      required: [id, name, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    CreateProductCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Trimmed by the server; unique per company, case-insensitively
+
+    UpdateProductCategoryRequest:
+      type: object
+      description: Full replace of the name and the active flag.
+      required: [name, isActive]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        isActive:
+          type: boolean
+
+    ProductCategoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductCategory'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
+
+    Unit:
+      type: object
+      required: [id, name, isActive, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+
+    CreateUnitRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Trimmed by the server; unique per company, case-insensitively
+
+    UpdateUnitRequest:
+      type: object
+      description: Full replace of the name and the active flag.
+      required: [name, isActive]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        isActive:
+          type: boolean
+
+    UnitList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unit'
         nextCursor:
           type: string
           description: Opaque cursor for the next page; absent on the last page

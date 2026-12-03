@@ -13,7 +13,7 @@ export function useChangeOwnPassword() {
     mutationFn: async (body: components["schemas"]["ChangeOwnPasswordRequest"]) => {
       // unwrap throws the ApiError of a failed answer (a wrong current password is INVALID_CREDENTIALS);
       // without it a failure would be taken for a success.
-      await unwrap(await api.POST("/api/v1/identity/me/password", { body }));
+      await unwrap(await api.POST("/api/v1/id/me/password", { body }));
     },
   });
 }

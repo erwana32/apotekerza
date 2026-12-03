@@ -20,7 +20,7 @@ export type AccountMenuProps = {
 /**
  * AccountMenu is the signed-in user's menu in the top bar: the initial and name
  * open a small panel with who is signed in, "Ubah kata sandi" (only with
- * `identity.session.write`; it opens a dialog, not a page), and "Keluar". It is a disclosure button, not an
+ * `id.session.write`; it opens a dialog, not a page), and "Keluar". It is a disclosure button, not an
  * ARIA menu: every entry is an ordinary link or button in the tab order. It
  * closes with Escape (focus returns to the button), a click outside, or a move
  * to another screen. Logging out clears the local session even if the server
@@ -117,7 +117,7 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
             </div>
           </div>
           <div className="my-1 border-t border-line" />
-          {hasPermission("identity.session.write") && (
+          {hasPermission("id.session.write") && (
             <button
               type="button"
               onClick={() => {

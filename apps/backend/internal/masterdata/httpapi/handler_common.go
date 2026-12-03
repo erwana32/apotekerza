@@ -80,13 +80,18 @@ func productInput(body productBody) (app.ProductInput, error) {
 		BuyPeriodDays:        0,
 		ActiveIngredient:     body.ActiveIngredient,
 		DosageForm:           body.DosageForm,
-		Category:             body.Category,
 		Rack:                 body.Rack,
 		IsSold:               body.IsSold,
 		RegistrationNumber:   body.RegistrationNumber,
 		Indication:           body.Indication,
 		Notes:                body.Notes,
 		Units:                make([]app.ProductUnitInput, 0, len(body.Units)),
+	}
+	if body.CategoryIds != nil {
+		in.CategoryIDs = make([]uuid.UUID, 0, len(*body.CategoryIds))
+		for _, id := range *body.CategoryIds {
+			in.CategoryIDs = append(in.CategoryIDs, uuid.UUID(id))
+		}
 	}
 	if body.BuyPeriodDays != nil {
 		in.BuyPeriodDays = *body.BuyPeriodDays
@@ -126,7 +131,7 @@ func productInput(body productBody) (app.ProductInput, error) {
 			return app.ProductInput{}, err
 		}
 		inputUnit := app.ProductUnitInput{
-			Name:             unit.UnitName,
+			UnitID:           uuid.UUID(unit.UnitId),
 			ConversionFactor: unit.ConversionFactor,
 			SellingPrice:     price,
 		}
@@ -136,6 +141,27 @@ func productInput(body productBody) (app.ProductInput, error) {
 		in.Units = append(in.Units, inputUnit)
 	}
 	return in, nil
+}
+
+// masterCreateInput and masterUpdateInput map the one or two fields of a small
+// master request. A create has no active flag: the entry starts active.
+func masterCreateInput(name string) app.MasterInput {
+	return app.MasterInput{Name: name, IsActive: true}
+}
+
+func masterUpdateInput(name string, isActive bool) app.MasterInput {
+	return app.MasterInput{Name: name, IsActive: isActive}
+}
+
+// masterListInput maps the list parameters both small masters share; nil means no
+// filter and is passed through as nil, not as false.
+func masterListInput(limit *gen.Limit, cursor *gen.Cursor, search *string, isActive *bool) app.ListMastersInput {
+	return app.ListMastersInput{
+		Limit:    limitOrDefault(limit),
+		Cursor:   cursorOrEmpty(cursor),
+		Search:   stringOrEmpty(search),
+		IsActive: isActive,
+	}
 }
 
 func contactInput(body *gen.CreateContactRequest) app.ContactInput {

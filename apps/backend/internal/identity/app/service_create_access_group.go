@@ -98,7 +98,7 @@ func (s *Service) GetAccessGroup(ctx context.Context, id uuid.UUID) (domain.Acce
 	if err != nil {
 		return domain.AccessGroup{}, asDomainError(err)
 	}
-	return toDomainGroup(row.IdentityAccessGroup, permissions, row.CreatedByName, row.UpdatedByName), nil
+	return toDomainGroup(row.IDAccessGroup, permissions, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // AccessGroupPage is one page of groups plus the cursor for the next page.
@@ -135,19 +135,19 @@ func (s *Service) ListAccessGroups(ctx context.Context, limit int, search, curso
 	page := AccessGroupPage{}
 	if len(rows) > limit {
 		rows = rows[:limit]
-		next := rows[len(rows)-1].IdentityAccessGroup.Name
+		next := rows[len(rows)-1].IDAccessGroup.Name
 		encoded := encodeCursor(next)
 		page.NextCursor = &encoded
 	}
 
 	queries := store.New(s.pool)
 	for _, row := range rows {
-		permissions, err := queries.ListGroupPermissions(ctx, row.IdentityAccessGroup.ID)
+		permissions, err := queries.ListGroupPermissions(ctx, row.IDAccessGroup.ID)
 		if err != nil {
 			return AccessGroupPage{}, asDomainError(err)
 		}
 		page.Items = append(page.Items,
-			toDomainGroup(row.IdentityAccessGroup, permissions, row.CreatedByName, row.UpdatedByName))
+			toDomainGroup(row.IDAccessGroup, permissions, row.CreatedByName, row.UpdatedByName))
 	}
 	return page, nil
 }
@@ -190,7 +190,7 @@ func (s *Service) UpdateAccessGroup(ctx context.Context, actor *SessionContext, 
 		if err != nil {
 			return err
 		}
-		before := beforeRow.IdentityAccessGroup
+		before := beforeRow.IDAccessGroup
 
 		if before.IsBuiltin && (before.Name != name || !in.IsActive || in.Permissions != nil) {
 			return domain.ErrBuiltinGroupImmutable
@@ -304,7 +304,7 @@ func (s *Service) validatePermissions(wanted []string) ([]string, error) {
 }
 
 // toDomainGroup converts a stored row plus its permissions.
-func toDomainGroup(group gen.IdentityAccessGroup, permissions []string, createdByName, updatedByName *string) domain.AccessGroup {
+func toDomainGroup(group gen.IDAccessGroup, permissions []string, createdByName, updatedByName *string) domain.AccessGroup {
 	return domain.AccessGroup{
 		ID:          group.ID,
 		Name:        group.Name,

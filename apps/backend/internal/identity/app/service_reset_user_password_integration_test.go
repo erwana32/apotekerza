@@ -99,7 +99,7 @@ func TestResetUserPassword_AuditNamesFieldOnlyAndRecordsActor(t *testing.T) {
 	var changes string
 	var actorID *uuid.UUID
 	if err := pool.QueryRow(ctx,
-		`SELECT changes::text, actor_user_id FROM identity_audit_log
+		`SELECT changes::text, actor_user_id FROM id_audit_log
 		 WHERE entity = 'user' AND entity_id = $1
 		 ORDER BY id DESC LIMIT 1`, target.ID).Scan(&changes, &actorID); err != nil {
 		t.Fatalf("read audit row: %v", err)

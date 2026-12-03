@@ -42,7 +42,7 @@ type StatusFilter = "all" | "active" | "inactive";
  */
 export function UserListPage() {
   const { hasPermission } = useAuth();
-  const canReadGroups = hasPermission("identity.group.read");
+  const canReadGroups = hasPermission("id.group.read");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const debouncedSearch = useDebouncedValue(search);
@@ -89,7 +89,7 @@ export function UserListPage() {
       <PageHeader
         title="Pengguna"
         actions={
-          <PermissionGate permission="identity.user.write">
+          <PermissionGate permission="id.user.write">
             <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" />
           </PermissionGate>
         }
@@ -152,7 +152,7 @@ export function UserListPage() {
                   setStatus("all");
                 }}
                 create={
-                  <PermissionGate permission="identity.user.write">
+                  <PermissionGate permission="id.user.write">
                     <CreateAction to={PATHS.identity.users.create} label="Pengguna baru" variant="secondary" />
                   </PermissionGate>
                 }
@@ -189,7 +189,7 @@ export function UserListPage() {
                       </TableCell>
                       <TableCell>{formatDateTime(user.updatedAt)}</TableCell>
                       <TableCell className="text-right">
-                        <PermissionGate permission="identity.user.write">
+                        <PermissionGate permission="id.user.write">
                           <EditAction compact to={PATHS.identity.users.edit(user.id)} subject={user.displayName} />
                         </PermissionGate>
                       </TableCell>

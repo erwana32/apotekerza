@@ -29,7 +29,7 @@ func (q *Queries) GetTaxRuleByID(ctx context.Context, id uuid.UUID) (domain.TaxR
 	if err != nil {
 		return domain.TaxRule{}, fmt.Errorf("store: get tax rule by id: %w", err)
 	}
-	return taxRuleFromRow(row.MasterdataTaxRule, row.CreatedByName, row.UpdatedByName), nil
+	return taxRuleFromRow(row.MsTaxRule, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // ListTaxRules returns every tax rule ordered by name. The set is small
@@ -41,7 +41,7 @@ func (q *Queries) ListTaxRules(ctx context.Context) ([]domain.TaxRule, error) {
 	}
 	rules := make([]domain.TaxRule, 0, len(rows))
 	for _, row := range rows {
-		rules = append(rules, taxRuleFromRow(row.MasterdataTaxRule, row.CreatedByName, row.UpdatedByName))
+		rules = append(rules, taxRuleFromRow(row.MsTaxRule, row.CreatedByName, row.UpdatedByName))
 	}
 	return rules, nil
 }
@@ -50,7 +50,7 @@ func (q *Queries) ListTaxRules(ctx context.Context) ([]domain.TaxRule, error) {
 // ErrTaxRuleNameTaken.
 func (q *Queries) InsertTaxRule(ctx context.Context, params gen.InsertTaxRuleParams) (domain.TaxRule, error) {
 	row, err := q.Queries.InsertTaxRule(ctx, params)
-	if isUniqueViolation(err, "masterdata_tax_rules_name_key") {
+	if isUniqueViolation(err, "ms_tax_rules_name_key") {
 		return domain.TaxRule{}, fmt.Errorf("store: %w", ErrTaxRuleNameTaken)
 	}
 	if err != nil {
@@ -65,7 +65,7 @@ func (q *Queries) UpdateTaxRule(ctx context.Context, params gen.UpdateTaxRulePar
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.TaxRule{}, fmt.Errorf("store: tax rule %s: %w", params.ID, ErrTaxRuleNotFound)
 	}
-	if isUniqueViolation(err, "masterdata_tax_rules_name_key") {
+	if isUniqueViolation(err, "ms_tax_rules_name_key") {
 		return domain.TaxRule{}, fmt.Errorf("store: %w", ErrTaxRuleNameTaken)
 	}
 	if err != nil {
@@ -75,7 +75,7 @@ func (q *Queries) UpdateTaxRule(ctx context.Context, params gen.UpdateTaxRulePar
 }
 
 // taxRuleFromRow converts a stored row to the domain type.
-func taxRuleFromRow(row gen.MasterdataTaxRule, createdByName, updatedByName *string) domain.TaxRule {
+func taxRuleFromRow(row gen.MsTaxRule, createdByName, updatedByName *string) domain.TaxRule {
 	return domain.TaxRule{
 		ID:          row.ID,
 		Name:        row.Name,

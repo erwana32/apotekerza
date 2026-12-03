@@ -56,8 +56,8 @@ func TestUpdateUser_RecordsGroupMembershipChangesInAudit(t *testing.T) {
 		t.Fatalf("create user: %v", err)
 	}
 
-	first := newGroup(t, service, "Kasir", "identity.user.read")
-	second := newGroup(t, service, "Gudang", "identity.group.read")
+	first := newGroup(t, service, "Kasir", "id.user.read")
+	second := newGroup(t, service, "Gudang", "id.group.read")
 	wantBoth := sortedIDs(first, second)
 	// The actor must be a stored user (the audit row has a foreign key).
 	actorUser := newUser(t, service, "audit.aktor", nil)
@@ -142,8 +142,8 @@ func TestUpdateUser_UnchangedAndOmittedGroupsRecordNoAuditKey(t *testing.T) {
 	ctx := context.Background()
 	service, pool := newService(t)
 
-	first := newGroup(t, service, "Kasir", "identity.user.read")
-	second := newGroup(t, service, "Gudang", "identity.group.read")
+	first := newGroup(t, service, "Kasir", "id.user.read")
+	second := newGroup(t, service, "Gudang", "id.group.read")
 
 	companyID := ids.DefaultCompanyID
 	user, err := service.CreateUser(ctx, nil, app.CreateUserInput{

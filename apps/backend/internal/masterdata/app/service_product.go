@@ -19,7 +19,7 @@ import (
 // the row (and any reference to it) keeps its identity.
 type ProductUnitInput struct {
 	ID               uuid.UUID
-	Name             string
+	UnitID           uuid.UUID
 	ConversionFactor int
 	SellingPrice     money.Money
 }
@@ -44,13 +44,15 @@ type ProductInput struct {
 	BuyPeriodDays        int
 	ActiveIngredient     *string
 	DosageForm           *string
-	Category             *string
 	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
 	Indication           *string
 	Notes                *string
-	Units                []ProductUnitInput
+	// CategoryIDs is the full set of categories of the product (at most 3); an
+	// absent set clears them.
+	CategoryIDs []uuid.UUID
+	Units       []ProductUnitInput
 }
 
 // normalized trims every text field, uppercases the SKU, and turns an empty
@@ -63,7 +65,6 @@ func (in ProductInput) normalized() ProductInput {
 	in.Barcode = optionalText(in.Barcode)
 	in.ActiveIngredient = optionalText(in.ActiveIngredient)
 	in.DosageForm = optionalText(in.DosageForm)
-	in.Category = optionalText(in.Category)
 	in.Rack = optionalText(in.Rack)
 	in.RegistrationNumber = optionalText(in.RegistrationNumber)
 	in.Indication = optionalText(in.Indication)
@@ -73,7 +74,7 @@ func (in ProductInput) normalized() ProductInput {
 	for i, unit := range in.Units {
 		units[i] = ProductUnitInput{
 			ID:               unit.ID,
-			Name:             strings.TrimSpace(unit.Name),
+			UnitID:           unit.UnitID,
 			ConversionFactor: unit.ConversionFactor,
 			SellingPrice:     unit.SellingPrice,
 		}
@@ -90,7 +91,7 @@ func (in ProductInput) toDomain(productID uuid.UUID) domain.Product {
 		units = append(units, domain.ProductUnit{
 			ID:               unit.ID,
 			ProductID:        productID,
-			Name:             unit.Name,
+			UnitID:           unit.UnitID,
 			ConversionFactor: unit.ConversionFactor,
 			SellingPrice:     unit.SellingPrice,
 		})
@@ -113,7 +114,6 @@ func (in ProductInput) toDomain(productID uuid.UUID) domain.Product {
 		BuyPeriodDays:        in.BuyPeriodDays,
 		ActiveIngredient:     in.ActiveIngredient,
 		DosageForm:           in.DosageForm,
-		Category:             in.Category,
 		Rack:                 in.Rack,
 		IsSold:               in.IsSold,
 		RegistrationNumber:   in.RegistrationNumber,
@@ -137,15 +137,15 @@ func productStoreError(err error) error {
 	return err
 }
 
-// unitStoreError maps a unit store sentinel and names the offending unit.
-func unitStoreError(err error, unitName string) error {
+// unitStoreError maps a unit store sentinel and reports the offending unit by id.
+func unitStoreError(err error, unitID uuid.UUID) error {
 	switch {
 	case errors.Is(err, store.ErrUnitNameDuplicate):
-		return domain.ErrUnitNameDuplicate.WithDetail("unitName", unitName)
+		return domain.ErrUnitNameDuplicate.WithDetail("unitId", unitID.String())
 	case errors.Is(err, store.ErrDuplicateSmallestUnit):
 		return domain.ErrDuplicateSmallestUnit
 	case errors.Is(err, store.ErrUnitNotFound):
-		return domain.ErrValidation("units", "unit "+unitName+" does not exist")
+		return domain.ErrValidation("units", "unit "+unitID.String()+" does not exist")
 	}
 	return err
 }
@@ -188,7 +188,6 @@ func insertProductParams(p domain.Product, by *uuid.UUID) gen.InsertProductParam
 		BuyPeriodDays:        int32(p.BuyPeriodDays),
 		ActiveIngredient:     p.ActiveIngredient,
 		DosageForm:           p.DosageForm,
-		Category:             p.Category,
 		Rack:                 p.Rack,
 		IsSold:               p.IsSold,
 		RegistrationNumber:   p.RegistrationNumber,
@@ -221,7 +220,6 @@ func updateProductParams(p domain.Product, by *uuid.UUID) gen.UpdateProductParam
 		BuyPeriodDays:        insert.BuyPeriodDays,
 		ActiveIngredient:     insert.ActiveIngredient,
 		DosageForm:           insert.DosageForm,
-		Category:             insert.Category,
 		Rack:                 insert.Rack,
 		IsSold:               insert.IsSold,
 		RegistrationNumber:   insert.RegistrationNumber,
@@ -236,7 +234,7 @@ func insertProductUnitParams(unit domain.ProductUnit, by *uuid.UUID) gen.InsertP
 	return gen.InsertProductUnitParams{
 		ID:                 unit.ID,
 		ProductID:          unit.ProductID,
-		UnitName:           unit.Name,
+		UnitID:             unit.UnitID,
 		ConversionFactor:   int32(unit.ConversionFactor),
 		SellingPriceAmount: unit.SellingPrice.Decimal,
 		CreatedBy:          by,
@@ -250,7 +248,7 @@ func insertProductUnitParams(unit domain.ProductUnit, by *uuid.UUID) gen.InsertP
 func updateProductUnitParams(unit domain.ProductUnit, by *uuid.UUID) gen.UpdateProductUnitParams {
 	return gen.UpdateProductUnitParams{
 		ID:                 unit.ID,
-		UnitName:           unit.Name,
+		UnitID:             unit.UnitID,
 		ConversionFactor:   int32(unit.ConversionFactor),
 		SellingPriceAmount: unit.SellingPrice.Decimal,
 		UpdatedBy:          by,
@@ -277,7 +275,7 @@ func productAuditChanges(before, after domain.Product) map[string]any {
 	change(changes, "buyPeriodDays", before.BuyPeriodDays, after.BuyPeriodDays)
 	diffOptional(changes, "activeIngredient", before.ActiveIngredient, after.ActiveIngredient)
 	diffOptional(changes, "dosageForm", before.DosageForm, after.DosageForm)
-	diffOptional(changes, "category", before.Category, after.Category)
+	change(changes, "categories", categoryNames(before.Categories), categoryNames(after.Categories))
 	diffOptional(changes, "rack", before.Rack, after.Rack)
 	change(changes, "isSold", before.IsSold, after.IsSold)
 	diffOptional(changes, "registrationNumber", before.RegistrationNumber, after.RegistrationNumber)
@@ -291,7 +289,9 @@ func productAuditChanges(before, after domain.Product) map[string]any {
 }
 
 // unitAuditChanges describes the unit set. A price move is recorded per unit as
-// the unit name plus from → to, so the history shows which price moved.
+// the unit name plus from → to, so the history shows which price moved. A row
+// that moves to another unit of the master is recorded as the old name → the new
+// name; a rename of the master entry itself is not a product change.
 func unitAuditChanges(before, after []domain.ProductUnit) map[string]any {
 	changes := map[string]any{}
 	if len(before) == 0 {
@@ -315,7 +315,7 @@ func unitAuditChanges(before, after []domain.ProductUnit) map[string]any {
 			added = append(added, unit.Name)
 			continue
 		}
-		if old.Name != unit.Name {
+		if old.UnitID != unit.UnitID {
 			changes["unitName."+old.Name] = map[string]any{"from": old.Name, "to": unit.Name}
 		}
 		change(changes, "conversionFactor."+unit.Name, old.ConversionFactor, unit.ConversionFactor)

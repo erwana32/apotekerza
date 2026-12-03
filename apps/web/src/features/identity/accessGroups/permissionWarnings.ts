@@ -9,9 +9,9 @@
  * the note above the checklist say that it is Administrator-level.
  */
 export const PERMISSION_WARNINGS: Record<string, string> = {
-  "identity.user.write":
+  "id.user.write":
     "Dapat mengatur ulang kata sandi dan mengubah grup pengguna mana pun.",
-  "identity.group.write":
+  "id.group.write":
     "Dapat mengubah izin grup mana pun, termasuk grupnya sendiri.",
 };
 

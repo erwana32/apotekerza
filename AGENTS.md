@@ -44,7 +44,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 
 ## Hard rules
 
-1. **Module boundaries (ADR-0001).** In Go, a module calls another module only through that module's `module.go`, and never imports another module's `domain/`, `app/`, `httpapi/`, or `store/`. In SQL there is **one schema** and tables are prefixed by module (`inventory_stock_batches`); queries may read, join, and write tables of other modules, and foreign keys may point to any table. Prefer posting through `finance.PostJournal` and the inventory functions so their checks run (convention, not enforced).
+1. **Module boundaries (ADR-0001).** In Go, a module calls another module only through that module's `module.go`, and never imports another module's `domain/`, `app/`, `httpapi/`, or `store/`. In SQL there is **one schema** and tables are prefixed by module (`stock_batches`); queries may read, join, and write tables of other modules, and foreign keys may point to any table. Prefer posting through `finance.PostJournal` and the inventory functions so their checks run (convention, not enforced).
 2. **The ledger and the stock book are append-only.** Corrections and voids are reversing journals or reversing stock movements. Never `UPDATE` or `DELETE` journal or stock movement rows; database triggers enforce it whichever module writes (ADR-0004, ADR-0001).
 3. **Money is never `float`.** Database `numeric`, Go `decimal`. Item quantities are `numeric` too.
 4. **Spec-first.** Change `api/openapi.yaml` first, run `make gen`, then write handlers and the client.
@@ -56,7 +56,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 10. **Patient data is sensitive.** Never put personal data in logs, tests, examples, or docs. Use invented data.
 11. **Do not add modules, large dependencies, or features outside the list** in `docs/architecture.md` without the developer's approval. Deferred features are listed there.
 12. **Do not invent pharmacy regulations** (narcotics, psychotropics, prescription retention, tax). Write them as assumptions and mark them `Needs APJ confirmation` in the module doc.
-13. **Scope is `company` only (Odoo style, ADR-0001).** One pharmacy (apotek) is one `company` (table `masterdata_companies`, column `company_id`); a branch (cabang) is a child company (`parent_id`), and a legal entity owning several pharmacies is their parent company. There is no `store`, `store_id`, or `branch_id`. (`store/` is only the name of the Go data-access folder.)
+13. **Scope is `company` only (Odoo style, ADR-0001).** One pharmacy (apotek) is one `company` (table `ms_companies`, column `company_id`); a branch (cabang) is a child company (`parent_id`), and a legal entity owning several pharmacies is their parent company. There is no `store`, `store_id`, or `branch_id`. (`store/` is only the name of the Go data-access folder.)
 14. **Documents follow ADR-0010.** Status from `draft`, `confirmed`, `posted`, `cancelled`; a draft never creates journal lines or stock movements; confirmed and posted documents are immutable and cancelled by a reversing document; the server assigns the number when the document leaves `draft`.
 
 ## Read first before touching

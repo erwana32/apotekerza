@@ -30,7 +30,7 @@ export function useAccessGroupOptions(enabled = true) {
     queryFn: async () =>
       (
         await unwrap(
-          await api.GET("/api/v1/identity/access-groups", {
+          await api.GET("/api/v1/id/access-groups", {
             params: { query: { limit: OPTIONS_PAGE_SIZE } },
           }),
         )
@@ -46,7 +46,7 @@ export function useAccessGroupList(search: string) {
     queryKey: accessGroupKeys.list(search),
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/identity/access-groups", {
+        await api.GET("/api/v1/id/access-groups", {
           params: {
             query: {
               limit: PAGE_SIZE,
@@ -67,7 +67,7 @@ export function useAccessGroup(accessGroupId: string) {
     queryKey: accessGroupKeys.detail(accessGroupId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/identity/access-groups/{accessGroupId}", {
+        await api.GET("/api/v1/id/access-groups/{accessGroupId}", {
           params: { path: { accessGroupId } },
         }),
       ),
@@ -80,7 +80,7 @@ export function useCreateAccessGroup() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: components["schemas"]["CreateAccessGroupRequest"]) =>
-      unwrap(await api.POST("/api/v1/identity/access-groups", { body })),
+      unwrap(await api.POST("/api/v1/id/access-groups", { body })),
     onSuccess: (group) => {
       queryClient.setQueryData(accessGroupKeys.detail(group.id), group);
       void queryClient.invalidateQueries({ queryKey: accessGroupKeys.all });
@@ -94,7 +94,7 @@ export function useUpdateAccessGroup(accessGroupId: string) {
   return useMutation({
     mutationFn: async (body: components["schemas"]["UpdateAccessGroupRequest"]) =>
       unwrap(
-        await api.PATCH("/api/v1/identity/access-groups/{accessGroupId}", {
+        await api.PATCH("/api/v1/id/access-groups/{accessGroupId}", {
           params: { path: { accessGroupId } },
           body,
         }),

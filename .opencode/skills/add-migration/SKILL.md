@@ -25,7 +25,7 @@ Start from what `docs/modules/<module>.md` already says about the entity. Wait f
 1. Read `apps/backend/AGENTS.md` and the module doc.
 2. Create `apps/backend/migrations/<timestamp>_<module>_<description>.sql` (e.g. `20261124120000_inventory_create_stock_batches.sql`). Use goose `-- +goose Up` / `-- +goose Down` sections.
 3. Rules for the SQL:
-   - All objects live in the single `public` schema. Table names are `<module>_<plural_name>` (`inventory_stock_batches`), the prefix being the owning module (ADR-0001). Foreign keys may point to tables of other modules (`ON DELETE RESTRICT` by default).
+   - All objects live in the single `public` schema. Table names are `<module>_<plural_name>` (`stock_batches`), the prefix being the owning module (ADR-0001). Foreign keys may point to tables of other modules (`ON DELETE RESTRICT` by default).
    - Tables plural `snake_case`; primary key `id` (UUIDv7); foreign keys `<entity>_id`; scope column is `company_id` only: documents and their lines, operational data, users, and the audit log carry it; access groups, link tables, session tokens, and (version 1) products and contacts do not. No `store_id`, no `branch_id`.
    - `created_at`, `updated_at` as `timestamptz`.
    - Money `numeric(18,2)` named `*_amount`; quantities `numeric(18,4)`. Never `float`.

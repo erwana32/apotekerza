@@ -26,7 +26,7 @@ func (q *Queries) GetContactByID(ctx context.Context, id uuid.UUID) (domain.Cont
 	if err != nil {
 		return domain.Contact{}, fmt.Errorf("store: get contact by id: %w", err)
 	}
-	return contactFromRow(row.MasterdataContact, row.CreatedByName, row.UpdatedByName), nil
+	return contactFromRow(row.MsContact, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // ListContacts returns one page ordered by lower(name), id. The caller passes
@@ -39,7 +39,7 @@ func (q *Queries) ListContacts(ctx context.Context, params gen.ListContactsParam
 	}
 	contacts := make([]domain.Contact, 0, len(rows))
 	for _, row := range rows {
-		contacts = append(contacts, contactFromRow(row.MasterdataContact, row.CreatedByName, row.UpdatedByName))
+		contacts = append(contacts, contactFromRow(row.MsContact, row.CreatedByName, row.UpdatedByName))
 	}
 	return contacts, nil
 }
@@ -66,7 +66,7 @@ func (q *Queries) UpdateContact(ctx context.Context, params gen.UpdateContactPar
 }
 
 // contactFromRow converts a stored row to the domain type.
-func contactFromRow(row gen.MasterdataContact, createdByName, updatedByName *string) domain.Contact {
+func contactFromRow(row gen.MsContact, createdByName, updatedByName *string) domain.Contact {
 	return domain.Contact{
 		ID:         row.ID,
 		IsSupplier: row.IsSupplier,

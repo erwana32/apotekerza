@@ -44,9 +44,13 @@ function scaledDecimal(value: string, decimals: number): bigint {
   );
 }
 
+/** The most categories one product may have (decided 2026-12-03; the API enforces it too). */
+export const MAX_CATEGORIES = 3;
+
 const unitSchema = z.object({
   id: z.string().optional(),
-  unitName: z.string().trim().min(1, "Nama satuan wajib diisi."),
+  /** The id of an entry of the unit master (Satuan); the name lives in the master, not on the row. */
+  unitId: z.string().min(1, "Satuan wajib dipilih."),
   conversionFactor: z
     .number({ error: "Faktor konversi harus berupa angka bulat." })
     .int("Faktor konversi harus bilangan bulat.")
@@ -77,7 +81,9 @@ export const productFormSchema = z
     buyPeriodDays: z.number({ error: "Periode beli harus berupa angka bulat." }).int("Periode beli harus bilangan bulat.").min(0, "Periode beli tidak boleh negatif."),
     activeIngredient: z.string(),
     dosageForm: z.string(),
-    category: z.string(),
+    categoryIds: z
+      .array(z.string())
+      .max(MAX_CATEGORIES, `Satu produk paling banyak punya ${MAX_CATEGORIES} kategori.`),
     rack: z.string(),
     isSold: z.boolean(),
     registrationNumber: z.string(),
@@ -129,16 +135,19 @@ export const productFormSchema = z
       }
     }
 
-    const seenNames = new Set<string>();
+    if (new Set(values.categoryIds).size !== values.categoryIds.length) {
+      issue(["categoryIds"], "Kategori yang sama tidak boleh dipilih dua kali.");
+    }
+
+    const seenUnits = new Set<string>();
     const seenFactors = new Set<number>();
     let smallest = 0;
     values.units.forEach((unit, index) => {
-      const name = unit.unitName.trim().toLowerCase();
-      if (name) {
-        if (seenNames.has(name)) {
-          issue(["units", index, "unitName"], "Nama satuan sudah dipakai satuan lain.");
+      if (unit.unitId) {
+        if (seenUnits.has(unit.unitId)) {
+          issue(["units", index, "unitId"], messageForCode("UNIT_NAME_DUPLICATE"));
         }
-        seenNames.add(name);
+        seenUnits.add(unit.unitId);
       }
       if (unit.conversionFactor === 1) {
         smallest += 1;
@@ -179,13 +188,13 @@ export const defaultProductFormValues: ProductFormValues = {
   buyPeriodDays: 0,
   activeIngredient: "",
   dosageForm: "",
-  category: "",
+  categoryIds: [],
   rack: "",
   isSold: true,
   registrationNumber: "",
   indication: "",
   notes: "",
-  units: [{ unitName: "", conversionFactor: 1, sellingPriceAmount: "0.00" }],
+  units: [{ unitId: "", conversionFactor: 1, sellingPriceAmount: "0.00" }],
 };
 
 /** toProductRequest turns the form state into the API's decimal-string body. */
@@ -207,7 +216,7 @@ export function toProductRequest(values: ProductFormValues): CreateProductReques
     buyPeriodDays: values.buyPeriodDays,
     activeIngredient: values.activeIngredient || undefined,
     dosageForm: values.dosageForm || undefined,
-    category: values.category || undefined,
+    categoryIds: values.categoryIds,
     rack: values.rack || undefined,
     isSold: values.isSold,
     registrationNumber: values.registrationNumber || undefined,
@@ -215,7 +224,7 @@ export function toProductRequest(values: ProductFormValues): CreateProductReques
     notes: values.notes || undefined,
     units: values.units.map((unit) => ({
       ...(unit.id ? { id: unit.id } : {}),
-      unitName: unit.unitName,
+      unitId: unit.unitId,
       conversionFactor: unit.conversionFactor,
       sellingPriceAmount: unit.sellingPriceAmount,
     })),

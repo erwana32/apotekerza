@@ -14,6 +14,7 @@ import { Badge } from "@/shared/ui/Badge";
 import { ProductForm } from "../components/ProductForm";
 import { useProduct } from "../hooks/useProducts";
 import { productToFormValues } from "../productFormValues";
+import { mastersFromProduct } from "../productMasters";
 
 /** ProductDetailPage is the read-only master record, its actors, and history. */
 export function ProductDetailPage() {
@@ -76,7 +77,7 @@ export function ProductDetailPage() {
         title={product.name}
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
         actions={
-          <PermissionGate permission="masterdata.product.write">
+          <PermissionGate permission="ms.product.write">
             <EditAction to={PATHS.masterdata.products.edit(product.id)} />
           </PermissionGate>
         }
@@ -91,6 +92,8 @@ export function ProductDetailPage() {
         mode="edit"
         readOnly
         taxRules={taxes.data?.items ?? []}
+        categoryOptions={mastersFromProduct(product).categories}
+        unitOptions={mastersFromProduct(product).units}
         defaultValues={productToFormValues(product)}
       />
 

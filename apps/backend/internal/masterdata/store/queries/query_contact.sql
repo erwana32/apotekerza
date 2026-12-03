@@ -5,9 +5,9 @@
 SELECT sqlc.embed(c),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_contacts c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_contacts c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE c.id = $1;
 
 -- name: ListContacts :many
@@ -17,9 +17,9 @@ WHERE c.id = $1;
 SELECT sqlc.embed(c),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_contacts c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_contacts c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE (sqlc.narg('search')::text IS NULL
         OR c.name ILIKE '%' || sqlc.narg('search')::text || '%')
   AND (sqlc.narg('is_supplier')::boolean IS NULL OR c.is_supplier = sqlc.narg('is_supplier')::boolean)
@@ -31,7 +31,7 @@ ORDER BY lower(c.name), c.id
 LIMIT sqlc.arg('page_size')::int;
 
 -- name: InsertContact :one
-INSERT INTO masterdata_contacts (
+INSERT INTO ms_contacts (
     id, is_supplier, is_customer, is_pbf, name, address, phone, email, notes, is_active,
     created_by, updated_by
 ) VALUES (
@@ -41,7 +41,7 @@ RETURNING id, is_supplier, is_customer, is_pbf, name, address, phone, email, not
           is_active, created_at, created_by, updated_at, updated_by;
 
 -- name: UpdateContact :one
-UPDATE masterdata_contacts
+UPDATE ms_contacts
 SET is_supplier = $2,
     is_customer = $3,
     is_pbf = $4,

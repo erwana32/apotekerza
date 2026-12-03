@@ -39,7 +39,9 @@ const FIELD_LABELS: Record<string, string> = {
   buyPeriodDays: "Periode beli",
   activeIngredient: "Zat aktif",
   dosageForm: "Bentuk sediaan",
+  // `category` is the free text of earlier audit rows; `categories` is the set of names since the category master (2026-12-03).
   category: "Kategori",
+  categories: "Kategori",
   rack: "Rak",
   isSold: "Status jual",
   registrationNumber: "Nomor izin edar",

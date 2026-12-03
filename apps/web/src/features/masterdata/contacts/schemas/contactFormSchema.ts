@@ -15,7 +15,7 @@ export function digitsOnly(value: string): string {
 }
 
 /**
- * contactFormSchema enforces the role rules of `masterdata_contacts`: at least
+ * contactFormSchema enforces the role rules of `ms_contacts`: at least
  * one of supplier/customer, and PBF only on a supplier. The backend enforces
  * the same rules; these messages keep the form understandable in Indonesian.
  */

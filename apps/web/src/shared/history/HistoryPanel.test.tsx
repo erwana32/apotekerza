@@ -49,10 +49,10 @@ beforeEach(() => {
   get.mockReset();
   auth.hasPermission = () => true;
   get.mockImplementation(async (path: string) => {
-    if (path === "/api/v1/identity/audit-events") {
+    if (path === "/api/v1/id/audit-events") {
       return { data: { items: [event] } };
     }
-    if (path === "/api/v1/identity/users/{userId}") {
+    if (path === "/api/v1/id/users/{userId}") {
       return { data: { displayName: "Admin Uji" } };
     }
     return { data: undefined };
@@ -72,14 +72,14 @@ describe("HistoryPanel", () => {
   });
 
   it("falls back to a short actor id when the viewer cannot read users", async () => {
-    auth.hasPermission = (permission) => permission === "identity.audit.read";
+    auth.hasPermission = (permission) => permission === "id.audit.read";
     renderPanel();
 
     expect(await screen.findByText("oleh 01a230ac")).toBeInTheDocument();
     expect(screen.queryByText("oleh Admin Uji")).not.toBeInTheDocument();
   });
 
-  it("is hidden when the viewer lacks identity.audit.read", () => {
+  it("is hidden when the viewer lacks id.audit.read", () => {
     auth.hasPermission = () => false;
     renderPanel();
 
@@ -107,7 +107,7 @@ describe("HistoryPanel with a limit (the edit screens)", () => {
 
   it("asks for only the latest changes, shows no more than the limit, and has no Muat lebih banyak", async () => {
     get.mockImplementation(async (path: string, options?: { params?: { query?: { limit?: number } } }) => {
-      if (path === "/api/v1/identity/audit-events") {
+      if (path === "/api/v1/id/audit-events") {
         return { data: { items: many.slice(0, options?.params?.query?.limit ?? 20), nextCursor: "more" } };
       }
       return { data: { displayName: "Admin Uji" } };
@@ -117,7 +117,7 @@ describe("HistoryPanel with a limit (the edit screens)", () => {
     expect(await screen.findByRole("heading", { name: "Riwayat terakhir" })).toBeInTheDocument();
     expect(await screen.findAllByText(/oleh/)).toHaveLength(3);
     expect(screen.queryByRole("button", { name: /Muat lebih banyak/ })).not.toBeInTheDocument();
-    const call = get.mock.calls.find(([path]) => path === "/api/v1/identity/audit-events");
+    const call = get.mock.calls.find(([path]) => path === "/api/v1/id/audit-events");
     expect(call?.[1].params.query.limit).toBe(3);
   });
 });

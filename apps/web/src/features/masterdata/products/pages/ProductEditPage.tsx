@@ -11,6 +11,7 @@ import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 
 import { ProductForm } from "../components/ProductForm";
+import { useProductFormMasters } from "../hooks/useProductFormMasters";
 import { useProduct, useUpdateProduct } from "../hooks/useProducts";
 import { productToFormValues } from "../productFormValues";
 import { toProductRequest } from "../schemas/productFormSchema";
@@ -21,6 +22,7 @@ export function ProductEditPage() {
   const navigate = useNavigate();
   const query = useProduct(productId);
   const taxes = useTaxRuleList();
+  const masters = useProductFormMasters();
   const updateProduct = useUpdateProduct(productId);
 
   if (!productId) {
@@ -32,7 +34,7 @@ export function ProductEditPage() {
       />
     );
   }
-  if (query.isLoading || taxes.isLoading) {
+  if (query.isLoading || taxes.isLoading || masters.isLoading) {
     return (
     <PageLoading
       title="Ubah produk"
@@ -48,6 +50,16 @@ export function ProductEditPage() {
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
         error={query.error}
         onRetry={() => void query.refetch()}
+      />
+    );
+  }
+  if (masters.isError) {
+    return (
+      <PageError
+        title="Ubah produk"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={masters.error}
+        onRetry={masters.retry}
       />
     );
   }
@@ -82,6 +94,9 @@ export function ProductEditPage() {
         mode="edit"
         cancelTo={PATHS.masterdata.products.list}
         taxRules={taxes.data?.items ?? []}
+        categoryOptions={masters.categories}
+        unitOptions={masters.units}
+        quickAdd={masters.quickAdd}
         defaultValues={productToFormValues(product)}
         onSubmit={async (values) => {
           const updated = await updateProduct.mutateAsync(toProductRequest(values));

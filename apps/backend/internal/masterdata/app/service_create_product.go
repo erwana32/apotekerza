@@ -30,6 +30,9 @@ func (s *Service) CreateProduct(ctx context.Context, actor Actor, in ProductInpu
 	if err := domain.ValidateProduct(product); err != nil {
 		return domain.Product{}, err
 	}
+	if err := domain.ValidateCategoryIDs(in.CategoryIDs); err != nil {
+		return domain.Product{}, err
+	}
 	for i := range product.Units {
 		if product.Units[i].ID, err = ids.New(); err != nil {
 			return domain.Product{}, asDomainError(err)
@@ -41,6 +44,12 @@ func (s *Service) CreateProduct(ctx context.Context, actor Actor, in ProductInpu
 		if err := ensureTaxRule(ctx, queries, product.TaxRuleID); err != nil {
 			return err
 		}
+		// A new product holds nothing yet, so every category and unit must be active.
+		categories, err := resolveProductMasters(ctx, queries, actor.CompanyID, in.CategoryIDs, product.Units, nil, nil)
+		if err != nil {
+			return err
+		}
+		product.Categories = categories
 
 		created, err := queries.InsertProduct(ctx, insertProductParams(product, actor.userID()))
 		if err != nil {
@@ -48,8 +57,11 @@ func (s *Service) CreateProduct(ctx context.Context, actor Actor, in ProductInpu
 		}
 		for _, unit := range product.Units {
 			if _, err := queries.InsertProductUnit(ctx, insertProductUnitParams(unit, actor.userID())); err != nil {
-				return unitStoreError(err, unit.Name)
+				return unitStoreError(err, unit.UnitID)
 			}
+		}
+		if err := queries.ReplaceProductCategories(ctx, product.ID, categoryIDsOf(categories)); err != nil {
+			return err
 		}
 
 		product.CreatedAt = created.CreatedAt

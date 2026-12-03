@@ -38,7 +38,7 @@ Details per module: `docs/modules/<module>.md`.
 ### Module boundary rules
 
 1. A module imports only the public package of another module (`internal/<module>`, containing `module.go`). No imports into another module's `domain/`, `app/`, `httpapi/`, or `store/`.
-2. **SQL is free across modules (ADR-0001).** One schema, tables prefixed by module (`inventory_stock_batches`). Queries may read, join, and write other modules' tables and foreign keys may cross modules, as in Odoo. Append-only ledger and stock tables are protected by triggers (ADR-0004), not by module boundaries. Posting through the owner's functions (`finance.PostJournal`, `inventory.Receive`) is the convention so their checks run.
+2. **SQL is free across modules (ADR-0001).** One schema, tables prefixed by module (`stock_batches`). Queries may read, join, and write other modules' tables and foreign keys may cross modules, as in Odoo. Append-only ledger and stock tables are protected by triggers (ADR-0004), not by module boundaries. Posting through the owner's functions (`finance.PostJournal`, `inventory.Receive`) is the convention so their checks run.
 3. `masterdata` is the only shared kernel every module may import in Go.
 4. No circular dependencies. The direction is the table above. `pos` knows nothing about prescriptions: it only stores a neutral reference (`prescription_ref`). `pharmacy` creates transactions through the `pos` interface.
 5. Enforcement: Go import-rule lint + `make check`. A Go import violation is an architecture bug. Direct writes that skip an owner's checks are caught in review (`review-change`).
@@ -63,7 +63,7 @@ Version 1 is online-only. Accepted risk: the cashier cannot sell while the inter
 
 ## 6. Access control
 
-Permissions are `<module>.<resource>.<action>`. **Access groups** are created by the Administrator; a user may hold several groups and permissions are the union. Version 1 ships one built-in group, "Administrator" (all permissions, still recorded in the audit trail). Dedicated permissions guard sensitive data: `inventory.cost.read`, `pharmacy.patient.read`, `pos.sale.override_batch`. The backend checks permissions on every endpoint; the frontend hides menus accordingly. ADR-0007. Exception: `GET /api/v1/health` is a cross-cutting infrastructure operation with `platform.health.read` and `x-public: true`; `platform` is not a business module. `GET /healthz` is a separate operational liveness probe outside the API contract.
+Permissions are `<code>.<resource>.<action>` with the short module code (`id.user.read`, `ms.product.write`; `docs/conventions/naming.md`). **Access groups** are created by the Administrator; a user may hold several groups and permissions are the union. Version 1 ships one built-in group, "Administrator" (all permissions, still recorded in the audit trail). Dedicated permissions guard sensitive data: `inventory.cost.read`, `pharmacy.patient.read`, `pos.sale.override_batch`. The backend checks permissions on every endpoint; the frontend hides menus accordingly. ADR-0007. Exception: `GET /api/v1/health` is a cross-cutting infrastructure operation with `platform.health.read` and `x-public: true`; `platform` is not a business module. `GET /healthz` is a separate operational liveness probe outside the API contract.
 
 ## 7. Version 1 reports
 

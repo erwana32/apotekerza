@@ -22,6 +22,8 @@ export type ProductListParams = {
   productType?: ProductType;
   drugClass?: DrugClass;
   isSold?: boolean;
+  /** Only the products that have this category. */
+  categoryId?: string;
 };
 
 /** Every cache key of the product resource lives here (apps/web/AGENTS.md). */
@@ -37,7 +39,7 @@ export const productKeys = {
  */
 export async function searchProductCodes(search: string, cursor?: string): Promise<SkuSearchPage> {
   const page = await unwrap(
-    await api.GET("/api/v1/masterdata/products", {
+    await api.GET("/api/v1/ms/products", {
       params: { query: { search, limit: 100, cursor } },
     }),
   );
@@ -54,7 +56,7 @@ export function useProductList(params: ProductListParams) {
     queryKey: productKeys.list(params),
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/masterdata/products", {
+        await api.GET("/api/v1/ms/products", {
           params: {
             query: {
               limit: PAGE_SIZE,
@@ -62,6 +64,7 @@ export function useProductList(params: ProductListParams) {
               productType: params.productType,
               drugClass: params.drugClass,
               isSold: params.isSold,
+              categoryId: params.categoryId,
               cursor: pageParam,
             },
           },
@@ -78,7 +81,7 @@ export function useProduct(productId: string) {
     queryKey: productKeys.detail(productId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/masterdata/products/{productId}", {
+        await api.GET("/api/v1/ms/products/{productId}", {
           params: { path: { productId } },
         }),
       ),
@@ -91,7 +94,7 @@ export function useCreateProduct() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateProductRequest) =>
-      unwrap(await api.POST("/api/v1/masterdata/products", { body })),
+      unwrap(await api.POST("/api/v1/ms/products", { body })),
     onSuccess: (product: Product) => {
       queryClient.setQueryData(productKeys.detail(product.id), product);
       void queryClient.invalidateQueries({ queryKey: productKeys.all });
@@ -106,7 +109,7 @@ export function useUpdateProduct(productId: string) {
   return useMutation({
     mutationFn: async (body: UpdateProductRequest) =>
       unwrap(
-        await api.PUT("/api/v1/masterdata/products/{productId}", {
+        await api.PUT("/api/v1/ms/products/{productId}", {
           params: { path: { productId } },
           body,
         }),

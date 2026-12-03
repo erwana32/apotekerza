@@ -16,7 +16,7 @@ export function useCompany(companyId: string) {
     queryKey: companyKeys.detail(companyId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/masterdata/companies/{companyId}", {
+        await api.GET("/api/v1/ms/companies/{companyId}", {
           params: { path: { companyId } },
         }),
       ),
@@ -30,7 +30,7 @@ export function useUpdateCompany(companyId: string) {
   return useMutation({
     mutationFn: async (body: UpdateCompanyRequest) =>
       unwrap(
-        await api.PUT("/api/v1/masterdata/companies/{companyId}", {
+        await api.PUT("/api/v1/ms/companies/{companyId}", {
           params: { path: { companyId } },
           body,
         }),

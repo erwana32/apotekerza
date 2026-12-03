@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/login": {
+    "/api/v1/id/login": {
         parameters: {
             query?: never;
             header?: never;
@@ -44,7 +44,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/logout": {
+    "/api/v1/id/logout": {
         parameters: {
             query?: never;
             header?: never;
@@ -64,7 +64,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/me": {
+    "/api/v1/id/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -81,7 +81,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/me/password": {
+    "/api/v1/id/me/password": {
         parameters: {
             query?: never;
             header?: never;
@@ -101,7 +101,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/users": {
+    "/api/v1/id/users": {
         parameters: {
             query?: never;
             header?: never;
@@ -119,7 +119,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/users/{userId}": {
+    "/api/v1/id/users/{userId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -140,7 +140,7 @@ export interface paths {
         patch: operations["UpdateUser"];
         trace?: never;
     };
-    "/api/v1/identity/users/{userId}/password": {
+    "/api/v1/id/users/{userId}/password": {
         parameters: {
             query?: never;
             header?: never;
@@ -160,7 +160,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/access-groups": {
+    "/api/v1/id/access-groups": {
         parameters: {
             query?: never;
             header?: never;
@@ -178,7 +178,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/access-groups/{accessGroupId}": {
+    "/api/v1/id/access-groups/{accessGroupId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -199,7 +199,7 @@ export interface paths {
         patch: operations["UpdateAccessGroup"];
         trace?: never;
     };
-    "/api/v1/identity/permissions": {
+    "/api/v1/id/permissions": {
         parameters: {
             query?: never;
             header?: never;
@@ -219,7 +219,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/identity/audit-events": {
+    "/api/v1/id/audit-events": {
         parameters: {
             query?: never;
             header?: never;
@@ -239,7 +239,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/products": {
+    "/api/v1/ms/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -254,7 +254,7 @@ export interface paths {
         put?: never;
         /**
          * Create a product with its units
-         * @description Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors and names unique per product. A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
+         * @description Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors, each referring to an active unit of the unit master (unitId) used once per product (UNIT_NOT_FOUND, UNIT_INACTIVE, UNIT_NAME_DUPLICATE). categoryIds holds at most 3 active categories (PRODUCT_CATEGORY_NOT_FOUND, PRODUCT_CATEGORY_INACTIVE, PRODUCT_CATEGORY_LIMIT_EXCEEDED). A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
          */
         post: operations["CreateProduct"];
         delete?: never;
@@ -263,7 +263,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/products/{productId}": {
+    "/api/v1/ms/products/{productId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -274,7 +274,7 @@ export interface paths {
         get: operations["GetProduct"];
         /**
          * Update a product and replace its unit set
-         * @description Full replace of the editable fields and the unit set. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
+         * @description Full replace of the editable fields, the unit set, and the category set (an absent categoryIds clears it). A category or unit that is inactive is accepted only when the product already has it. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
          */
         put: operations["UpdateProduct"];
         post?: never;
@@ -284,7 +284,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/contacts": {
+    "/api/v1/ms/product-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List product categorys
+         * @description One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter.
+         */
+        get: operations["ListProductCategories"];
+        put?: never;
+        /**
+         * Create a product category
+         * @description The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (PRODUCT_CATEGORY_NAME_TAKEN, 409). A product can have at most 3 categories, enforced when the product is saved.
+         */
+        post: operations["CreateProductCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/product-categories/{productCategoryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one product category
+         * @description A missing product category, or one of another company, is PRODUCT_CATEGORY_NOT_FOUND (404).
+         */
+        get: operations["GetProductCategory"];
+        /**
+         * Update a product category
+         * @description Full replace of the name and the active flag (PRODUCT_CATEGORY_NAME_TAKEN, 409 for a duplicate name; PRODUCT_CATEGORY_NOT_FOUND, 404). Renaming keeps every link to products. A product category is deactivated, never deleted; deactivating it does not remove it from products that already have it.
+         */
+        put: operations["UpdateProductCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List units
+         * @description One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter.
+         */
+        get: operations["ListUnits"];
+        put?: never;
+        /**
+         * Create a unit
+         * @description The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (UNIT_NAME_TAKEN, 409). Units are seeded with a starter list; the conversion factor and the selling price live on the product unit row, not here.
+         */
+        post: operations["CreateUnit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/units/{unitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one unit
+         * @description A missing unit, or one of another company, is UNIT_NOT_FOUND (404).
+         */
+        get: operations["GetUnit"];
+        /**
+         * Update a unit
+         * @description Full replace of the name and the active flag (UNIT_NAME_TAKEN, 409 for a duplicate name; UNIT_NOT_FOUND, 404). Renaming keeps every link to products. A unit is deactivated, never deleted; deactivating it does not remove it from products that already have it.
+         */
+        put: operations["UpdateUnit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/contacts": {
         parameters: {
             query?: never;
             header?: never;
@@ -308,7 +404,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/contacts/{contactId}": {
+    "/api/v1/ms/contacts/{contactId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -329,7 +425,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/tax-rules": {
+    "/api/v1/ms/tax-rules": {
         parameters: {
             query?: never;
             header?: never;
@@ -353,7 +449,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/tax-rules/{taxRuleId}": {
+    "/api/v1/ms/tax-rules/{taxRuleId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -374,7 +470,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/masterdata/companies/{companyId}": {
+    "/api/v1/ms/companies/{companyId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -555,8 +651,11 @@ export interface components {
              * @description Present on update to keep an existing unit row; ignored on create
              */
             id?: string;
-            /** @description Unique per product, case-insensitively */
-            unitName: string;
+            /**
+             * Format: uuid
+             * @description A unit of the unit master (Satuan); unique per product
+             */
+            unitId: string;
             /** @description Whole number of smallest units in this unit; exactly one unit has 1 */
             conversionFactor: number;
             sellingPriceAmount: components["schemas"]["Money"];
@@ -564,6 +663,9 @@ export interface components {
         ProductUnit: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            unitId: string;
+            /** @description The name of the unit in the unit master */
             unitName: string;
             conversionFactor: number;
             sellingPriceAmount: components["schemas"]["Money"];
@@ -593,7 +695,8 @@ export interface components {
             buyPeriodDays: number;
             activeIngredient?: string;
             dosageForm?: string;
-            category?: string;
+            /** @description The product's categories, ordered by name; may be empty */
+            categories: components["schemas"]["ProductCategoryRef"][];
             rack?: string;
             isSold: boolean;
             /** @description NIE (nomor izin edar) */
@@ -629,7 +732,8 @@ export interface components {
             buyPeriodDays?: number;
             activeIngredient?: string;
             dosageForm?: string;
-            category?: string;
+            /** @description Categories from the category master; at most 3, active, absent means none */
+            categoryIds?: string[];
             rack?: string;
             isSold: boolean;
             registrationNumber?: string;
@@ -658,7 +762,8 @@ export interface components {
             buyPeriodDays?: number;
             activeIngredient?: string;
             dosageForm?: string;
-            category?: string;
+            /** @description Categories from the category master; at most 3, active, absent means none */
+            categoryIds?: string[];
             rack?: string;
             isSold: boolean;
             registrationNumber?: string;
@@ -668,6 +773,63 @@ export interface components {
         };
         ProductList: {
             items: components["schemas"]["Product"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        ProductCategoryRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        ProductCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        CreateProductCategoryRequest: {
+            /** @description Trimmed by the server; unique per company, case-insensitively */
+            name: string;
+        };
+        /** @description Full replace of the name and the active flag. */
+        UpdateProductCategoryRequest: {
+            name: string;
+            isActive: boolean;
+        };
+        ProductCategoryList: {
+            items: components["schemas"]["ProductCategory"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        Unit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        CreateUnitRequest: {
+            /** @description Trimmed by the server; unique per company, case-insensitively */
+            name: string;
+        };
+        /** @description Full replace of the name and the active flag. */
+        UpdateUnitRequest: {
+            name: string;
+            isActive: boolean;
+        };
+        UnitList: {
+            items: components["schemas"]["Unit"][];
             /** @description Opaque cursor for the next page; absent on the last page */
             nextCursor?: string;
         };
@@ -811,6 +973,8 @@ export interface components {
         UserId: string;
         AccessGroupId: string;
         ProductId: string;
+        ProductCategoryId: string;
+        UnitId: string;
         ContactId: string;
         TaxRuleId: string;
         CompanyId: string;
@@ -1223,6 +1387,8 @@ export interface operations {
                 drugClass?: components["schemas"]["DrugClass"];
                 /** @description true for products that are sold (Dijual), false for those that are not */
                 isSold?: boolean;
+                /** @description Only products that have this category */
+                categoryId?: string;
             };
             header?: never;
             path?: never;
@@ -1312,6 +1478,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Product"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListProductCategories: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of product categorys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategoryList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateProductCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created product category */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetProductCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productCategoryId: components["parameters"]["ProductCategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The product category */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateProductCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productCategoryId: components["parameters"]["ProductCategoryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated product category */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCategory"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListUnits: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of units */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created unit */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unit"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: components["parameters"]["UnitId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The unit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unit"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateUnit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unitId: components["parameters"]["UnitId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated unit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unit"];
                 };
             };
             default: components["responses"]["Error"];

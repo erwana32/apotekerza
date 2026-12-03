@@ -80,7 +80,7 @@ export function TaxRuleListPage() {
       <PageHeader
         title="Aturan pajak"
         actions={
-          <PermissionGate permission="masterdata.tax.write">
+          <PermissionGate permission="ms.tax.write">
             <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" />
           </PermissionGate>
         }
@@ -140,7 +140,7 @@ export function TaxRuleListPage() {
                 hasFilter={false}
                 onReset={() => undefined}
                 create={
-                  <PermissionGate permission="masterdata.tax.write">
+                  <PermissionGate permission="ms.tax.write">
                     <CreateAction to={PATHS.masterdata.taxRules.create} label="Aturan pajak baru" variant="secondary" />
                   </PermissionGate>
                 }
@@ -188,7 +188,7 @@ export function TaxRuleListPage() {
                       <TableCell>{rule.createdBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell>{rule.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell className="text-right">
-                        <PermissionGate permission="masterdata.tax.write">
+                        <PermissionGate permission="ms.tax.write">
                           <EditAction compact to={PATHS.masterdata.taxRules.edit(rule.id)} subject={rule.name} />
                         </PermissionGate>
                       </TableCell>

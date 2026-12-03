@@ -24,10 +24,10 @@ type LoginSession struct {
 
 // InsertSession stores a new session. token_hash holds the SHA-256 of the
 // cookie token (32 bytes), never the token.
-func (q *Queries) InsertSession(ctx context.Context, params gen.InsertSessionParams) (gen.IdentitySession, error) {
+func (q *Queries) InsertSession(ctx context.Context, params gen.InsertSessionParams) (gen.IDSession, error) {
 	session, err := q.Queries.InsertSession(ctx, params)
 	if err != nil {
-		return gen.IdentitySession{}, fmt.Errorf("store: insert session: %w", err)
+		return gen.IDSession{}, fmt.Errorf("store: insert session: %w", err)
 	}
 	return session, nil
 }

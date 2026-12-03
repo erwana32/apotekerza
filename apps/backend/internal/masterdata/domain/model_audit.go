@@ -1,6 +1,6 @@
 package domain
 
-// Audit actions and entities written to identity_audit_log. The action
+// Audit actions and entities written to id_audit_log. The action
 // vocabulary is shared with identity (ADR-0010): a document or master record is
 // created, updated, or deactivated, never deleted.
 const (
@@ -16,4 +16,7 @@ const (
 	EntityContact = "contact"
 	EntityTaxRule = "tax_rule"
 	EntityCompany = "company"
+	// EntityProductCategory and EntityUnit are the two small masters (2026-12-03).
+	EntityProductCategory = "product_category"
+	EntityUnit            = "unit"
 )

@@ -16,7 +16,7 @@ func TestCreateProduct_NormalizesCodeAndRejectsCaseInsensitiveDuplicate(t *testi
 	ctx := context.Background()
 	service, _, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput(" obt-0001 "))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, " obt-0001 "))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
@@ -24,7 +24,7 @@ func TestCreateProduct_NormalizesCodeAndRejectsCaseInsensitiveDuplicate(t *testi
 		t.Fatalf("code = %q, want OBT-0001", created.Code)
 	}
 
-	_, err = service.CreateProduct(ctx, actor, productInput("obt-0001"))
+	_, err = service.CreateProduct(ctx, actor, productInput(t, "obt-0001"))
 	wantCode(t, err, "PRODUCT_CODE_TAKEN")
 }
 
@@ -32,19 +32,19 @@ func TestCreateProduct_RejectsDuplicateBarcodeAndControlledClassWithoutPrescript
 	ctx := context.Background()
 	service, _, actor := newService(t)
 
-	first := productInput("OBT-0001")
+	first := productInput(t, "OBT-0001")
 	first.Barcode = strPtr("8990000000001")
 	if _, err := service.CreateProduct(ctx, actor, first); err != nil {
 		t.Fatalf("create first product: %v", err)
 	}
 
-	second := productInput("OBT-0002")
+	second := productInput(t, "OBT-0002")
 	second.Barcode = strPtr("8990000000001")
 	_, err := service.CreateProduct(ctx, actor, second)
 	wantCode(t, err, "BARCODE_TAKEN")
 
 	narcotic := domain.DrugClassNarcotic
-	controlled := productInput("OBT-0003")
+	controlled := productInput(t, "OBT-0003")
 	controlled.DrugClass = &narcotic
 	controlled.RequiresPrescription = false
 	_, err = service.CreateProduct(ctx, actor, controlled)
@@ -55,7 +55,7 @@ func TestCreateProduct_RecordsActorsAndAuditInOneTransaction(t *testing.T) {
 	ctx := context.Background()
 	service, pool, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestCreateProduct_RecordsActorsAndAuditInOneTransaction(t *testing.T) {
 
 	var createdBy, updatedBy *string
 	err = pool.QueryRow(ctx, `
-		SELECT created_by::text, updated_by::text FROM masterdata_products WHERE id = $1`, created.ID).
+		SELECT created_by::text, updated_by::text FROM ms_products WHERE id = $1`, created.ID).
 		Scan(&createdBy, &updatedBy)
 	if err != nil {
 		t.Fatalf("read actor columns: %v", err)
@@ -105,12 +105,12 @@ func TestUpdateProduct_KeepsCreatorAndRecordsTheLastUpdater(t *testing.T) {
 	service, pool, creator := newService(t)
 	updater := newActor(t, pool, "uji.kedua", "Uji Kedua")
 
-	created, err := service.CreateProduct(ctx, creator, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, creator, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
 
-	in := productInput("OBT-0001")
+	in := productInput(t, "OBT-0001")
 	in.Name = "Paracetamol 500 mg (ubah)"
 	updated, err := service.UpdateProduct(ctx, updater, created.ID, in)
 	if err != nil {
@@ -146,7 +146,7 @@ func TestUpdateProduct_KeepsCreatorAndRecordsTheLastUpdater(t *testing.T) {
 	// Both actor columns must agree with the audit rows they belong to.
 	var rowCreator, rowUpdater string
 	if err := pool.QueryRow(ctx, `
-		SELECT created_by::text, updated_by::text FROM masterdata_products WHERE id = $1`, created.ID).
+		SELECT created_by::text, updated_by::text FROM ms_products WHERE id = $1`, created.ID).
 		Scan(&rowCreator, &rowUpdater); err != nil {
 		t.Fatalf("read actor columns: %v", err)
 	}
@@ -160,11 +160,11 @@ func TestUpdateProduct_DeactivationKeepsProductAndWritesDeactivateAudit(t *testi
 	ctx := context.Background()
 	service, pool, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
-	in := productInput("OBT-0001")
+	in := productInput(t, "OBT-0001")
 	in.IsSold = false
 	if _, err := service.UpdateProduct(ctx, actor, created.ID, in); err != nil {
 		t.Fatalf("deactivate product: %v", err)
@@ -191,7 +191,7 @@ func TestUpdateProduct_EnforcesHETOnUnitPriceAndHETPaths(t *testing.T) {
 	ctx := context.Background()
 	service, _, actor := newService(t)
 
-	in := productInput("OBT-0001")
+	in := productInput(t, "OBT-0001")
 	in.HET = moneyPtr(testMoney(t, "1000.00"))
 	created, err := service.CreateProduct(ctx, actor, in)
 	if err != nil {
@@ -199,14 +199,14 @@ func TestUpdateProduct_EnforcesHETOnUnitPriceAndHETPaths(t *testing.T) {
 	}
 
 	// Path 1: the HET stays, but a unit price now exceeds HET × factor.
-	tooExpensive := productInput("OBT-0001")
+	tooExpensive := productInput(t, "OBT-0001")
 	tooExpensive.HET = moneyPtr(testMoney(t, "1000.00"))
 	tooExpensive.Units[1].SellingPrice = testMoney(t, "10001.00")
 	_, err = service.UpdateProduct(ctx, actor, created.ID, tooExpensive)
 	wantCode(t, err, "PRICE_EXCEEDS_HET")
 
 	// Path 2: the unit prices stay, but a lower HET makes them exceed it.
-	lowerHET := productInput("OBT-0001")
+	lowerHET := productInput(t, "OBT-0001")
 	lowerHET.HET = moneyPtr(testMoney(t, "400.00"))
 	_, err = service.UpdateProduct(ctx, actor, created.ID, lowerHET)
 	wantCode(t, err, "PRICE_EXCEEDS_HET")
@@ -227,16 +227,16 @@ func TestUpdateProduct_SmallestUnitIsLockedOnlyAfterStockMovements(t *testing.T)
 	ctx := context.Background()
 	service, pool, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
 
 	renameSmallest := func(name string) app.ProductInput {
-		in := productInput("OBT-0001")
+		in := productInput(t, "OBT-0001")
 		in.Units = []app.ProductUnitInput{
-			{ID: created.Units[0].ID, Name: name, ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
-			{ID: created.Units[1].ID, Name: "Strip", ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
+			{ID: created.Units[0].ID, UnitID: seededUnit(t, name), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+			{ID: created.Units[1].ID, UnitID: seededUnit(t, "Strip"), ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
 		}
 		return in
 	}
@@ -249,10 +249,10 @@ func TestUpdateProduct_SmallestUnitIsLockedOnlyAfterStockMovements(t *testing.T)
 	// Phase 1 has no inventory table yet. The lock function guards its SELECT
 	// with to_regclass, so a throwaway table with the one column it reads lets
 	// the test exercise the real function without adding a Phase 2 migration.
-	if _, err := pool.Exec(ctx, `CREATE TABLE inventory_stock_movements (product_id uuid)`); err != nil {
+	if _, err := pool.Exec(ctx, `CREATE TABLE stock_movements (product_id uuid)`); err != nil {
 		t.Fatalf("create stand-in stock movement table: %v", err)
 	}
-	if _, err := pool.Exec(ctx, `INSERT INTO inventory_stock_movements (product_id) VALUES ($1)`, created.ID); err != nil {
+	if _, err := pool.Exec(ctx, `INSERT INTO stock_movements (product_id) VALUES ($1)`, created.ID); err != nil {
 		t.Fatalf("insert stand-in stock movement: %v", err)
 	}
 
@@ -272,7 +272,7 @@ func TestUpdateProduct_RejectsInvalidUnitSetsWithoutTouchingStoredUnits(t *testi
 	ctx := context.Background()
 	service, _, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
@@ -285,39 +285,39 @@ func TestUpdateProduct_RejectsInvalidUnitSetsWithoutTouchingStoredUnits(t *testi
 		{
 			name: "no smallest unit",
 			units: []app.ProductUnitInput{
-				{Name: "Strip", ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
+				{UnitID: seededUnit(t, "Strip"), ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
 			},
 			code: "SMALLEST_UNIT_REQUIRED",
 		},
 		{
 			name: "two smallest units",
 			units: []app.ProductUnitInput{
-				{Name: "Tablet", ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
-				{Name: "Kapsul", ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+				{UnitID: seededUnit(t, "Tablet"), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+				{UnitID: seededUnit(t, "Kapsul"), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
 			},
 			code: "DUPLICATE_SMALLEST_UNIT",
 		},
 		{
 			name: "duplicate name in another case",
 			units: []app.ProductUnitInput{
-				{Name: "Tablet", ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
-				{Name: "tablet", ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
+				{UnitID: seededUnit(t, "Tablet"), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+				{UnitID: seededUnit(t, "tablet"), ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
 			},
 			code: "UNIT_NAME_DUPLICATE",
 		},
 		{
 			name: "equal tier factors",
 			units: []app.ProductUnitInput{
-				{Name: "Tablet", ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
-				{Name: "Strip", ConversionFactor: 5, SellingPrice: testMoney(t, "2500.00")},
-				{Name: "Box", ConversionFactor: 5, SellingPrice: testMoney(t, "2500.00")},
+				{UnitID: seededUnit(t, "Tablet"), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+				{UnitID: seededUnit(t, "Strip"), ConversionFactor: 5, SellingPrice: testMoney(t, "2500.00")},
+				{UnitID: seededUnit(t, "Box"), ConversionFactor: 5, SellingPrice: testMoney(t, "2500.00")},
 			},
 			code: "UNIT_FACTOR_INVALID",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			in := productInput("OBT-0001")
+			in := productInput(t, "OBT-0001")
 			in.Units = tt.units
 			_, err := service.UpdateProduct(ctx, actor, created.ID, in)
 			wantCode(t, err, tt.code)
@@ -337,14 +337,14 @@ func TestUpdateProduct_RecordsUnitPriceChangePerUnit(t *testing.T) {
 	ctx := context.Background()
 	service, pool, actor := newService(t)
 
-	created, err := service.CreateProduct(ctx, actor, productInput("OBT-0001"))
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}
-	in := productInput("OBT-0001")
+	in := productInput(t, "OBT-0001")
 	in.Units = []app.ProductUnitInput{
-		{ID: created.Units[0].ID, Name: "Tablet", ConversionFactor: 1, SellingPrice: testMoney(t, "550.00")},
-		{ID: created.Units[1].ID, Name: "Strip", ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
+		{ID: created.Units[0].ID, UnitID: seededUnit(t, "Tablet"), ConversionFactor: 1, SellingPrice: testMoney(t, "550.00")},
+		{ID: created.Units[1].ID, UnitID: seededUnit(t, "Strip"), ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
 	}
 	if _, err := service.UpdateProduct(ctx, actor, created.ID, in); err != nil {
 		t.Fatalf("update unit price: %v", err)
@@ -370,11 +370,11 @@ func TestCreateProduct_FailedAuditRollsBackTheProduct(t *testing.T) {
 	service := app.NewService(pool, failingAudit{})
 	actor := newActor(t, pool, "uji.audit", "Uji Audit")
 
-	if _, err := service.CreateProduct(ctx, actor, productInput("OBT-0001")); err == nil {
+	if _, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001")); err == nil {
 		t.Fatal("create succeeded even though the audit event was refused")
 	}
 	var count int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM masterdata_products`).Scan(&count); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM ms_products`).Scan(&count); err != nil {
 		t.Fatalf("count products: %v", err)
 	}
 	if count != 0 {

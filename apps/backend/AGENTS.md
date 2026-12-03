@@ -33,7 +33,7 @@ See `docs/conventions/naming.md`. In short: Go files carry a role prefix (`model
 - **Audit trail** records access to patient data, stock movements, corrections, and Administrator actions. Never log personal data contents.
 - **Errors** are wrapped with `%w`. Never swallow an error. Never `panic` on a request path.
 - **Queries** live in `store/queries/query_<entity>.sql` (sqlc), named `GetXByID`, `ListXs`, `InsertX`, `UpdateX`. No ORM.
-- **Migrations** are `migrations/<timestamp>_<module>_<description>.sql`, one schema (`public`) with every table prefixed by its module (`inventory_stock_batches`, ADR-0001). Never modify an existing migration (skill `add-migration`).
+- **Migrations** are `migrations/<timestamp>_<module>_<description>.sql`, one schema (`public`) with every table prefixed by its module (`stock_batches`, ADR-0001). Never modify an existing migration (skill `add-migration`).
 - **User-facing messages** are not composed in the backend: the API returns a stable error `code`; the frontend maps it to Indonesian text.
 
 ## Tests

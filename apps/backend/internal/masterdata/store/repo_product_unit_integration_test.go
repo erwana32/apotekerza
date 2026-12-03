@@ -11,7 +11,19 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/masterdata/store"
 	"github.com/erwana32/apotekerza/internal/masterdata/store/gen"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 )
+
+// seededUnitID returns the id of a starter unit of the default company. The
+// migration seeds the starter list, so a test refers to a unit by its name.
+func seededUnitID(t *testing.T, queries *store.Queries, name string) uuid.UUID {
+	t.Helper()
+	id, err := queries.GetUnitIDByLowerName(context.Background(), ids.DefaultCompanyID, name)
+	if err != nil {
+		t.Fatalf("seeded unit %q: %v", name, err)
+	}
+	return id
+}
 
 // insertProductWithUnits creates a product and returns its id.
 func insertProductWithUnits(t *testing.T, queries *store.Queries, code string) uuid.UUID {
@@ -24,10 +36,10 @@ func insertProductWithUnits(t *testing.T, queries *store.Queries, code string) u
 }
 
 // unitParams returns a valid unit insert.
-func unitParams(t *testing.T, productID uuid.UUID, name string, factor int, price string) gen.InsertProductUnitParams {
+func unitParams(t *testing.T, queries *store.Queries, productID uuid.UUID, name string, factor int, price string) gen.InsertProductUnitParams {
 	t.Helper()
 	return gen.InsertProductUnitParams{
-		ID: newID(t), ProductID: productID, UnitName: name,
+		ID: newID(t), ProductID: productID, UnitID: seededUnitID(t, queries, name),
 		ConversionFactor: int32(factor), SellingPriceAmount: mustDecimal(t, price),
 	}
 }
@@ -39,19 +51,19 @@ func TestProductUnit_InsertListUpdateDelete(t *testing.T) {
 	productID := insertProductWithUnits(t, queries, "OBT-0100")
 	otherID := insertProductWithUnits(t, queries, "OBT-0101")
 
-	tablet, err := queries.InsertProductUnit(ctx, unitParams(t, productID, "Tablet", 1, "500.00"))
+	tablet, err := queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "Tablet", 1, "500.00"))
 	if err != nil {
 		t.Fatalf("insert tablet: %v", err)
 	}
-	strip, err := queries.InsertProductUnit(ctx, unitParams(t, productID, "Strip", 10, "4500.00"))
+	strip, err := queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "Strip", 10, "4500.00"))
 	if err != nil {
 		t.Fatalf("insert strip: %v", err)
 	}
-	box, err := queries.InsertProductUnit(ctx, unitParams(t, productID, "Box", 100, "40000.00"))
+	box, err := queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "Box", 100, "40000.00"))
 	if err != nil {
 		t.Fatalf("insert box: %v", err)
 	}
-	if _, err := queries.InsertProductUnit(ctx, unitParams(t, otherID, "Tablet", 1, "700.00")); err != nil {
+	if _, err := queries.InsertProductUnit(ctx, unitParams(t, queries, otherID, "Tablet", 1, "700.00")); err != nil {
 		t.Fatalf("insert other product's tablet: %v", err)
 	}
 
@@ -77,7 +89,7 @@ func TestProductUnit_InsertListUpdateDelete(t *testing.T) {
 
 	// A price change keeps the row and its id.
 	updated, err := queries.UpdateProductUnit(ctx, gen.UpdateProductUnitParams{
-		ID: strip.ID, UnitName: "Strip", ConversionFactor: 10,
+		ID: strip.ID, UnitID: strip.UnitID, ConversionFactor: 10,
 		SellingPriceAmount: mustDecimal(t, "4750.00"),
 	})
 	if err != nil {
@@ -108,24 +120,24 @@ func TestProductUnit_UniqueNameAndSmallestUnit(t *testing.T) {
 	queries := store.New(newMigratedPool(t))
 
 	productID := insertProductWithUnits(t, queries, "OBT-0102")
-	if _, err := queries.InsertProductUnit(ctx, unitParams(t, productID, "Tablet", 1, "500.00")); err != nil {
+	if _, err := queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "Tablet", 1, "500.00")); err != nil {
 		t.Fatalf("insert tablet: %v", err)
 	}
 
-	// Unit names are unique per product, case-insensitively.
-	_, err := queries.InsertProductUnit(ctx, unitParams(t, productID, "tablet", 10, "4500.00"))
+	// A unit of the master is used once per product, whatever its spelling.
+	_, err := queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "tablet", 10, "4500.00"))
 	if !errors.Is(err, store.ErrUnitNameDuplicate) {
 		t.Fatalf("duplicate name error = %v, want ErrUnitNameDuplicate", err)
 	}
 
 	// A product has exactly one smallest unit.
-	_, err = queries.InsertProductUnit(ctx, unitParams(t, productID, "Kapsul", 1, "500.00"))
+	_, err = queries.InsertProductUnit(ctx, unitParams(t, queries, productID, "Kapsul", 1, "500.00"))
 	if !errors.Is(err, store.ErrDuplicateSmallestUnit) {
 		t.Fatalf("second smallest unit error = %v, want ErrDuplicateSmallestUnit", err)
 	}
 
 	if _, err := queries.UpdateProductUnit(ctx, gen.UpdateProductUnitParams{
-		ID: newID(t), UnitName: "Strip", ConversionFactor: 10,
+		ID: newID(t), UnitID: seededUnitID(t, queries, "Strip"), ConversionFactor: 10,
 		SellingPriceAmount: mustDecimal(t, "4500.00"),
 	}); !errors.Is(err, store.ErrUnitNotFound) {
 		t.Fatalf("update unknown unit error = %v, want ErrUnitNotFound", err)

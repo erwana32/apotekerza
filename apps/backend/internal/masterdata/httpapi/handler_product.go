@@ -3,6 +3,9 @@ package httpapi
 import (
 	"context"
 
+	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"github.com/erwana32/apotekerza/internal/masterdata/app"
 	"github.com/erwana32/apotekerza/internal/masterdata/domain"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
@@ -27,6 +30,7 @@ func (h *Handler) ListProducts(ctx context.Context, request gen.ListProductsRequ
 		ProductType: productType,
 		DrugClass:   drugClass,
 		IsSold:      request.Params.IsSold,
+		CategoryID:  categoryFilter(request.Params.CategoryId),
 	})
 	if err != nil {
 		return nil, err
@@ -36,6 +40,15 @@ func (h *Handler) ListProducts(ctx context.Context, request gen.ListProductsRequ
 		items = append(items, toAPIProduct(product))
 	}
 	return gen.ListProducts200JSONResponse(gen.ProductList{Items: items, NextCursor: page.NextCursor}), nil
+}
+
+// categoryFilter converts the optional categoryId query parameter.
+func categoryFilter(value *openapi_types.UUID) *uuid.UUID {
+	if value == nil {
+		return nil
+	}
+	id := uuid.UUID(*value)
+	return &id
 }
 
 // CreateProduct creates a product and its unit set in one transaction.

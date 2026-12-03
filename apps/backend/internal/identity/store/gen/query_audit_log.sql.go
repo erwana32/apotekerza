@@ -13,7 +13,7 @@ import (
 )
 
 const insertAuditEvent = `-- name: InsertAuditEvent :one
-INSERT INTO identity_audit_log (id, company_id, actor_user_id, action, entity, entity_id, changes)
+INSERT INTO id_audit_log (id, company_id, actor_user_id, action, entity, entity_id, changes)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 RETURNING id, company_id, actor_user_id, action, entity, entity_id, changes, created_at
 `
@@ -28,7 +28,7 @@ type InsertAuditEventParams struct {
 	Changes     []byte
 }
 
-func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) (IdentityAuditLog, error) {
+func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventParams) (IDAuditLog, error) {
 	row := q.db.QueryRow(ctx, insertAuditEvent,
 		arg.ID,
 		arg.CompanyID,
@@ -38,7 +38,7 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 		arg.EntityID,
 		arg.Changes,
 	)
-	var i IdentityAuditLog
+	var i IDAuditLog
 	err := row.Scan(
 		&i.ID,
 		&i.CompanyID,
@@ -54,7 +54,7 @@ func (q *Queries) InsertAuditEvent(ctx context.Context, arg InsertAuditEventPara
 
 const listAuditEvents = `-- name: ListAuditEvents :many
 SELECT id, company_id, actor_user_id, action, entity, entity_id, changes, created_at
-FROM identity_audit_log
+FROM id_audit_log
 WHERE ($1::text IS NULL OR entity = $1::text)
   AND ($2::uuid IS NULL OR entity_id = $2::uuid)
   AND ($3::uuid IS NULL OR id < $3::uuid)
@@ -72,7 +72,7 @@ type ListAuditEventsParams struct {
 // Keyset pagination on the primary key: timestamps can tie inside one
 // transaction, and UUIDv7 ids are time-ordered, so id is the stable tiebreaker.
 // entity and entity_id are optional filters (NULL means no filter).
-func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]IdentityAuditLog, error) {
+func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams) ([]IDAuditLog, error) {
 	rows, err := q.db.Query(ctx, listAuditEvents,
 		arg.Entity,
 		arg.EntityID,
@@ -83,9 +83,9 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 		return nil, err
 	}
 	defer rows.Close()
-	items := []IdentityAuditLog{}
+	items := []IDAuditLog{}
 	for rows.Next() {
-		var i IdentityAuditLog
+		var i IDAuditLog
 		if err := rows.Scan(
 			&i.ID,
 			&i.CompanyID,
@@ -108,7 +108,7 @@ func (q *Queries) ListAuditEvents(ctx context.Context, arg ListAuditEventsParams
 
 const listAuditEventsForEntity = `-- name: ListAuditEventsForEntity :many
 SELECT id, company_id, actor_user_id, action, entity, entity_id, changes, created_at
-FROM identity_audit_log
+FROM id_audit_log
 WHERE entity = $1 AND entity_id = $2
 ORDER BY created_at, id
 `
@@ -119,15 +119,15 @@ type ListAuditEventsForEntityParams struct {
 }
 
 // The per-document history (ADR-0010): oldest first, as a history reads.
-func (q *Queries) ListAuditEventsForEntity(ctx context.Context, arg ListAuditEventsForEntityParams) ([]IdentityAuditLog, error) {
+func (q *Queries) ListAuditEventsForEntity(ctx context.Context, arg ListAuditEventsForEntityParams) ([]IDAuditLog, error) {
 	rows, err := q.db.Query(ctx, listAuditEventsForEntity, arg.Entity, arg.EntityID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []IdentityAuditLog{}
+	items := []IDAuditLog{}
 	for rows.Next() {
-		var i IdentityAuditLog
+		var i IDAuditLog
 		if err := rows.Scan(
 			&i.ID,
 			&i.CompanyID,

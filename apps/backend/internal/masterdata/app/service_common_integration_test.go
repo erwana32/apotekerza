@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/google/uuid"
@@ -22,7 +24,7 @@ import (
 // TestMain stops the package's shared PostgreSQL container after the tests.
 func TestMain(m *testing.M) { os.Exit(testutil.RunMain(m)) }
 
-// recordingAudit writes the event into the real identity_audit_log, inside the
+// recordingAudit writes the event into the real id_audit_log, inside the
 // caller's transaction. The tests then read the same table the history screen
 // reads, so an audit row that was written outside the transaction cannot pass.
 type recordingAudit struct{}
@@ -37,7 +39,7 @@ func (recordingAudit) RecordAuditTx(ctx context.Context, tx pgx.Tx, event app.Au
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO identity_audit_log
+		INSERT INTO id_audit_log
 		    (id, company_id, actor_user_id, action, entity, entity_id, changes)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		id, event.CompanyID, event.ActorUserID, event.Action, event.Entity, event.EntityID, changes)
@@ -59,7 +61,7 @@ type testError struct{ message string }
 func (e *testError) Error() string { return e.message }
 
 // newService returns a service on a fresh migrated database, its pool for raw
-// assertions, and a signed-in actor that exists in identity_users.
+// assertions, and a signed-in actor that exists in id_users.
 func newService(t *testing.T) (*app.Service, *pgxpool.Pool, app.Actor) {
 	t.Helper()
 	pool := testutil.NewDatabase(t)
@@ -76,7 +78,7 @@ func newActor(t *testing.T, pool *pgxpool.Pool, username, displayName string) ap
 		t.Fatalf("generate user id: %v", err)
 	}
 	_, err = pool.Exec(context.Background(), `
-		INSERT INTO identity_users (id, company_id, username, password_hash, display_name, is_active)
+		INSERT INTO id_users (id, company_id, username, password_hash, display_name, is_active)
 		VALUES ($1, $2, $3, $4, $5, true)`,
 		id, ids.DefaultCompanyID, username, "test-hash", displayName)
 	if err != nil {
@@ -105,8 +107,43 @@ func testMoney(t *testing.T, value string) money.Money {
 	return amount
 }
 
+var (
+	seededUnitsOnce sync.Once
+	seededUnits     map[string]uuid.UUID
+)
+
+// seededUnit returns the id of a starter unit of the default company by name,
+// case-insensitively. The migration seeds the list once into the template
+// database that every test clones, so the ids are the same in every test.
+func seededUnit(t *testing.T, name string) uuid.UUID {
+	t.Helper()
+	seededUnitsOnce.Do(func() {
+		pool := testutil.NewDatabase(t)
+		rows, err := pool.Query(context.Background(), `SELECT id, lower(name) FROM ms_units WHERE company_id = $1`, ids.DefaultCompanyID)
+		if err != nil {
+			t.Fatalf("read seeded units: %v", err)
+		}
+		defer rows.Close()
+		seededUnits = map[string]uuid.UUID{}
+		for rows.Next() {
+			var id uuid.UUID
+			var lowered string
+			if err := rows.Scan(&id, &lowered); err != nil {
+				t.Fatalf("scan seeded unit: %v", err)
+			}
+			seededUnits[lowered] = id
+		}
+	})
+	id, ok := seededUnits[strings.ToLower(name)]
+	if !ok {
+		t.Fatalf("no seeded unit named %q", name)
+	}
+	return id
+}
+
 // productInput returns a valid drug with a tablet/strip unit set.
-func productInput(code string) app.ProductInput {
+func productInput(t *testing.T, code string) app.ProductInput {
+	t.Helper()
 	otc := domain.DrugClassOTC
 	return app.ProductInput{
 		Code:                 code,
@@ -119,8 +156,8 @@ func productInput(code string) app.ProductInput {
 		ReferenceCost:        mustMoney("500.00"),
 		BuyPeriodDays:        30,
 		Units: []app.ProductUnitInput{
-			{Name: "Tablet", ConversionFactor: 1, SellingPrice: mustMoney("500.00")},
-			{Name: "Strip", ConversionFactor: 10, SellingPrice: mustMoney("4500.00")},
+			{UnitID: seededUnit(t, "Tablet"), ConversionFactor: 1, SellingPrice: mustMoney("500.00")},
+			{UnitID: seededUnit(t, "Strip"), ConversionFactor: 10, SellingPrice: mustMoney("4500.00")},
 		},
 	}
 }
@@ -148,7 +185,7 @@ func auditEvents(t *testing.T, pool *pgxpool.Pool, entity string, entityID uuid.
 	t.Helper()
 	rows, err := pool.Query(context.Background(), `
 		SELECT actor_user_id, action, entity, changes
-		FROM identity_audit_log
+		FROM id_audit_log
 		WHERE entity = $1 AND entity_id = $2
 		ORDER BY created_at, id`, entity, entityID)
 	if err != nil {

@@ -26,7 +26,7 @@ export function UserEditPage() {
   const { userId = "" } = useParams<{ userId: string }>();
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
-  const canReadGroups = hasPermission("identity.group.read");
+  const canReadGroups = hasPermission("id.group.read");
   const user = useUser(userId);
   const groups = useAccessGroupOptions(canReadGroups);
   const updateUser = useUpdateUser(userId);

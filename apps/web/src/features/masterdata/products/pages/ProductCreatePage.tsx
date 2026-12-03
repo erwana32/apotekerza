@@ -8,6 +8,7 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { flash } from "@/shared/list/flashState";
 
 import { ProductForm } from "../components/ProductForm";
+import { useProductFormMasters } from "../hooks/useProductFormMasters";
 import { useCreateProduct } from "../hooks/useProducts";
 import { defaultProductFormValues, toProductRequest } from "../schemas/productFormSchema";
 
@@ -15,16 +16,27 @@ import { defaultProductFormValues, toProductRequest } from "../schemas/productFo
 export function ProductCreatePage() {
   const navigate = useNavigate();
   const taxes = useTaxRuleList();
+  const masters = useProductFormMasters();
   const createProduct = useCreateProduct();
 
-  if (taxes.isLoading) {
+  if (taxes.isLoading || masters.isLoading) {
     return (
     <PageLoading
       title="Produk baru"
       back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-      label="Memuat aturan pajak…"
+      label="Memuat aturan pajak, kategori, dan satuan…"
     />
   );
+  }
+  if (masters.isError) {
+    return (
+      <PageError
+        title="Produk baru"
+        back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
+        error={masters.error}
+        onRetry={masters.retry}
+      />
+    );
   }
   if (taxes.isError) {
     return (
@@ -47,6 +59,9 @@ export function ProductCreatePage() {
         mode="create"
         cancelTo={PATHS.masterdata.products.list}
         taxRules={taxes.data?.items ?? []}
+        categoryOptions={masters.categories}
+        unitOptions={masters.units}
+        quickAdd={masters.quickAdd}
         defaultValues={defaultProductFormValues}
         onSubmit={async (values) => {
           const product = await createProduct.mutateAsync(toProductRequest(values));

@@ -29,7 +29,7 @@ func (q *Queries) GetCompanyByID(ctx context.Context, id uuid.UUID) (domain.Comp
 	if err != nil {
 		return domain.Company{}, fmt.Errorf("store: get company by id: %w", err)
 	}
-	return companyFromRow(row.MasterdataCompany, row.CreatedByName, row.UpdatedByName), nil
+	return companyFromRow(row.MsCompany, row.CreatedByName, row.UpdatedByName), nil
 }
 
 // UpdateCompany writes the editable company columns and returns the stored row.
@@ -39,7 +39,7 @@ func (q *Queries) UpdateCompany(ctx context.Context, params gen.UpdateCompanyPar
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.Company{}, fmt.Errorf("store: company %s: %w", params.ID, ErrCompanyNotFound)
 	}
-	if isUniqueViolation(err, "masterdata_companies_licence_number_key") {
+	if isUniqueViolation(err, "ms_companies_licence_number_key") {
 		return domain.Company{}, fmt.Errorf("store: %w", ErrLicenceNumberTaken)
 	}
 	if err != nil {
@@ -49,7 +49,7 @@ func (q *Queries) UpdateCompany(ctx context.Context, params gen.UpdateCompanyPar
 }
 
 // companyFromRow converts a stored row to the domain type.
-func companyFromRow(row gen.MasterdataCompany, createdByName, updatedByName *string) domain.Company {
+func companyFromRow(row gen.MsCompany, createdByName, updatedByName *string) domain.Company {
 	return domain.Company{
 		ID:                   row.ID,
 		ParentID:             row.ParentID,

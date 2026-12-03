@@ -68,7 +68,7 @@ func TestCreateAndDeactivateTaxRule_KeepsItReadableAndRecordsActors(t *testing.T
 	}
 	var rowCreator, rowUpdater string
 	if err := pool.QueryRow(ctx, `
-		SELECT created_by::text, updated_by::text FROM masterdata_tax_rules WHERE id = $1`, created.ID).
+		SELECT created_by::text, updated_by::text FROM ms_tax_rules WHERE id = $1`, created.ID).
 		Scan(&rowCreator, &rowUpdater); err != nil {
 		t.Fatalf("read actor columns: %v", err)
 	}

@@ -108,7 +108,7 @@ func TestChangeOwnPassword_AuditNamesFieldOnly(t *testing.T) {
 
 	var changes string
 	if err := pool.QueryRow(ctx,
-		`SELECT changes::text FROM identity_audit_log
+		`SELECT changes::text FROM id_audit_log
 		 WHERE entity = 'user' AND entity_id = $1
 		 ORDER BY id DESC LIMIT 1`, user.ID).Scan(&changes); err != nil {
 		t.Fatalf("read audit row: %v", err)

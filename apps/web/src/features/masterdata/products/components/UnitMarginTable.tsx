@@ -160,6 +160,8 @@ function UnitMarginRow({
 
 export type UnitMarginTableProps = {
   units: ProductFormValues["units"];
+  /** The name of each unit row, by index, read from the unit master ("" while no unit is chosen). */
+  unitNames: string[];
   /** The reference cost per smallest unit, a decimal string. */
   referenceCost: string;
   readOnly: boolean;
@@ -180,6 +182,7 @@ export type UnitMarginTableProps = {
  */
 export function UnitMarginTable({
   units,
+  unitNames,
   referenceCost,
   readOnly,
   control,
@@ -213,7 +216,7 @@ export function UnitMarginTable({
             <UnitMarginRow
               key={index}
               index={index}
-              name={unit.unitName || `Satuan ${index + 1}`}
+              name={unitNames[index] || `Satuan ${index + 1}`}
               label={index === 0 ? "terkecil" : `tingkat ${index + 1}`}
               price={unit.sellingPriceAmount}
               costCents={referenceCents * wholeFactor(unit.conversionFactor)}

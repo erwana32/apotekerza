@@ -32,6 +32,14 @@ export const PATHS = {
       detail: (productId: string) => `/masterdata/products/${productId}`,
       edit: (productId: string) => `/masterdata/products/${productId}/edit`,
     },
+    // A small master has the list route only: create and edit are a dialog
+    // (docs/design-system.md, "Small masters").
+    productCategories: {
+      list: "/masterdata/product-categories",
+    },
+    units: {
+      list: "/masterdata/units",
+    },
     contacts: {
       list: "/masterdata/contacts",
       create: "/masterdata/contacts/new",

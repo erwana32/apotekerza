@@ -52,3 +52,24 @@ func MigrateUp(ctx context.Context, dsn string) error {
 	}
 	return nil
 }
+
+// MigrateUpTo runs the pending goose migrations up to and including version (the
+// timestamp in the file name), then stops. A test that checks what a migration
+// does to data that already exists migrates to the version before it, inserts
+// that data, and then calls MigrateUp for the rest.
+func MigrateUpTo(ctx context.Context, dsn string, version int64) error {
+	db, err := sql.Open("pgx", dsn)
+	if err != nil {
+		return fmt.Errorf("testutil: open database: %w", err)
+	}
+	defer func() { _ = db.Close() }()
+
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, os.DirFS(MigrationsDir()))
+	if err != nil {
+		return fmt.Errorf("testutil: migration provider: %w", err)
+	}
+	if _, err := provider.UpTo(ctx, version); err != nil {
+		return fmt.Errorf("testutil: migrate up to %d: %w", version, err)
+	}
+	return nil
+}

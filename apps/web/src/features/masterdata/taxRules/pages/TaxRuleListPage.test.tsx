@@ -9,7 +9,7 @@ import { TaxRuleListPage } from "./TaxRuleListPage";
 
 const useTaxRuleList = vi.hoisted(() => vi.fn());
 const hasPermission = vi.hoisted(() =>
-  vi.fn((permission: string) => permission === "masterdata.tax.read"),
+  vi.fn((permission: string) => permission === "ms.tax.read"),
 );
 
 vi.mock("../hooks/useTaxRules", () => ({ useTaxRuleList }));
@@ -96,8 +96,8 @@ describe("TaxRuleListPage", () => {
     expect(rows[1]).toEqual(["PPN 0%", "0%", "Nonaktif", "Sistem", "Sistem"]);
   });
 
-  it("hides the write action from a user without masterdata.tax.write", () => {
-    hasPermission.mockImplementation((permission: string) => permission === "masterdata.tax.read");
+  it("hides the write action from a user without ms.tax.write", () => {
+    hasPermission.mockImplementation((permission: string) => permission === "ms.tax.read");
     renderPage();
 
     expect(screen.queryByText("Aturan pajak baru")).not.toBeInTheDocument();

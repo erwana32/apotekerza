@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/erwana32/apotekerza/internal/identity"
 	"github.com/erwana32/apotekerza/internal/masterdata"
@@ -37,7 +38,7 @@ func (auditRecorder) RecordAuditTx(ctx context.Context, tx pgx.Tx, event masterd
 		return err
 	}
 	_, err = tx.Exec(ctx, `
-		INSERT INTO identity_audit_log (id, company_id, actor_user_id, action, entity, entity_id, changes)
+		INSERT INTO id_audit_log (id, company_id, actor_user_id, action, entity, entity_id, changes)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		id, event.CompanyID, event.ActorUserID, event.Action, event.Entity, event.EntityID, changes)
 	return err
@@ -53,7 +54,7 @@ func newHandler(t *testing.T) (*Handler, *pgxpool.Pool, identity.Session) {
 		t.Fatalf("generate user id: %v", err)
 	}
 	if _, err := pool.Exec(context.Background(), `
-		INSERT INTO identity_users (id, company_id, username, password_hash, display_name, is_active)
+		INSERT INTO id_users (id, company_id, username, password_hash, display_name, is_active)
 		VALUES ($1, $2, 'uji.handler', 'test-hash', 'Uji Handler', true)`,
 		userID, ids.DefaultCompanyID); err != nil {
 		t.Fatalf("insert user: %v", err)
@@ -65,7 +66,21 @@ func newHandler(t *testing.T) (*Handler, *pgxpool.Pool, identity.Session) {
 	}
 }
 
-func newProductBody() *gen.CreateProductRequest {
+// seededUnitID reads the id of a starter unit of the default company by name. The
+// migration seeds the list, so a request refers to a unit by id.
+func seededUnitID(t *testing.T, pool *pgxpool.Pool, name string) openapi_types.UUID {
+	t.Helper()
+	var id uuid.UUID
+	if err := pool.QueryRow(context.Background(),
+		`SELECT id FROM ms_units WHERE company_id = $1 AND lower(name) = lower($2)`,
+		ids.DefaultCompanyID, name).Scan(&id); err != nil {
+		t.Fatalf("seeded unit %q: %v", name, err)
+	}
+	return openapi_types.UUID(id)
+}
+
+func newProductBody(t *testing.T, pool *pgxpool.Pool) *gen.CreateProductRequest {
+	t.Helper()
 	return &gen.CreateProductRequest{
 		Code:                "obt-0001",
 		Name:                "Paracetamol 500 mg",
@@ -75,8 +90,8 @@ func newProductBody() *gen.CreateProductRequest {
 		IsSold:              true,
 		ReferenceCostAmount: "500.00",
 		Units: []gen.ProductUnitInput{
-			{UnitName: "Tablet", ConversionFactor: 1, SellingPriceAmount: "500.00"},
-			{UnitName: "Strip", ConversionFactor: 10, SellingPriceAmount: "4500.00"},
+			{UnitId: seededUnitID(t, pool, "Tablet"), ConversionFactor: 1, SellingPriceAmount: "500.00"},
+			{UnitId: seededUnitID(t, pool, "Strip"), ConversionFactor: 10, SellingPriceAmount: "4500.00"},
 		},
 	}
 }
@@ -85,10 +100,10 @@ func ptr[T any](value T) *T { return &value }
 
 func TestCreateProduct_UsesSessionActorForCreatedByAndUpdatedBy(t *testing.T) {
 	ctx := context.Background()
-	h, _, session := newHandler(t)
+	h, pool, session := newHandler(t)
 	ctx = identity.WithSession(ctx, session)
 
-	response, err := h.CreateProduct(ctx, gen.CreateProductRequestObject{Body: newProductBody()})
+	response, err := h.CreateProduct(ctx, gen.CreateProductRequestObject{Body: newProductBody(t, pool)})
 	if err != nil {
 		t.Fatalf("create product: %v", err)
 	}

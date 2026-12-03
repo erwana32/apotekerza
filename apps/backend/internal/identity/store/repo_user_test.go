@@ -16,32 +16,32 @@ func TestIsUniqueViolation_MatchesOnlyTheNamedConstraint(t *testing.T) {
 	}{
 		{
 			name:       "named constraint",
-			err:        &pgconn.PgError{Code: "23505", ConstraintName: "identity_users_username_key"},
-			constraint: "identity_users_username_key",
+			err:        &pgconn.PgError{Code: "23505", ConstraintName: "id_users_username_key"},
+			constraint: "id_users_username_key",
 			want:       true,
 		},
 		{
 			name:       "different constraint",
-			err:        &pgconn.PgError{Code: "23505", ConstraintName: "identity_sessions_token_hash_key"},
-			constraint: "identity_users_username_key",
+			err:        &pgconn.PgError{Code: "23505", ConstraintName: "id_sessions_token_hash_key"},
+			constraint: "id_users_username_key",
 			want:       false,
 		},
 		{
 			name:       "different SQLSTATE",
-			err:        &pgconn.PgError{Code: "23514", ConstraintName: "identity_users_username_key"},
-			constraint: "identity_users_username_key",
+			err:        &pgconn.PgError{Code: "23514", ConstraintName: "id_users_username_key"},
+			constraint: "id_users_username_key",
 			want:       false,
 		},
 		{
 			name:       "not a postgres error",
 			err:        errors.New("boom"),
-			constraint: "identity_users_username_key",
+			constraint: "id_users_username_key",
 			want:       false,
 		},
 		{
 			name:       "nil error",
 			err:        nil,
-			constraint: "identity_users_username_key",
+			constraint: "id_users_username_key",
 			want:       false,
 		},
 	}

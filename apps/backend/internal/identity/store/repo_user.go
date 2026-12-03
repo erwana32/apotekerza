@@ -45,13 +45,13 @@ func New(db gen.DBTX) *Queries {
 
 // GetUserByUsername looks a user up by username. A missing user is
 // ErrUserNotFound rather than an empty value the caller might misread.
-func (q *Queries) GetUserByUsername(ctx context.Context, username string) (gen.IdentityUser, error) {
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (gen.IDUser, error) {
 	user, err := q.Queries.GetUserByUsername(ctx, username)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return gen.IdentityUser{}, fmt.Errorf("store: user %q: %w", username, ErrUserNotFound)
+		return gen.IDUser{}, fmt.Errorf("store: user %q: %w", username, ErrUserNotFound)
 	}
 	if err != nil {
-		return gen.IdentityUser{}, fmt.Errorf("store: get user by username: %w", err)
+		return gen.IDUser{}, fmt.Errorf("store: get user by username: %w", err)
 	}
 	return user, nil
 }
@@ -70,26 +70,26 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (gen.GetUserByI
 }
 
 // InsertUser creates a user and maps a unique violation to ErrDuplicateUsername.
-func (q *Queries) InsertUser(ctx context.Context, params gen.InsertUserParams) (gen.IdentityUser, error) {
+func (q *Queries) InsertUser(ctx context.Context, params gen.InsertUserParams) (gen.IDUser, error) {
 	user, err := q.Queries.InsertUser(ctx, params)
-	if isUniqueViolation(err, "identity_users_username_key") {
-		return gen.IdentityUser{}, fmt.Errorf("store: %w", ErrDuplicateUsername)
+	if isUniqueViolation(err, "id_users_username_key") {
+		return gen.IDUser{}, fmt.Errorf("store: %w", ErrDuplicateUsername)
 	}
 	if err != nil {
-		return gen.IdentityUser{}, fmt.Errorf("store: insert user: %w", err)
+		return gen.IDUser{}, fmt.Errorf("store: insert user: %w", err)
 	}
 	return user, nil
 }
 
 // UpdateUserPasswordHash replaces a user's argon2id hash. The caller has already
 // hashed the new password; the plain password never reaches the store.
-func (q *Queries) UpdateUserPasswordHash(ctx context.Context, params gen.UpdateUserPasswordHashParams) (gen.IdentityUser, error) {
+func (q *Queries) UpdateUserPasswordHash(ctx context.Context, params gen.UpdateUserPasswordHashParams) (gen.IDUser, error) {
 	user, err := q.Queries.UpdateUserPasswordHash(ctx, params)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return gen.IdentityUser{}, fmt.Errorf("store: user %s: %w", params.ID, ErrUserNotFound)
+		return gen.IDUser{}, fmt.Errorf("store: user %s: %w", params.ID, ErrUserNotFound)
 	}
 	if err != nil {
-		return gen.IdentityUser{}, fmt.Errorf("store: update user password: %w", err)
+		return gen.IDUser{}, fmt.Errorf("store: update user password: %w", err)
 	}
 	return user, nil
 }

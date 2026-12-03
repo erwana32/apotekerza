@@ -8,7 +8,7 @@ import (
 )
 
 // DefaultCompanyID is the fixed id of the first pharmacy (company). The
-// masterdata migration seeds masterdata_companies with exactly this id, and
+// masterdata migration seeds ms_companies with exactly this id, and
 // cmd/createadmin uses it when no -company is given. It is not configuration:
 // a fixed value means two environments can never disagree and a typo cannot
 // split the data. A branch (cabang) is a child company with its own id; this one

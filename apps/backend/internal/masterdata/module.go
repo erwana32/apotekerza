@@ -20,6 +20,7 @@ var ErrCompanyNotFound = domain.ErrCompanyNotFound
 type (
 	Product       = domain.Product
 	ProductUnit   = domain.ProductUnit
+	CategoryRef   = domain.CategoryRef
 	Contact       = domain.Contact
 	TaxRule       = domain.TaxRule
 	Company       = domain.Company
@@ -43,7 +44,8 @@ func New(service *app.Service) *Module {
 	return &Module{service: service}
 }
 
-// GetProduct returns one product with its units.
+// GetProduct returns one product with its units (names read from the unit master)
+// and its categories (ids and names).
 func (m *Module) GetProduct(ctx context.Context, productID uuid.UUID) (Product, error) {
 	return m.service.GetProduct(ctx, productID)
 }

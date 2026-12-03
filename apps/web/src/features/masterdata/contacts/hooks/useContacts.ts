@@ -29,7 +29,7 @@ export function useContactList(params: ContactListParams) {
     queryKey: contactKeys.list(params),
     queryFn: async ({ pageParam }) =>
       unwrap(
-        await api.GET("/api/v1/masterdata/contacts", {
+        await api.GET("/api/v1/ms/contacts", {
           params: {
             query: {
               limit: PAGE_SIZE,
@@ -53,7 +53,7 @@ export function useContact(contactId: string) {
     queryKey: contactKeys.detail(contactId),
     queryFn: async () =>
       unwrap(
-        await api.GET("/api/v1/masterdata/contacts/{contactId}", {
+        await api.GET("/api/v1/ms/contacts/{contactId}", {
           params: { path: { contactId } },
         }),
       ),
@@ -66,7 +66,7 @@ export function useCreateContact() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateContactRequest) =>
-      unwrap(await api.POST("/api/v1/masterdata/contacts", { body })),
+      unwrap(await api.POST("/api/v1/ms/contacts", { body })),
     onSuccess: (contact: Contact) => {
       queryClient.setQueryData(contactKeys.detail(contact.id), contact);
       void queryClient.invalidateQueries({ queryKey: contactKeys.all });
@@ -81,7 +81,7 @@ export function useUpdateContact(contactId: string) {
   return useMutation({
     mutationFn: async (body: UpdateContactRequest) =>
       unwrap(
-        await api.PUT("/api/v1/masterdata/contacts/{contactId}", {
+        await api.PUT("/api/v1/ms/contacts/{contactId}", {
           params: { path: { contactId } },
           body,
         }),

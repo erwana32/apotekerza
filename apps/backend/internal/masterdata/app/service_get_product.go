@@ -12,7 +12,8 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/pagination"
 )
 
-// GetProduct returns one product with its units, ordered smallest first.
+// GetProduct returns one product with its units (smallest first, names read from
+// the unit master) and its categories (ordered by name).
 func (s *Service) GetProduct(ctx context.Context, productID uuid.UUID) (domain.Product, error) {
 	queries := store.New(s.pool)
 	product, err := queries.GetProductByID(ctx, productID)
@@ -20,6 +21,10 @@ func (s *Service) GetProduct(ctx context.Context, productID uuid.UUID) (domain.P
 		return domain.Product{}, asDomainError(productStoreError(err))
 	}
 	product.Units, err = queries.ListProductUnitsByProductID(ctx, productID)
+	if err != nil {
+		return domain.Product{}, asDomainError(err)
+	}
+	product.Categories, err = queries.ListProductCategoryRefs(ctx, productID)
 	if err != nil {
 		return domain.Product{}, asDomainError(err)
 	}
@@ -35,6 +40,8 @@ type ListProductsInput struct {
 	ProductType *domain.ProductType
 	DrugClass   *domain.DrugClass
 	IsSold      *bool
+	// CategoryID keeps only the products that have this category.
+	CategoryID *uuid.UUID
 }
 
 // ProductPage is one page of products plus the cursor for the next page.
@@ -74,6 +81,7 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 		ProductType: productTypeText(in.ProductType),
 		DrugClass:   drugClassText(in.DrugClass),
 		IsSold:      in.IsSold,
+		CategoryID:  in.CategoryID,
 		AfterCode:   afterCode,
 		PageSize:    int32(in.Limit + 1),
 	})
@@ -99,6 +107,10 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 	if err != nil {
 		return ProductPage{}, asDomainError(err)
 	}
+	categoriesByProduct, err := queries.ListProductCategoryRefsByProductIDs(ctx, productIDs)
+	if err != nil {
+		return ProductPage{}, asDomainError(err)
+	}
 	unitsByProduct := make(map[uuid.UUID][]domain.ProductUnit, len(rows))
 	for _, unit := range units {
 		unitsByProduct[unit.ProductID] = append(unitsByProduct[unit.ProductID], unit)
@@ -107,6 +119,7 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 	page.Items = make([]domain.Product, 0, len(rows))
 	for _, row := range rows {
 		row.Units = unitsByProduct[row.ID]
+		row.Categories = categoriesByProduct[row.ID]
 		page.Items = append(page.Items, row)
 	}
 	return page, nil

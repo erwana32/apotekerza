@@ -2,7 +2,7 @@ import { formatNumber } from "@/shared/format";
 
 /**
  * groupLabel renders a user's groups as names when every id is known, and as a
- * count otherwise. A signed-in viewer may lack `identity.group.read`, and then
+ * count otherwise. A signed-in viewer may lack `id.group.read`, and then
  * the names are not loaded at all: showing "2 grup" is honest, while showing a
  * wall of UUIDs is not.
  */

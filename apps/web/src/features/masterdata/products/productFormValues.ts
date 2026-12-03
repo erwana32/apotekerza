@@ -22,7 +22,7 @@ export function productToFormValues(product: Product): ProductFormValues {
     buyPeriodDays: product.buyPeriodDays,
     activeIngredient: product.activeIngredient ?? "",
     dosageForm: product.dosageForm ?? "",
-    category: product.category ?? "",
+    categoryIds: product.categories.map((category) => category.id),
     rack: product.rack ?? "",
     isSold: product.isSold,
     registrationNumber: product.registrationNumber ?? "",
@@ -30,7 +30,7 @@ export function productToFormValues(product: Product): ProductFormValues {
     notes: product.notes ?? "",
     units: product.units.map((unit) => ({
       id: unit.id,
-      unitName: unit.unitName,
+      unitId: unit.unitId,
       conversionFactor: unit.conversionFactor,
       sellingPriceAmount: unit.sellingPriceAmount,
     })),

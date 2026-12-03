@@ -32,12 +32,12 @@ export type HistoryPanelProps = {
  * HistoryPanel is the reusable per-record history of ADR-0010. It reads the
  * audit trail for one `(entity, entityId)` and shows who did what and when.
  *
- * A viewer without `identity.audit.read` does not see the panel at all; the
+ * A viewer without `id.audit.read` does not see the panel at all; the
  * backend enforces the same permission on ListAuditEvents.
  */
 export function HistoryPanel(props: HistoryPanelProps) {
   const { hasPermission } = useAuth();
-  if (!hasPermission("identity.audit.read")) {
+  if (!hasPermission("id.audit.read")) {
     return null;
   }
   return <HistoryPanelContent {...props} />;

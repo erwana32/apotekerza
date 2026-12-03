@@ -5,9 +5,9 @@
 SELECT sqlc.embed(t),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_tax_rules t
-LEFT JOIN identity_users created_by_user ON created_by_user.id = t.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = t.updated_by
+FROM ms_tax_rules t
+LEFT JOIN id_users created_by_user ON created_by_user.id = t.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = t.updated_by
 WHERE t.id = $1;
 
 -- name: ListTaxRules :many
@@ -16,18 +16,18 @@ WHERE t.id = $1;
 SELECT sqlc.embed(t),
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_tax_rules t
-LEFT JOIN identity_users created_by_user ON created_by_user.id = t.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = t.updated_by
+FROM ms_tax_rules t
+LEFT JOIN id_users created_by_user ON created_by_user.id = t.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = t.updated_by
 ORDER BY lower(t.name);
 
 -- name: InsertTaxRule :one
-INSERT INTO masterdata_tax_rules (id, name, rate_percent, is_active, created_by, updated_by)
+INSERT INTO ms_tax_rules (id, name, rate_percent, is_active, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, rate_percent, is_active, created_at, created_by, updated_at, updated_by;
 
 -- name: UpdateTaxRule :one
-UPDATE masterdata_tax_rules
+UPDATE ms_tax_rules
 SET name = $2,
     rate_percent = $3,
     is_active = $4,

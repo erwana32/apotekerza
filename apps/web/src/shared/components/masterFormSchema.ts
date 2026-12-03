@@ -1,0 +1,22 @@
+import { z } from "zod";
+
+/** The longest name of a small master; the Go domain and the database CHECK say the same. */
+export const MASTER_NAME_MAX_LENGTH = 60;
+
+/**
+ * masterFormSchema is the form of a small master (Kategori produk, Satuan,
+ * Gudang, Rak): a name, trimmed, 1 to 60 characters, and the active flag. The
+ * same rule is written three times with the same cases: here, in the Go domain
+ * (`ValidateMasterName`) and as the CHECK of the table (docs/design-system.md,
+ * section 10, item 8).
+ */
+export const masterFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "Nama wajib diisi.")
+    .max(MASTER_NAME_MAX_LENGTH, `Nama paling banyak ${MASTER_NAME_MAX_LENGTH} karakter.`),
+  isActive: z.boolean(),
+});
+
+export type MasterFormValues = z.infer<typeof masterFormSchema>;

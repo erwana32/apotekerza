@@ -4,7 +4,7 @@ A hands-on tour of this repository: install the tools, run the quality gate, sta
 
 This guide is for **learning and operating** the project. The prompts that **build** the application (phase by phase, for the AI) are in `source/start-setup.md`. Rules for AI and for humans are in `AGENTS.md` and `docs/`.
 
-Every command and every expected output below was run on macOS (Apple silicon) against the state of `main` at that time: sections 1 to 10 on 2026-11-27, the database listings in section 9 refreshed on 2026-12-02 (Phase 1.4). The masterdata API examples in section 10 are written from `api/openapi.yaml` and are marked as such until they are run. Lines starting with `$` are what you type. Lines without `$` are what you should see (shortened where it says `...`).
+Every command and every expected output below was run on macOS (Apple silicon) against the state of `main` at that time: sections 1 to 10 on 2026-11-27, the database listings in section 9 refreshed on 2026-12-03 against the running dev database (Prompt 1.7). The masterdata API examples in section 10 are written from `api/openapi.yaml` and are marked as such until they are run; the notes on the screens say whether anyone has walked through them in a browser. Lines starting with `$` are what you type. Lines without `$` are what you should see (shortened where it says `...`).
 
 ## Contents
 
@@ -315,31 +315,36 @@ db_apotekerza_dev=# \dt
 
 ```sh
 $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt"'
- Schema |            Name            | Type  |   Owner
---------+----------------------------+-------+------------
- public | goose_db_version           | table | apotekerza
- public | identity_access_groups     | table | apotekerza
- public | identity_audit_log         | table | apotekerza
- public | identity_group_permissions | table | apotekerza
- public | identity_sessions          | table | apotekerza
- public | identity_user_groups       | table | apotekerza
- public | identity_users             | table | apotekerza
- public | masterdata_companies       | table | apotekerza
- public | masterdata_contacts        | table | apotekerza
- public | masterdata_product_units   | table | apotekerza
- public | masterdata_products        | table | apotekerza
- public | masterdata_tax_rules       | table | apotekerza
+ Schema |          Name          | Type  |   Owner
+--------+------------------------+-------+------------
+ public | goose_db_version       | table | apotekerza
+ public | id_access_groups       | table | apotekerza
+ public | id_audit_log           | table | apotekerza
+ public | id_group_permissions   | table | apotekerza
+ public | id_sessions            | table | apotekerza
+ public | id_user_groups         | table | apotekerza
+ public | id_users               | table | apotekerza
+ public | ms_companies           | table | apotekerza
+ public | ms_contacts            | table | apotekerza
+ public | ms_product_categories  | table | apotekerza
+ public | ms_product_units       | table | apotekerza
+ public | ms_products            | table | apotekerza
+ public | ms_products_categories | table | apotekerza
+ public | ms_tax_rules           | table | apotekerza
+ public | ms_units               | table | apotekerza
+(15 rows)
 ```
 
 Things to notice (they come straight from `docs/conventions/naming.md`):
 
-- **One schema, `public`.** The owner of a table is visible from its prefix: `identity_...`. `masterdata_...` tables (companies, contacts, tax rules, products, product units) arrived in Phase 1.4. Other modules will add `inventory_...`, `finance_...`, and so on in the same schema.
+- **One schema, `public`.** The owner of a table is visible from its prefix, a short code of the module: `id_` is identity and `ms_` is masterdata. The other modules will add `account_`, `stock_`, `purchase_`, `pos_`, and `pharmacy_` tables in the same schema (the codes are in `docs/conventions/naming.md`). The tables were first created as `identity_...` and `masterdata_...` and renamed on 2026-12-03; the API paths (`/api/v1/ms/...`) and the permissions (`ms.product.read`) use the same codes, while the Go packages, the web routes, and the document names keep the full module name.
+- `ms_units`, `ms_product_categories`, and `ms_products_categories` arrived in Prompt 1.7: the unit master, the category master, and the link between a product and its categories (a pair of ids, no `id` of its own).
 - `goose_db_version` is the migration tool's own table, the only one without a module prefix.
 
 See the built-in group that a migration seeded:
 
 ```sh
-$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select id, name, is_builtin from identity_access_groups"'
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select id, name, is_builtin from id_access_groups"'
                   id                  |     name      | is_builtin
 --------------------------------------+---------------+------------
  0193b7a0-0000-7000-8000-000000000001 | Administrator | t
@@ -361,26 +366,37 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select 
  20261201123000 | t
  20261201124000 | t
  20261201125000 | t
+ 20261203090000 | t
+ 20261203100000 | t
+(12 rows)
 ```
 
-The migrations from `20261201...` belong to Phase 1.4: the four `masterdata_create_*` tables, `identity_add_created_by_updated_by` (who created and last changed a user or group), and `identity_grant_masterdata_permissions` (gives the eight `masterdata.*` permissions to Administrator). `make dev-up` applies them through the `migrate` service; you never run goose by hand.
+The migrations from `20261201...` belong to Phase 1.4: the four `masterdata_create_*` tables, `identity_add_created_by_updated_by` (who created and last changed a user or group), and `identity_grant_masterdata_permissions` (gives the eight masterdata permissions to Administrator; they are `ms.*` now). The two from `20261203...` belong to Prompt 1.7. `20261203090000_platform_rename_table_prefixes` renames the `identity_...` and `masterdata_...` tables to `id_...` and `ms_...`, with their constraints, indexes, the audit-log trigger, and the stored permission names (`identity.user.read` becomes `id.user.read`, `masterdata.product.read` becomes `ms.product.read`). `20261203100000_masterdata_add_product_categories_and_units` creates the two masters and the link table, seeds the 20 starter units for every company, **copies the free-text categories and unit names that products already had into the masters** (two spellings of one name become one entry, with the first spelling kept), links every product, gives every product unit a `unit_id`, drops the old `category` and `unit_name` columns, and grants the four new permissions to Administrator. Both are one-way: their `Down` refuses to run, so take a backup (`docs/runbooks`) before you upgrade an installation that has real data. `make dev-up` applies them through the `migrate` service; you never run goose by hand.
 
 See the one pharmacy that the first masterdata migration seeded (the fixed id is the default company):
 
 ```sh
-$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select id, name from masterdata_companies"'
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select id, name from ms_companies"'
                   id                  |    name
 --------------------------------------+-------------
  0193b7a0-0000-7000-8000-000000000002 | Apotek Erza
 ```
+
+See the units that the Prompt 1.7 migration seeded (not yet run on a freshly created database; a database that already had products also holds every unit name its products used):
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select name from ms_units order by name"'
+```
+
+On a new installation this lists the 20 starter units: Ampul, Blister, Botol, Box, Buah, Bungkus, Dus, Kaplet, Kapsul, Lembar, Lusin, Pcs, Pot, Renteng, Sachet, Strip, Supp, Tablet, Tube, Vial. Categories are not seeded: `select count(*) from ms_product_categories` is 0 until someone creates one (or the migration copied a free-text category).
 
 Why there is **no user yet**: the first Administrator needs a real password, so it is created by a command, never seeded with a default password. That is the next step.
 
 Try the append-only rule (the audit log refuses changes, enforced by a database trigger). Run this only after step 10 has produced an audit row:
 
 ```sh
-$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "delete from identity_audit_log"'
-ERROR:  identity_audit_log is append-only: DELETE is not allowed
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "delete from id_audit_log"'
+ERROR:  id_audit_log is append-only: DELETE is not allowed
 ```
 
 ## 10. Create the first Administrator and log in
@@ -402,11 +418,11 @@ Log in. The server answers with a **session cookie**; `curl -c` saves it in a fi
 ```sh
 $ curl -s -i -c cookies.txt -H 'Content-Type: application/json' \
     -d '{"username":"admin","password":"choose-a-long-password"}' \
-    http://localhost/api/v1/identity/login
+    http://localhost/api/v1/id/login
 HTTP/1.1 200 OK
 Set-Cookie: apotekerza_session=...; Path=/; Expires=...; HttpOnly; Secure; SameSite=Lax
 
-{"permissions":["identity.audit.read","identity.group.read", ...],"user":{...}}
+{"permissions":["id.audit.read","id.group.read", ...],"user":{...}}
 ```
 
 The cookie is `HttpOnly` (JavaScript cannot read it) and `Secure`. curl and Chrome send a `Secure` cookie to `http://localhost`; **Safari does not**, so use Chrome for browser tests on localhost.
@@ -414,11 +430,11 @@ The cookie is `HttpOnly` (JavaScript cannot read it) and `Secure`. curl and Chro
 Now use the session:
 
 ```sh
-$ curl -s -b cookies.txt http://localhost/api/v1/identity/me
+$ curl -s -b cookies.txt http://localhost/api/v1/id/me
 {"permissions":[...],"user":{"displayName":"Administrator","username":"admin",...}}
 
-$ curl -s -b cookies.txt http://localhost/api/v1/identity/permissions
-{"items":["identity.audit.read","identity.group.read","identity.group.write","identity.session.write","identity.user.read","identity.user.write","platform.health.read"]}
+$ curl -s -b cookies.txt http://localhost/api/v1/id/permissions
+{"items":["id.audit.read","id.group.read","id.group.write","id.session.write","id.user.read","id.user.write","platform.health.read"]}
 ```
 
 The permission list is not typed by hand: it is read from every `x-permission` in `api/openapi.yaml`.
@@ -427,13 +443,13 @@ Create an access group and a user in it:
 
 ```sh
 $ curl -s -b cookies.txt -H 'Content-Type: application/json' \
-    -d '{"name":"Kasir","permissions":["identity.user.read"]}' \
-    http://localhost/api/v1/identity/access-groups
-{"id":"<group-id>","isBuiltin":false,"name":"Kasir","permissions":["identity.user.read"],...}
+    -d '{"name":"Kasir","permissions":["id.user.read"]}' \
+    http://localhost/api/v1/id/access-groups
+{"id":"<group-id>","isBuiltin":false,"name":"Kasir","permissions":["id.user.read"],...}
 
 $ curl -s -b cookies.txt -H 'Content-Type: application/json' \
     -d '{"username":"kasir.satu","displayName":"Kasir Satu","password":"another-password","groupIds":["<group-id>"]}' \
-    http://localhost/api/v1/identity/users
+    http://localhost/api/v1/id/users
 ```
 
 (Use the `id` from the first response in place of `<group-id>`.)
@@ -442,32 +458,32 @@ Four behaviours worth seeing with your own eyes:
 
 ```sh
 # 1. Pagination is keyset-based: ask for one item, get a cursor for the next page.
-$ curl -s -b cookies.txt 'http://localhost/api/v1/identity/users?limit=1'
+$ curl -s -b cookies.txt 'http://localhost/api/v1/id/users?limit=1'
 {"items":[{"username":"admin",...}],"nextCursor":"..."}
 
 # 2. The last Administrator cannot be deactivated (the id comes from the "me" response).
 $ curl -s -X PATCH -b cookies.txt -H 'Content-Type: application/json' \
     -d '{"displayName":"Administrator","isActive":false}' \
-    http://localhost/api/v1/identity/users/<your-user-id>
+    http://localhost/api/v1/id/users/<your-user-id>
 {"code":"LAST_ADMINISTRATOR","message":"at least one active Administrator must remain"}
 
 # 3. Permissions are enforced: log in as kasir.satu, then ask for the access groups.
 $ curl -s -c kasir.txt -H 'Content-Type: application/json' \
-    -d '{"username":"kasir.satu","password":"another-password"}' http://localhost/api/v1/identity/login
-$ curl -s -b kasir.txt http://localhost/api/v1/identity/access-groups
+    -d '{"username":"kasir.satu","password":"another-password"}' http://localhost/api/v1/id/login
+$ curl -s -b kasir.txt http://localhost/api/v1/id/access-groups
 {"code":"PERMISSION_DENIED","message":"permission denied"}
 
 # 4. Logout revokes the session at once.
-$ curl -s -o /dev/null -w '%{http_code}\n' -X POST -b cookies.txt -c cookies.txt http://localhost/api/v1/identity/logout
+$ curl -s -o /dev/null -w '%{http_code}\n' -X POST -b cookies.txt -c cookies.txt http://localhost/api/v1/id/logout
 204
-$ curl -s -b cookies.txt http://localhost/api/v1/identity/me
+$ curl -s -b cookies.txt http://localhost/api/v1/id/me
 {"code":"SESSION_EXPIRED","message":"session is missing or expired"}
 ```
 
 Finally, read who did what. Every create, update, login, and logout is recorded:
 
 ```sh
-$ curl -s -b cookies.txt 'http://localhost/api/v1/identity/audit-events?limit=5'
+$ curl -s -b cookies.txt 'http://localhost/api/v1/id/audit-events?limit=5'
 ```
 
 > The audit log is append-only, so these test users and their history stay in your dev database. If you want a clean slate, `make dev-down` and then remove the volume (`make dc CMD="down -v"`).
@@ -476,32 +492,72 @@ Delete `cookies.txt` and `kasir.txt` when you finish; they hold live session tok
 
 ### Master data over the API (Phase 1.4)
 
-Sign in as Administrator first (`cookies.txt` from the commands above). **After upgrading to Phase 1.4, sign in again**: the eight new `masterdata.*` permissions are read at login, so an old session does not have them. These examples come from `api/openapi.yaml` and `docs/modules/masterdata.md`; they have not been run in this guide yet, so compare the output with the error table of that document if something differs.
+Sign in as Administrator first (`cookies.txt` from the commands above). **After upgrading to Phase 1.4, and again after Prompt 1.7, sign in again**: permissions are read at login. Phase 1.4 added eight, and Prompt 1.7 added four (`ms.category.read|write`, `ms.unit.read|write`) and renamed the others (`identity.*` became `id.*`, `masterdata.*` became `ms.*`), so an old session does not have the names the API checks now. These examples come from `api/openapi.yaml` and `docs/modules/masterdata.md`; they have not been run in this guide yet, so compare the output with the error table of that document if something differs.
 
 ```sh
 # 1. A tax rule (no tax rule is seeded; a product without one is not taxable). Rate is a decimal string.
 $ curl -s -b cookies.txt -H 'Content-Type: application/json' \
     -d '{"name":"PPN 11%","ratePercent":"11.00","isActive":true}' \
-    http://localhost/api/v1/masterdata/tax-rules
+    http://localhost/api/v1/ms/tax-rules
 
-# 2. A product with tiered units. Exactly one unit has conversionFactor 1 (the smallest unit);
+# 2. A product with tiered units. A unit is chosen from the unit master by its id (see the next
+#    section for how to list the units). Exactly one unit has conversionFactor 1 (the smallest unit);
 #    other factors are whole numbers, and every unit has its own selling price.
+$ TABLET=$(curl -s -b cookies.txt 'http://localhost/api/v1/ms/units?search=Tablet' | jq -r '.items[0].id')
+$ STRIP=$(curl -s -b cookies.txt 'http://localhost/api/v1/ms/units?search=Strip' | jq -r '.items[0].id')
 $ curl -s -b cookies.txt -H 'Content-Type: application/json' -d '{
-    "code":"obt-0001","name":"Paracetamol 500 mg","productType":"drug","tracksBatch":true,
+    "code":"obt-0001","name":"Paracetamol 500 mg","productType":"drug","drugClass":"otc","tracksBatch":true,
     "isSold":true,"referenceCostAmount":"300.00","hetAmount":"600.00",
-    "units":[{"unitName":"Tablet","conversionFactor":1,"sellingPriceAmount":"500.00"},
-             {"unitName":"Strip","conversionFactor":10,"sellingPriceAmount":"5000.00"}]}' \
-    http://localhost/api/v1/masterdata/products
+    "units":[{"unitId":"'$TABLET'","conversionFactor":1,"sellingPriceAmount":"500.00"},
+             {"unitId":"'$STRIP'","conversionFactor":10,"sellingPriceAmount":"5000.00"}]}' \
+    http://localhost/api/v1/ms/products
 ```
 
 What to notice:
 
 - The SKU comes back as `OBT-0001`: the server trims and uppercases it. Create it again and you get `PRODUCT_CODE_TAKEN` (409).
 - Change the Strip price to `7000.00` and the call fails with `PRICE_EXCEEDS_HET` (422): a unit price may not exceed HET times its conversion factor (10 x 600).
-- Send two units with factor 1 and you get `DUPLICATE_SMALLEST_UNIT`; send none and you get `SMALLEST_UNIT_REQUIRED`.
+- Send two units with factor 1 and you get `DUPLICATE_SMALLEST_UNIT`; send none and you get `SMALLEST_UNIT_REQUIRED`. Use the same unit in two rows and you get `UNIT_NAME_DUPLICATE`; the answer's `details.unitId` says which unit.
+- The two `jq` lines only read an id out of the JSON answer (`jq` is optional: without it, copy the `id` of the unit from the list by hand).
 - Every response carries `createdBy` and `updatedBy`; every write also adds a row to the audit log. Deactivating a product means `isSold: false`, never a delete (there is no delete endpoint).
-- `GET /api/v1/masterdata/products?search=parasetamol` and `GET .../contacts` use the same keyset pagination as the identity lists.
-- The pharmacy itself is `GET` or `PATCH /api/v1/masterdata/companies/0193b7a0-0000-7000-8000-000000000002` (SIA, APJ, SIPA, STRA); there is no endpoint to create a company.
+- `GET /api/v1/ms/products?search=parasetamol` and `GET .../contacts` use the same keyset pagination as the identity lists.
+- The pharmacy itself is `GET` or `PATCH /api/v1/ms/companies/0193b7a0-0000-7000-8000-000000000002` (SIA, APJ, SIPA, STRA); there is no endpoint to create a company.
+
+### Product categories and units over the API (Prompt 1.7)
+
+**Not yet run.** These calls are written from `api/openapi.yaml` and `docs/modules/masterdata.md` and have been exercised by the integration tests, but not typed into a terminal for this guide. Sign in again first (see above), then:
+
+```sh
+# 1. The units are seeded: list them (a page of at most 100, with a cursor for the next one).
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/units?limit=5'
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/units?search=tab&isActive=true'
+
+# 2. Create a category (a name and nothing else). Categories are not seeded.
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"Flu & Batuk"}' http://localhost/api/v1/ms/product-categories
+
+# 3. Give a product up to three categories. The whole set is replaced on every update.
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"Vitamin"}' http://localhost/api/v1/ms/product-categories
+#    then send "categoryIds":["<id of Flu & Batuk>","<id of Vitamin>"] in the product body.
+
+# 4. Rename or deactivate: a full replace of the name and the active flag (there is no delete).
+$ curl -s -X PUT -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"Flu dan Batuk","isActive":false}' \
+    http://localhost/api/v1/ms/product-categories/<id>
+
+# 5. Filter the product list by category.
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/products?categoryId=<id>'
+```
+
+What to notice:
+
+- A name is trimmed, 1 to 60 characters, and unique per company without regard to case: create `flu & batuk` after `Flu & Batuk` and you get `PRODUCT_CATEGORY_NAME_TAKEN` (409); for a unit it is `UNIT_NAME_TAKEN`.
+- Four categories on one product give `PRODUCT_CATEGORY_LIMIT_EXCEEDED` (422), and the product is not saved.
+- An unknown id, or one of another company, is `PRODUCT_CATEGORY_NOT_FOUND` or `UNIT_NOT_FOUND` (404). An inactive entry cannot be newly assigned (`PRODUCT_CATEGORY_INACTIVE`, `UNIT_INACTIVE`, 422), but a product that already has it keeps it: deactivate a category and the product still lists it, and you can still save the product.
+- Rename a category and every product shows the new name at once; the product's history shows the new name from then on, and older entries keep the old one.
+- A product's `categories` come back as `[{id, name}]` ordered by name (an empty list when there are none), and each unit row carries `unitId` and `unitName`.
+- The permissions are `ms.category.read|write` and `ms.unit.read|write`. The product form needs both read permissions to fill its selects; a user who holds only `ms.product.read` can still open a product, because the detail shows what the product itself carries.
 
 ### The same flow in the browser
 
@@ -509,11 +565,11 @@ The tasks above have screens now. Open `http://localhost/login` and sign in with
 
 - **Pengguna** (`/identity/users`) lists users with search, an active/inactive filter, CSV export, and print. **Pengguna baru** creates an account; the username rule is shown under the field.
 - The user's detail page shows the account, its groups, and its **Riwayat** (history). "Ubah" changes the display name, the status switch, and the groups; "Atur ulang kata sandi" sets a new password and ends every session of that user.
-- **Grup akses** (`/identity/access-groups`) works the same way. The permission checklist is one box: the note on top, then a section for each module (**finance**, **identity**, **masterdata**) that you can open and close, with **Tutup semua** / **Buka semua** at the top right. A module header says how many of its permissions the group has ("1 dari 4 diberikan") and shows **Hak tinggi** if one of them is Administrator-level, even when the module is closed. Those permissions carry a **Hak tinggi** badge and one short sentence beside their name.
+- **Grup akses** (`/identity/access-groups`) works the same way. The permission checklist is one box: the note on top, then a section for each module, named by its permission code (for example **id** for identity and **ms** for masterdata), that you can open and close, with **Tutup semua** / **Buka semua** at the top right. A module header says how many of its permissions the group has ("1 dari 4 diberikan") and shows **Hak tinggi** if one of them is Administrator-level, even when the module is closed. Those permissions carry a **Hak tinggi** badge and one short sentence beside their name.
 - Your account is at the top right (your initial and name): click it for **Ubah kata sandi** (your own password; it opens a dialog) and **Keluar**. Other devices are signed out; this browser stays signed in.
 - Sign in as the `kasir.satu` user you created: the sidebar shows only **Dashboard** and **Pengguna**, and opening `/identity/access-groups` shows "Tidak punya akses". That is the permission check, not a hidden menu.
 
-The history panel needs `identity.audit.read`; without it, it is not shown at all.
+The history panel needs `id.audit.read`; without it, it is not shown at all.
 
 ### Master data screens in the browser (Phase 1.5)
 
@@ -523,14 +579,29 @@ Open `http://localhost/login` in Chrome and sign in as the Administrator. The si
 
 | Menu entry | Route | What the screen offers |
 |---|---|---|
-| **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual); the everyday columns on screen (the SKU is the small line under the name) and the rest under the table settings icon inside the search box (remembered in your browser; **Kembalikan bawaan** resets it); the header stays while you scroll; a pager at the bottom (10 to 200 rows per page); CSV export of loaded rows (always every column) and print. It is not the Product List of Phase 3. |
+| **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual), and Kategori (only for a user who may read categories); the everyday columns on screen (the SKU is the small line under the name) and the rest under the table settings icon inside the search box (remembered in your browser; **Kembalikan bawaan** resets it); the header stays while you scroll; a pager at the bottom (10 to 200 rows per page); CSV export of loaded rows (always every column) and print. It is not the Product List of Phase 3. |
+| **Kategori produk** | `/masterdata/product-categories` | List of categories with server search and a Status filter, a pager, CSV export, and print. **Kategori produk baru**, **Ubah**, and **Lihat** open one dialog (no page of their own); see "Categories, units, and the product form" below. |
+| **Satuan** | `/masterdata/units` | The same screen for the unit master; the 20 starter units are already in the list. |
 | **Kontak** | `/masterdata/contacts` | List with server search and Pemasok/Pelanggan filters; PBF filters the rows already loaded. The form requires at least one role and allows PBF only for a supplier. |
 | **Aturan pajak** | `/masterdata/tax-rules` | List of tax rules with a decimal-string rate (0–100); empty list explains how to create the first rule. |
 | **Perusahaan / Apotek** | `/masterdata/companies` | Redirects to the detail of the company id from the session. The detail shows SIA, APJ, SIPA, STRA, address, phone, and email; the edit form changes them. No branch creation. |
 
-On **Produk baru** (`/masterdata/products/new`) the form has three tabs: **Umum** (basic information beside the units), **Harga & pembelian** (cost, HET, the price calculator, the purchase rules), and **Informasi tambahan**. Fields marked with a red * are required. The title and the tabs stay on screen while you scroll; **Batal**, **Simpan**, and the note **Belum disimpan** (when you have unsaved changes) are in the title row. If saving fails, the first tab with a problem opens and each tab shows how many fields need fixing. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a SKU typed by hand is not overwritten. Tiered units each have their own price; deferred features (price tiers, online price, commission) are not drawn in the form; they are listed in `docs/modules/masterdata.md`. On edit, the smallest unit becomes read-only if the server answers `SMALLEST_UNIT_LOCKED`. Who changed a record and when is in its **Riwayat** panel (built from `identity_audit_log`); the edit screen shows the latest 5 changes.
+On **Produk baru** (`/masterdata/products/new`) the form has three tabs: **Umum** (basic information beside the units), **Harga & pembelian** (cost, HET, the price calculator, the purchase rules), and **Informasi tambahan**. Fields marked with a red * are required. The title and the tabs stay on screen while you scroll; **Batal**, **Simpan**, and the note **Belum disimpan** (when you have unsaved changes) are in the title row. If saving fails, the first tab with a problem opens and each tab shows how many fields need fixing. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a SKU typed by hand is not overwritten. Tiered units each have their own price; deferred features (price tiers, online price, commission) are not drawn in the form; they are listed in `docs/modules/masterdata.md`. On edit, the smallest unit becomes read-only if the server answers `SMALLEST_UNIT_LOCKED`. Who changed a record and when is in its **Riwayat** panel (built from `id_audit_log`); the edit screen shows the latest 5 changes.
 
-Sign in as the `kasir.satu` user from the API steps above: a user without `masterdata.*.read` should see no **Master Data** group, and a direct URL such as `/masterdata/products` should show "Tidak punya akses" (the route guard). Permission-filtered menus and write buttons follow `masterdata.<resource>.read|write`.
+Sign in as the `kasir.satu` user from the API steps above: a user without any `ms.*.read` permission should see no **Master Data** group, and a direct URL such as `/masterdata/products` should show "Tidak punya akses" (the route guard). Permission-filtered menus and write buttons follow `ms.<resource>.read|write`.
+
+### Categories, units, and the product form (Prompt 1.7)
+
+**Not yet walked through in a browser.** Everything below is what the screens implement, checked by tests and by a build served at `http://localhost`; nobody has yet confirmed it by eye, so treat a difference as a finding and report it. After upgrading, sign in again (permissions are read at login).
+
+1. **Open Master Data > Kategori produk.** The list is empty on a new installation (categories are not seeded); it says "Belum ada kategori produk." and offers **Kategori produk baru**. Press it: a small dialog opens with one field, **Nama**, and the hint "Pastikan kategori ini belum terdaftar." Type a name and press **Simpan**. The dialog closes and "Kategori produk … disimpan." shows once above the list.
+2. **Type the same name again, in other letters.** The dialog stays open and the message appears under the name field: "Nama kategori sudah terdaftar. Pakai nama lain."
+3. **Press Ubah on a row.** The same dialog shows the name, an **Aktif** switch, and the latest 5 changes under the fields. Turn the switch off and save: the row's badge says **Nonaktif**.
+4. **Open Master Data > Satuan.** The 20 starter units are there. It works exactly like the categories.
+5. **Open a product, then Ubah.** In **Informasi tambahan**, **Kategori** is a select with chips: pick up to three; a chip has a small x that you can also press with the keyboard; at three the select is disabled. The **+** next to it creates a category without leaving the form and selects it; the product is not saved by that. A deactivated category the product already has stays as a chip marked "nonaktif".
+6. **In Umum, each unit is a select of the unit master**, not a text box, with its own **+**. A unit that another row already uses is not offered again. The factor and the price work as before.
+7. **Open the product list.** **Filter** has a **Kategori** field (only if you may read categories), and the table settings can turn on a **Kategori** column; **Ekspor CSV** has it always.
+8. **Sign in as a user who has only `ms.product.read`.** A product still opens and shows its categories and units as values; **Ubah** and the **+** buttons are not there. A user who has `ms.product.write` but not `ms.category.read` or `ms.unit.read` sees an error with **Coba lagi** on the create and edit screens, because the selects cannot be filled.
 
 ### The shell after the design migration (Prompt 1.6, step 1)
 
@@ -542,7 +613,7 @@ On a phone (below the `md` breakpoint, 768 px; the sidebar is a fixed side panel
 
 ### Top bar and account menu (2026-12-02)
 
-**Looked at in a test browser with a mocked session (not against the real API).** From a 768 px wide window up, a bar stays at the top of the content. On the left it says where you are (for example **Master Data / Produk**, and the same on the new, detail, and edit screens of that menu entry). Both names are links: **Master Data** opens the first screen of that group, and **Produk** opens the list (on the list itself it is the current page). The sidebar and the top bar are fixed to the window: when you scroll a long page, or pull it past its top or bottom edge so the browser bounces, only the content moves. On the right is your account: your initial and name open a panel with your name and username, **Ubah kata sandi**, and **Keluar** (red). Press Esc, click elsewhere, or open another screen to close it; Esc puts the focus back on the button. The sidebar no longer has a user area at the bottom. On a phone the initial alone sits in the top bar beside the menu button. Without the permission `identity.session.write`, **Ubah kata sandi** is not shown.
+**Looked at in a test browser with a mocked session (not against the real API).** From a 768 px wide window up, a bar stays at the top of the content. On the left it says where you are (for example **Master Data / Produk**, and the same on the new, detail, and edit screens of that menu entry). Both names are links: **Master Data** opens the first screen of that group, and **Produk** opens the list (on the list itself it is the current page). The sidebar and the top bar are fixed to the window: when you scroll a long page, or pull it past its top or bottom edge so the browser bounces, only the content moves. On the right is your account: your initial and name open a panel with your name and username, **Ubah kata sandi**, and **Keluar** (red). Press Esc, click elsewhere, or open another screen to close it; Esc puts the focus back on the button. The sidebar no longer has a user area at the bottom. On a phone the initial alone sits in the top bar beside the menu button. Without the permission `id.session.write`, **Ubah kata sandi** is not shown.
 
 ### Shared UI blocks after the migration (Prompt 1.6, step 2)
 
@@ -559,7 +630,7 @@ On a phone (below the `md` breakpoint, 768 px; the sidebar is a fixed side panel
 
 **Looked at in a test browser with a mocked session and invented products (not against the real API); the walk-through with real data is still yours.** Open **Master Data → Produk** and **Produk baru**:
 
-- **List:** the everyday columns at first. The table settings icon inside the search box opens a checklist of the others (SKU, Barcode, Satuan terkecil, Harga pokok acuan, HET, Stok minimum, Dibuat, Diubah oleh); close it with **Selesai**, Esc, or a click outside, and **Kembalikan bawaan** undoes your choice. The header stays on screen while you scroll the rows. **Ekspor CSV** still has every column.
+- **List:** the everyday columns at first. The table settings icon inside the search box opens a checklist of the others (SKU, Barcode, Kategori, Satuan terkecil, Harga pokok acuan, HET, Stok minimum, Dibuat, Diubah oleh); close it with **Selesai**, Esc, or a click outside, and **Kembalikan bawaan** undoes your choice. The header stays on screen while you scroll the rows. **Ekspor CSV** still has every column.
 - **Form:** the title and the tabs stay at the top of the window while you scroll; **Batal**, **Simpan**, and **Belum disimpan** (only when you changed something) are in the title row. Press **Simpan** with an empty name: the **Umum** tab shows a number for the fields that need fixing and opens first. The arrow keys, Home, and End move between tabs.
 - **Price calculator:** on the **Harga** tab of **Produk baru**, type a cost (say 1000) and a **% Margin** of 25: the selling price becomes `1.333,33` and **% Markup** `33,33`. Change the price, the margin, or the markup and the other two follow. Only the selling price is saved.
 - **Jenis:** a row of choices (Obat, Alat kesehatan, Barang umum; Jasa is shown dimmed) instead of a drop-down.
@@ -736,13 +807,13 @@ make prod-up / make prod-down      # production, on the server (deploy/.env)
 
 # API
 curl -i http://localhost/api/v1/health
-curl -s -c cookies.txt -H 'Content-Type: application/json' -d '{"username":"...","password":"..."}' http://localhost/api/v1/identity/login
-curl -s -b cookies.txt http://localhost/api/v1/identity/me
+curl -s -c cookies.txt -H 'Content-Type: application/json' -d '{"username":"...","password":"..."}' http://localhost/api/v1/id/login
+curl -s -b cookies.txt http://localhost/api/v1/id/me
 ```
 
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.7: product categories and units; the Phase 1.6 design is merged in PR #25 and PR #26, and `docs/design-system.md`, section 10, is the checklist for every new screen). The Phase 1.5 and 1.6 screens still wait for your browser walk-through with real data, described above.
+- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.8: warehouses and racks, which reuses the shared master dialog and list that Prompt 1.7 built; `docs/design-system.md`, section 10, is the checklist for every new screen). The Phase 1.5, 1.6, and 1.7 screens still wait for your browser walk-through with real data, described above.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

@@ -7,13 +7,14 @@ package gen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
 const deleteProductUnit = `-- name: DeleteProductUnit :exec
-DELETE FROM masterdata_product_units
+DELETE FROM ms_product_units
 WHERE id = $1
 `
 
@@ -26,38 +27,50 @@ func (q *Queries) DeleteProductUnit(ctx context.Context, id uuid.UUID) error {
 }
 
 const insertProductUnit = `-- name: InsertProductUnit :one
-INSERT INTO masterdata_product_units (
-    id, product_id, unit_name, conversion_factor, selling_price_amount, created_by, updated_by
+INSERT INTO ms_product_units (
+    id, product_id, unit_id, conversion_factor, selling_price_amount, created_by, updated_by
 ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, product_id, unit_name, conversion_factor, selling_price_amount,
+RETURNING id, product_id, unit_id, conversion_factor, selling_price_amount,
           created_at, created_by, updated_at, updated_by
 `
 
 type InsertProductUnitParams struct {
 	ID                 uuid.UUID
 	ProductID          uuid.UUID
-	UnitName           string
+	UnitID             uuid.UUID
 	ConversionFactor   int32
 	SellingPriceAmount decimal.Decimal
 	CreatedBy          *uuid.UUID
 	UpdatedBy          *uuid.UUID
 }
 
-func (q *Queries) InsertProductUnit(ctx context.Context, arg InsertProductUnitParams) (MasterdataProductUnit, error) {
+type InsertProductUnitRow struct {
+	ID                 uuid.UUID
+	ProductID          uuid.UUID
+	UnitID             uuid.UUID
+	ConversionFactor   int32
+	SellingPriceAmount decimal.Decimal
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	UpdatedAt          time.Time
+	UpdatedBy          *uuid.UUID
+}
+
+func (q *Queries) InsertProductUnit(ctx context.Context, arg InsertProductUnitParams) (InsertProductUnitRow, error) {
 	row := q.db.QueryRow(ctx, insertProductUnit,
 		arg.ID,
 		arg.ProductID,
-		arg.UnitName,
+		arg.UnitID,
 		arg.ConversionFactor,
 		arg.SellingPriceAmount,
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i MasterdataProductUnit
+	var i InsertProductUnitRow
 	err := row.Scan(
 		&i.ID,
 		&i.ProductID,
-		&i.UnitName,
+		&i.UnitID,
 		&i.ConversionFactor,
 		&i.SellingPriceAmount,
 		&i.CreatedAt,
@@ -70,28 +83,44 @@ func (q *Queries) InsertProductUnit(ctx context.Context, arg InsertProductUnitPa
 
 const listProductUnitsByProductID = `-- name: ListProductUnitsByProductID :many
 
-SELECT id, product_id, unit_name, conversion_factor, selling_price_amount,
-       created_at, created_by, updated_at, updated_by
-FROM masterdata_product_units
-WHERE product_id = $1
-ORDER BY conversion_factor
+SELECT pu.id, pu.product_id, pu.unit_id, u.name AS unit_name, pu.conversion_factor,
+       pu.selling_price_amount, pu.created_at, pu.created_by, pu.updated_at, pu.updated_by
+FROM ms_product_units pu
+JOIN ms_units u ON u.id = pu.unit_id
+WHERE pu.product_id = $1
+ORDER BY pu.conversion_factor
 `
+
+type ListProductUnitsByProductIDRow struct {
+	ID                 uuid.UUID
+	ProductID          uuid.UUID
+	UnitID             uuid.UUID
+	UnitName           string
+	ConversionFactor   int32
+	SellingPriceAmount decimal.Decimal
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	UpdatedAt          time.Time
+	UpdatedBy          *uuid.UUID
+}
 
 // Queries for a product's units. The smallest unit has conversion_factor 1 and
 // exactly one row per product may have it; the database enforces both the single
-// smallest unit and case-insensitive unique names per product.
-func (q *Queries) ListProductUnitsByProductID(ctx context.Context, productID uuid.UUID) ([]MasterdataProductUnit, error) {
+// smallest unit and one row per unit of the master per product. The unit name is
+// not stored here: the reads join ms_units for its current name.
+func (q *Queries) ListProductUnitsByProductID(ctx context.Context, productID uuid.UUID) ([]ListProductUnitsByProductIDRow, error) {
 	rows, err := q.db.Query(ctx, listProductUnitsByProductID, productID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MasterdataProductUnit{}
+	items := []ListProductUnitsByProductIDRow{}
 	for rows.Next() {
-		var i MasterdataProductUnit
+		var i ListProductUnitsByProductIDRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProductID,
+			&i.UnitID,
 			&i.UnitName,
 			&i.ConversionFactor,
 			&i.SellingPriceAmount,
@@ -111,27 +140,42 @@ func (q *Queries) ListProductUnitsByProductID(ctx context.Context, productID uui
 }
 
 const listProductUnitsByProductIDs = `-- name: ListProductUnitsByProductIDs :many
-SELECT id, product_id, unit_name, conversion_factor, selling_price_amount,
-       created_at, created_by, updated_at, updated_by
-FROM masterdata_product_units
-WHERE product_id = ANY($1::uuid[])
-ORDER BY product_id, conversion_factor
+SELECT pu.id, pu.product_id, pu.unit_id, u.name AS unit_name, pu.conversion_factor,
+       pu.selling_price_amount, pu.created_at, pu.created_by, pu.updated_at, pu.updated_by
+FROM ms_product_units pu
+JOIN ms_units u ON u.id = pu.unit_id
+WHERE pu.product_id = ANY($1::uuid[])
+ORDER BY pu.product_id, pu.conversion_factor
 `
+
+type ListProductUnitsByProductIDsRow struct {
+	ID                 uuid.UUID
+	ProductID          uuid.UUID
+	UnitID             uuid.UUID
+	UnitName           string
+	ConversionFactor   int32
+	SellingPriceAmount decimal.Decimal
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	UpdatedAt          time.Time
+	UpdatedBy          *uuid.UUID
+}
 
 // One query for a page of products, so a product list does not run one query per
 // row. Results are grouped by product and ordered by factor inside each group.
-func (q *Queries) ListProductUnitsByProductIDs(ctx context.Context, productIds []uuid.UUID) ([]MasterdataProductUnit, error) {
+func (q *Queries) ListProductUnitsByProductIDs(ctx context.Context, productIds []uuid.UUID) ([]ListProductUnitsByProductIDsRow, error) {
 	rows, err := q.db.Query(ctx, listProductUnitsByProductIDs, productIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MasterdataProductUnit{}
+	items := []ListProductUnitsByProductIDsRow{}
 	for rows.Next() {
-		var i MasterdataProductUnit
+		var i ListProductUnitsByProductIDsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProductID,
+			&i.UnitID,
 			&i.UnitName,
 			&i.ConversionFactor,
 			&i.SellingPriceAmount,
@@ -151,38 +195,50 @@ func (q *Queries) ListProductUnitsByProductIDs(ctx context.Context, productIds [
 }
 
 const updateProductUnit = `-- name: UpdateProductUnit :one
-UPDATE masterdata_product_units
-SET unit_name = $2,
+UPDATE ms_product_units
+SET unit_id = $2,
     conversion_factor = $3,
     selling_price_amount = $4,
     updated_by = $5,
     updated_at = now()
 WHERE id = $1
-RETURNING id, product_id, unit_name, conversion_factor, selling_price_amount,
+RETURNING id, product_id, unit_id, conversion_factor, selling_price_amount,
           created_at, created_by, updated_at, updated_by
 `
 
 type UpdateProductUnitParams struct {
 	ID                 uuid.UUID
-	UnitName           string
+	UnitID             uuid.UUID
 	ConversionFactor   int32
 	SellingPriceAmount decimal.Decimal
 	UpdatedBy          *uuid.UUID
 }
 
-func (q *Queries) UpdateProductUnit(ctx context.Context, arg UpdateProductUnitParams) (MasterdataProductUnit, error) {
+type UpdateProductUnitRow struct {
+	ID                 uuid.UUID
+	ProductID          uuid.UUID
+	UnitID             uuid.UUID
+	ConversionFactor   int32
+	SellingPriceAmount decimal.Decimal
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	UpdatedAt          time.Time
+	UpdatedBy          *uuid.UUID
+}
+
+func (q *Queries) UpdateProductUnit(ctx context.Context, arg UpdateProductUnitParams) (UpdateProductUnitRow, error) {
 	row := q.db.QueryRow(ctx, updateProductUnit,
 		arg.ID,
-		arg.UnitName,
+		arg.UnitID,
 		arg.ConversionFactor,
 		arg.SellingPriceAmount,
 		arg.UpdatedBy,
 	)
-	var i MasterdataProductUnit
+	var i UpdateProductUnitRow
 	err := row.Scan(
 		&i.ID,
 		&i.ProductID,
-		&i.UnitName,
+		&i.UnitID,
 		&i.ConversionFactor,
 		&i.SellingPriceAmount,
 		&i.CreatedAt,

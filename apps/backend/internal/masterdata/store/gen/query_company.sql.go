@@ -16,16 +16,16 @@ const getCompanyByID = `-- name: GetCompanyByID :one
 SELECT c.id, c.parent_id, c.name, c.licence_number, c.pharmacist_in_charge, c.pharmacist_sipa_number, c.pharmacist_stra_number, c.address, c.phone, c.email, c.is_active, c.created_at, c.created_by, c.updated_at, c.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_companies c
-LEFT JOIN identity_users created_by_user ON created_by_user.id = c.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = c.updated_by
+FROM ms_companies c
+LEFT JOIN id_users created_by_user ON created_by_user.id = c.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = c.updated_by
 WHERE c.id = $1
 `
 
 type GetCompanyByIDRow struct {
-	MasterdataCompany MasterdataCompany
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsCompany     MsCompany
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Queries for the company (the pharmacy). Version 1 reads and updates the
@@ -35,21 +35,21 @@ func (q *Queries) GetCompanyByID(ctx context.Context, id uuid.UUID) (GetCompanyB
 	row := q.db.QueryRow(ctx, getCompanyByID, id)
 	var i GetCompanyByIDRow
 	err := row.Scan(
-		&i.MasterdataCompany.ID,
-		&i.MasterdataCompany.ParentID,
-		&i.MasterdataCompany.Name,
-		&i.MasterdataCompany.LicenceNumber,
-		&i.MasterdataCompany.PharmacistInCharge,
-		&i.MasterdataCompany.PharmacistSipaNumber,
-		&i.MasterdataCompany.PharmacistStraNumber,
-		&i.MasterdataCompany.Address,
-		&i.MasterdataCompany.Phone,
-		&i.MasterdataCompany.Email,
-		&i.MasterdataCompany.IsActive,
-		&i.MasterdataCompany.CreatedAt,
-		&i.MasterdataCompany.CreatedBy,
-		&i.MasterdataCompany.UpdatedAt,
-		&i.MasterdataCompany.UpdatedBy,
+		&i.MsCompany.ID,
+		&i.MsCompany.ParentID,
+		&i.MsCompany.Name,
+		&i.MsCompany.LicenceNumber,
+		&i.MsCompany.PharmacistInCharge,
+		&i.MsCompany.PharmacistSipaNumber,
+		&i.MsCompany.PharmacistStraNumber,
+		&i.MsCompany.Address,
+		&i.MsCompany.Phone,
+		&i.MsCompany.Email,
+		&i.MsCompany.IsActive,
+		&i.MsCompany.CreatedAt,
+		&i.MsCompany.CreatedBy,
+		&i.MsCompany.UpdatedAt,
+		&i.MsCompany.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -57,7 +57,7 @@ func (q *Queries) GetCompanyByID(ctx context.Context, id uuid.UUID) (GetCompanyB
 }
 
 const updateCompany = `-- name: UpdateCompany :one
-UPDATE masterdata_companies
+UPDATE ms_companies
 SET name = $2,
     licence_number = $3,
     pharmacist_in_charge = $4,
@@ -91,7 +91,7 @@ type UpdateCompanyParams struct {
 
 // The SIA and the APJ details are optional because a placeholder row created
 // from old data starts empty; the service trims blank values to NULL.
-func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (MasterdataCompany, error) {
+func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (MsCompany, error) {
 	row := q.db.QueryRow(ctx, updateCompany,
 		arg.ID,
 		arg.Name,
@@ -105,7 +105,7 @@ func (q *Queries) UpdateCompany(ctx context.Context, arg UpdateCompanyParams) (M
 		arg.IsActive,
 		arg.UpdatedBy,
 	)
-	var i MasterdataCompany
+	var i MsCompany
 	err := row.Scan(
 		&i.ID,
 		&i.ParentID,

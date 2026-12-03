@@ -16,9 +16,9 @@ import (
 var (
 	// ErrUnitNotFound is returned when no product unit matches the lookup.
 	ErrUnitNotFound = errors.New("masterdata: product unit not found")
-	// ErrUnitNameDuplicate is returned when the product already has a unit with
-	// that name (case-insensitively).
-	ErrUnitNameDuplicate = errors.New("masterdata: unit name already exists for the product")
+	// ErrUnitNameDuplicate is returned when the product already has a row for
+	// that unit of the unit master.
+	ErrUnitNameDuplicate = errors.New("masterdata: unit already used by the product")
 	// ErrDuplicateSmallestUnit is returned when the product already has a unit
 	// with conversion factor 1.
 	ErrDuplicateSmallestUnit = errors.New("masterdata: the product already has a smallest unit")
@@ -40,23 +40,27 @@ func (q *Queries) ListProductUnitsByProductIDs(ctx context.Context, productIDs [
 	if err != nil {
 		return nil, fmt.Errorf("store: list units of %d products: %w", len(productIDs), err)
 	}
-	return unitsFromRows(rows), nil
+	converted := make([]gen.ListProductUnitsByProductIDRow, 0, len(rows))
+	for _, row := range rows {
+		converted = append(converted, gen.ListProductUnitsByProductIDRow(row))
+	}
+	return unitsFromRows(converted), nil
 }
 
 // InsertProductUnit adds one unit and maps the unique violations, so the service
 // can report which rule broke.
 func (q *Queries) InsertProductUnit(ctx context.Context, params gen.InsertProductUnitParams) (domain.ProductUnit, error) {
 	row, err := q.Queries.InsertProductUnit(ctx, params)
-	if isUniqueViolation(err, "masterdata_product_units_product_id_unit_name_key") {
+	if isUniqueViolation(err, "ms_product_units_product_id_unit_id_key") {
 		return domain.ProductUnit{}, fmt.Errorf("store: %w", ErrUnitNameDuplicate)
 	}
-	if isUniqueViolation(err, "masterdata_product_units_product_id_smallest_key") {
+	if isUniqueViolation(err, "ms_product_units_product_id_smallest_key") {
 		return domain.ProductUnit{}, fmt.Errorf("store: %w", ErrDuplicateSmallestUnit)
 	}
 	if err != nil {
 		return domain.ProductUnit{}, fmt.Errorf("store: insert product unit: %w", err)
 	}
-	return unitFromRow(row), nil
+	return unitFromInsertRow(row), nil
 }
 
 // UpdateProductUnit writes one unit and returns the stored row.
@@ -65,16 +69,16 @@ func (q *Queries) UpdateProductUnit(ctx context.Context, params gen.UpdateProduc
 	if errors.Is(err, pgx.ErrNoRows) {
 		return domain.ProductUnit{}, fmt.Errorf("store: product unit %s: %w", params.ID, ErrUnitNotFound)
 	}
-	if isUniqueViolation(err, "masterdata_product_units_product_id_unit_name_key") {
+	if isUniqueViolation(err, "ms_product_units_product_id_unit_id_key") {
 		return domain.ProductUnit{}, fmt.Errorf("store: %w", ErrUnitNameDuplicate)
 	}
-	if isUniqueViolation(err, "masterdata_product_units_product_id_smallest_key") {
+	if isUniqueViolation(err, "ms_product_units_product_id_smallest_key") {
 		return domain.ProductUnit{}, fmt.Errorf("store: %w", ErrDuplicateSmallestUnit)
 	}
 	if err != nil {
 		return domain.ProductUnit{}, fmt.Errorf("store: update product unit: %w", err)
 	}
-	return unitFromRow(row), nil
+	return unitFromUpdateRow(row), nil
 }
 
 // DeleteProductUnit removes one unit row. The service calls it only for a tier
@@ -86,21 +90,41 @@ func (q *Queries) DeleteProductUnit(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// unitsFromRows converts stored unit rows to domain units.
-func unitsFromRows(rows []gen.MasterdataProductUnit) []domain.ProductUnit {
+// unitsFromRows converts stored unit rows (joined with the unit master for the
+// name) to domain units.
+func unitsFromRows(rows []gen.ListProductUnitsByProductIDRow) []domain.ProductUnit {
 	units := make([]domain.ProductUnit, 0, len(rows))
 	for _, row := range rows {
-		units = append(units, unitFromRow(row))
+		units = append(units, domain.ProductUnit{
+			ID:               row.ID,
+			ProductID:        row.ProductID,
+			UnitID:           row.UnitID,
+			Name:             row.UnitName,
+			ConversionFactor: int(row.ConversionFactor),
+			SellingPrice:     money.Money{Decimal: row.SellingPriceAmount},
+		})
 	}
 	return units
 }
 
-// unitFromRow converts a stored unit row to the domain type.
-func unitFromRow(row gen.MasterdataProductUnit) domain.ProductUnit {
+// unitFromInsertRow and unitFromUpdateRow convert the row a write returns. The
+// row carries no unit name (it is not stored on the row); the service fills it
+// from the unit master it already checked.
+func unitFromInsertRow(row gen.InsertProductUnitRow) domain.ProductUnit {
 	return domain.ProductUnit{
 		ID:               row.ID,
 		ProductID:        row.ProductID,
-		Name:             row.UnitName,
+		UnitID:           row.UnitID,
+		ConversionFactor: int(row.ConversionFactor),
+		SellingPrice:     money.Money{Decimal: row.SellingPriceAmount},
+	}
+}
+
+func unitFromUpdateRow(row gen.UpdateProductUnitRow) domain.ProductUnit {
+	return domain.ProductUnit{
+		ID:               row.ID,
+		ProductID:        row.ProductID,
+		UnitID:           row.UnitID,
 		ConversionFactor: int(row.ConversionFactor),
 		SellingPrice:     money.Money{Decimal: row.SellingPriceAmount},
 	}

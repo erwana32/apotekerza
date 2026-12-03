@@ -30,15 +30,15 @@ describe("historyFormat", () => {
   it("renders a from -> to line for permission lists", () => {
     expect(
       formatFieldChange("permissions", {
-        from: ["identity.user.read"],
-        to: ["identity.group.read", "identity.user.read"],
+        from: ["id.user.read"],
+        to: ["id.group.read", "id.user.read"],
       }),
-    ).toBe("identity.user.read → identity.group.read, identity.user.read");
+    ).toBe("id.user.read → id.group.read, id.user.read");
   });
 
   it("renders an empty list as 'tidak ada' and a missing side as the placeholder", () => {
-    expect(formatFieldChange("permissions", { from: [], to: ["identity.user.read"] })).toBe(
-      "tidak ada → identity.user.read",
+    expect(formatFieldChange("permissions", { from: [], to: ["id.user.read"] })).toBe(
+      "tidak ada → id.user.read",
     );
     expect(formatFieldChange("displayName", { from: null, to: "Budi" })).toBe("— → Budi");
   });
@@ -114,5 +114,29 @@ describe("historyFormat of an empty value", () => {
   it("shows an empty string like a missing value, not as nothing before the arrow", () => {
     expect(formatFieldChange("name", { from: "", to: "PPN" })).toBe("— → PPN");
     expect(formatFieldChange("phone", { from: null, to: "0821" })).toBe("— → 0821");
+  });
+});
+
+describe("historyFormat of categories and units (the two small masters)", () => {
+  it("labels the category set, and keeps the label of the free text of older rows", () => {
+    expect(fieldLabel("categories")).toBe("Kategori");
+    expect(fieldLabel("category")).toBe("Kategori");
+    expect(fieldLabel("unitName.Tablet")).toBe("Nama satuan Tablet");
+  });
+
+  it("shows a category set as a list of names, and an empty set as nothing", () => {
+    expect(formatFieldChange("categories", { from: [], to: ["Flu & Batuk", "Obat Bebas"] })).toBe(
+      "tidak ada → Flu & Batuk, Obat Bebas",
+    );
+    expect(formatFieldChange("categories", { from: ["Obat Bebas"], to: [] })).toBe("Obat Bebas → tidak ada");
+  });
+
+  it("shows a row that moved to another unit of the master by both names", () => {
+    expect(formatFieldChange("unitName.Tablet", { from: "Tablet", to: "Kapsul" })).toBe("Tablet → Kapsul");
+  });
+
+  it("shows the name and the status of a master entry, never the audit keys", () => {
+    expect(formatFieldChange("name", { from: "Antibiotik", to: "Antibiotika" })).toBe("Antibiotik → Antibiotika");
+    expect(formatFieldChange("isActive", { from: true, to: false })).toBe("Aktif → Nonaktif");
   });
 });

@@ -83,7 +83,7 @@ export function AccessGroupDetailPage() {
         title={data.name}
         actions={
           data.isBuiltin ? undefined : (
-            <PermissionGate permission="identity.group.write">
+            <PermissionGate permission="id.group.write">
               <EditAction to={PATHS.identity.accessGroups.edit(data.id)} />
             </PermissionGate>
           )

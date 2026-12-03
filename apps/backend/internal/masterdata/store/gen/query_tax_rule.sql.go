@@ -17,16 +17,16 @@ const getTaxRuleByID = `-- name: GetTaxRuleByID :one
 SELECT t.id, t.name, t.rate_percent, t.is_active, t.created_at, t.created_by, t.updated_at, t.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_tax_rules t
-LEFT JOIN identity_users created_by_user ON created_by_user.id = t.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = t.updated_by
+FROM ms_tax_rules t
+LEFT JOIN id_users created_by_user ON created_by_user.id = t.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = t.updated_by
 WHERE t.id = $1
 `
 
 type GetTaxRuleByIDRow struct {
-	MasterdataTaxRule MasterdataTaxRule
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsTaxRule     MsTaxRule
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // Queries for tax rules. The name is unique case-insensitively and the rate is
@@ -35,14 +35,14 @@ func (q *Queries) GetTaxRuleByID(ctx context.Context, id uuid.UUID) (GetTaxRuleB
 	row := q.db.QueryRow(ctx, getTaxRuleByID, id)
 	var i GetTaxRuleByIDRow
 	err := row.Scan(
-		&i.MasterdataTaxRule.ID,
-		&i.MasterdataTaxRule.Name,
-		&i.MasterdataTaxRule.RatePercent,
-		&i.MasterdataTaxRule.IsActive,
-		&i.MasterdataTaxRule.CreatedAt,
-		&i.MasterdataTaxRule.CreatedBy,
-		&i.MasterdataTaxRule.UpdatedAt,
-		&i.MasterdataTaxRule.UpdatedBy,
+		&i.MsTaxRule.ID,
+		&i.MsTaxRule.Name,
+		&i.MsTaxRule.RatePercent,
+		&i.MsTaxRule.IsActive,
+		&i.MsTaxRule.CreatedAt,
+		&i.MsTaxRule.CreatedBy,
+		&i.MsTaxRule.UpdatedAt,
+		&i.MsTaxRule.UpdatedBy,
 		&i.CreatedByName,
 		&i.UpdatedByName,
 	)
@@ -50,7 +50,7 @@ func (q *Queries) GetTaxRuleByID(ctx context.Context, id uuid.UUID) (GetTaxRuleB
 }
 
 const insertTaxRule = `-- name: InsertTaxRule :one
-INSERT INTO masterdata_tax_rules (id, name, rate_percent, is_active, created_by, updated_by)
+INSERT INTO ms_tax_rules (id, name, rate_percent, is_active, created_by, updated_by)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, name, rate_percent, is_active, created_at, created_by, updated_at, updated_by
 `
@@ -64,7 +64,7 @@ type InsertTaxRuleParams struct {
 	UpdatedBy   *uuid.UUID
 }
 
-func (q *Queries) InsertTaxRule(ctx context.Context, arg InsertTaxRuleParams) (MasterdataTaxRule, error) {
+func (q *Queries) InsertTaxRule(ctx context.Context, arg InsertTaxRuleParams) (MsTaxRule, error) {
 	row := q.db.QueryRow(ctx, insertTaxRule,
 		arg.ID,
 		arg.Name,
@@ -73,7 +73,7 @@ func (q *Queries) InsertTaxRule(ctx context.Context, arg InsertTaxRuleParams) (M
 		arg.CreatedBy,
 		arg.UpdatedBy,
 	)
-	var i MasterdataTaxRule
+	var i MsTaxRule
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
@@ -91,16 +91,16 @@ const listTaxRules = `-- name: ListTaxRules :many
 SELECT t.id, t.name, t.rate_percent, t.is_active, t.created_at, t.created_by, t.updated_at, t.updated_by,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name
-FROM masterdata_tax_rules t
-LEFT JOIN identity_users created_by_user ON created_by_user.id = t.created_by
-LEFT JOIN identity_users updated_by_user ON updated_by_user.id = t.updated_by
+FROM ms_tax_rules t
+LEFT JOIN id_users created_by_user ON created_by_user.id = t.created_by
+LEFT JOIN id_users updated_by_user ON updated_by_user.id = t.updated_by
 ORDER BY lower(t.name)
 `
 
 type ListTaxRulesRow struct {
-	MasterdataTaxRule MasterdataTaxRule
-	CreatedByName     *string
-	UpdatedByName     *string
+	MsTaxRule     MsTaxRule
+	CreatedByName *string
+	UpdatedByName *string
 }
 
 // No pagination: a tax rule set is small configuration data, and the form needs
@@ -115,14 +115,14 @@ func (q *Queries) ListTaxRules(ctx context.Context) ([]ListTaxRulesRow, error) {
 	for rows.Next() {
 		var i ListTaxRulesRow
 		if err := rows.Scan(
-			&i.MasterdataTaxRule.ID,
-			&i.MasterdataTaxRule.Name,
-			&i.MasterdataTaxRule.RatePercent,
-			&i.MasterdataTaxRule.IsActive,
-			&i.MasterdataTaxRule.CreatedAt,
-			&i.MasterdataTaxRule.CreatedBy,
-			&i.MasterdataTaxRule.UpdatedAt,
-			&i.MasterdataTaxRule.UpdatedBy,
+			&i.MsTaxRule.ID,
+			&i.MsTaxRule.Name,
+			&i.MsTaxRule.RatePercent,
+			&i.MsTaxRule.IsActive,
+			&i.MsTaxRule.CreatedAt,
+			&i.MsTaxRule.CreatedBy,
+			&i.MsTaxRule.UpdatedAt,
+			&i.MsTaxRule.UpdatedBy,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 		); err != nil {
@@ -137,7 +137,7 @@ func (q *Queries) ListTaxRules(ctx context.Context) ([]ListTaxRulesRow, error) {
 }
 
 const updateTaxRule = `-- name: UpdateTaxRule :one
-UPDATE masterdata_tax_rules
+UPDATE ms_tax_rules
 SET name = $2,
     rate_percent = $3,
     is_active = $4,
@@ -155,7 +155,7 @@ type UpdateTaxRuleParams struct {
 	UpdatedBy   *uuid.UUID
 }
 
-func (q *Queries) UpdateTaxRule(ctx context.Context, arg UpdateTaxRuleParams) (MasterdataTaxRule, error) {
+func (q *Queries) UpdateTaxRule(ctx context.Context, arg UpdateTaxRuleParams) (MsTaxRule, error) {
 	row := q.db.QueryRow(ctx, updateTaxRule,
 		arg.ID,
 		arg.Name,
@@ -163,7 +163,7 @@ func (q *Queries) UpdateTaxRule(ctx context.Context, arg UpdateTaxRuleParams) (M
 		arg.IsActive,
 		arg.UpdatedBy,
 	)
-	var i MasterdataTaxRule
+	var i MsTaxRule
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
