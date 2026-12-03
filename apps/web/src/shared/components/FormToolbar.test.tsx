@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FormToolbar } from "./FormToolbar";
 import { PageActionsSlotContext } from "./pageActionsSlot";
@@ -57,7 +57,7 @@ describe("FormToolbar in the title row", () => {
     const [slot, setSlot] = useState<HTMLElement | null>(null);
     const [toolbarActive, setToolbarActive] = useState(false);
     return (
-      <PageActionsSlotContext.Provider value={{ slot, setSlot, toolbarActive, setToolbarActive }}>
+      <PageActionsSlotContext.Provider value={{ slot, setSlot, toolbarActive, setToolbarActive, phoneBar: false, setPhoneBar: () => undefined }}>
         <MemoryRouter>
           <header data-testid="header" data-sticky={toolbarActive}>
             <div ref={setSlot} />
@@ -96,5 +96,45 @@ describe("FormToolbar in the title row", () => {
     render(<Page onSubmit={vi.fn()}><div role="tablist" /></Page>);
     expect(within(screen.getByTestId("header")).queryByRole("button", { name: "Simpan" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Simpan" })).toHaveAttribute("type", "submit");
+  });
+});
+
+describe("FormToolbar on a phone", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function onPhone() {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  }
+
+  it("draws the buttons as a bar at the bottom of the screen, and no top bar when there are no tabs", () => {
+    onPhone();
+    const setPhoneBar = vi.fn();
+    render(
+      <PageActionsSlotContext.Provider
+        value={{ slot: document.body, setSlot: () => undefined, toolbarActive: false, setToolbarActive: () => undefined, phoneBar: false, setPhoneBar }}
+      >
+        <MemoryRouter>
+          <form>
+            <FormToolbar cancelTo="/daftar" dirty />
+          </form>
+        </MemoryRouter>
+      </PageActionsSlotContext.Provider>,
+    );
+    const save = screen.getByRole("button", { name: "Simpan" });
+    expect(save).toHaveAttribute("type", "submit");
+    expect(save.parentElement).toHaveClass("max-md:fixed", "max-md:bottom-0");
+    expect(setPhoneBar).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps the tabs on top and moves the buttons to the bottom bar", () => {
+    onPhone();
+    renderBar({ cancelTo: "/daftar", children: <div role="tablist" /> });
+    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Simpan" }).parentElement).toHaveClass("max-md:fixed");
   });
 });

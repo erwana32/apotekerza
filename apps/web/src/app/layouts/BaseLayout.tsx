@@ -60,9 +60,10 @@ export function BaseLayout() {
   const [pageTitle, setPageTitle] = useState<string>();
   const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const [toolbarActive, setToolbarActive] = useState(false);
+  const [phoneBar, setPhoneBar] = useState(false);
   const actionsSlotValue = useMemo(
-    () => ({ slot: actionsSlot, setSlot: setActionsSlot, toolbarActive, setToolbarActive }),
-    [actionsSlot, toolbarActive],
+    () => ({ slot: actionsSlot, setSlot: setActionsSlot, toolbarActive, setToolbarActive, phoneBar, setPhoneBar }),
+    [actionsSlot, toolbarActive, phoneBar],
   );
   const groups = baseMenuGroups(hasPermission);
   // The icon rail is a wide-screen layout; a phone always shows the full menu.
@@ -352,7 +353,10 @@ export function BaseLayout() {
         )}
         <main
           ref={contentRef}
-          className="relative min-h-0 flex-1 overflow-y-auto p-4 md:p-5 lg:p-6 print:overflow-visible"
+          className={cn(
+            "relative min-h-0 flex-1 overflow-y-auto p-4 md:p-5 lg:p-6 print:overflow-visible",
+            phoneBar && "max-md:pb-24",
+          )}
         >
           <Outlet />
         </main>

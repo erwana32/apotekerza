@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@/shared/cn";
 import { Button } from "@/shared/ui/Button";
+import { useMediaQuery } from "@/shared/useMediaQuery";
 
 import { PageActionsSlotContext } from "./pageActionsSlot";
 
@@ -30,7 +31,9 @@ export type FormToolbarProps = {
  * to the edges of the page so the form does not show through it. Without tabs it
  * has nothing to carry at its left, so its buttons move into the title row of the
  * page (`PageHeader`, through `pageActionsSlot`), which then stays at the top
- * instead. It must be placed inside the `<form>` so the save button submits it.
+ * instead. On a phone the buttons of every form are a bar at the bottom of the
+ * screen (a thumb reaches them there, and the top keeps only the title and the
+ * tabs). It must be placed inside the `<form>` so the save button submits it.
  */
 export function FormToolbar({
   children,
@@ -41,10 +44,12 @@ export function FormToolbar({
   cancelTo,
   className,
 }: FormToolbarProps) {
-  const { slot, setToolbarActive } = useContext(PageActionsSlotContext);
+  const { slot, setToolbarActive, setPhoneBar } = useContext(PageActionsSlotContext);
+  const wide = useMediaQuery("(min-width: 768px)", true);
   const anchor = useRef<HTMLSpanElement>(null);
   const hasTabs = Boolean(children);
-  const inHeader = !hasTabs && editable && slot !== null;
+  const inHeader = !hasTabs && editable && wide && slot !== null;
+  const onPhone = editable && !wide;
 
   useEffect(() => {
     if (!inHeader) {
@@ -54,10 +59,19 @@ export function FormToolbar({
     return () => setToolbarActive(false);
   }, [inHeader, setToolbarActive]);
 
+  // The page leaves room under its content for the bar at the bottom of a phone screen.
+  useEffect(() => {
+    if (!onPhone) {
+      return;
+    }
+    setPhoneBar(true);
+    return () => setPhoneBar(false);
+  }, [onPhone, setPhoneBar]);
+
   const buttons = editable ? (
     <>
       {dirty && !pending && (
-        <span role="status" className="flex items-center gap-2 text-sm text-ink-muted">
+        <span role="status" className="flex items-center gap-2 text-sm text-ink-muted max-md:mr-auto">
           <span aria-hidden="true" className="size-2 rounded-full bg-brand-pink-dark" />
           Belum disimpan
         </span>
@@ -78,6 +92,13 @@ export function FormToolbar({
     </>
   ) : null;
 
+  // On a phone the buttons are a bar at the bottom of the screen, where a thumb reaches them.
+  const phoneBarClass =
+    "max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-surface max-md:px-4 max-md:py-3 max-md:shadow-md";
+  const buttonsBar = buttons && (
+    <div className={cn("flex items-center justify-end gap-3 py-2 print:hidden", phoneBarClass)}>{buttons}</div>
+  );
+
   if (inHeader) {
     return (
       <>
@@ -89,13 +110,16 @@ export function FormToolbar({
   if (!hasTabs && !editable) {
     return null;
   }
+  // No tabs on a phone: there is nothing for a top bar to hold, so only the bottom bar is drawn.
+  if (!hasTabs && !wide) {
+    return buttonsBar;
+  }
 
   return (
     <div className="sticky -top-4 z-10 -mx-4 mb-4 border-b border-line bg-surface-muted px-4 print:hidden md:-top-5 md:-mx-5 md:px-5 lg:-top-6 lg:-mx-6 lg:px-6">
-      {/* On a phone the buttons come first, above the tabs, so neither covers the other. */}
-      <div className={cn("flex flex-col-reverse gap-x-4 sm:flex-row sm:items-end sm:justify-between", className)}>
+      <div className={cn("flex items-end justify-between gap-x-4", className)}>
         <div className="min-w-0 flex-1">{children}</div>
-        {buttons && <div className="flex items-center justify-end gap-3 py-2">{buttons}</div>}
+        {buttonsBar}
       </div>
     </div>
   );
