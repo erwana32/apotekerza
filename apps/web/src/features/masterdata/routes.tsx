@@ -1,4 +1,4 @@
-import { Building, Contact, Package, ReceiptText } from "lucide-react";
+import { Database } from "lucide-react";
 
 import { CompanyDetailPage } from "@/features/masterdata/companies/pages/CompanyDetailPage";
 import { ProductCreatePage } from "@/features/masterdata/products/pages/ProductCreatePage";
@@ -33,7 +33,7 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Produk",
     permission: "masterdata.product.read",
     element: <ProductListPage />,
-    menu: { group: "Master Data", label: "Produk", icon: Package },
+    menu: { group: "Master Data", label: "Produk", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.products.create,
@@ -58,7 +58,7 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Kontak",
     permission: "masterdata.contact.read",
     element: <ContactListPage />,
-    menu: { group: "Master Data", label: "Kontak", icon: Contact },
+    menu: { group: "Master Data", label: "Kontak", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.contacts.create,
@@ -83,7 +83,7 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Aturan pajak",
     permission: "masterdata.tax.read",
     element: <TaxRuleListPage />,
-    menu: { group: "Master Data", label: "Aturan pajak", icon: ReceiptText },
+    menu: { group: "Master Data", label: "Aturan pajak", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.taxRules.create,
@@ -108,7 +108,7 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Perusahaan / Apotek",
     permission: "masterdata.company.read",
     element: <CompanyRedirectPage />,
-    menu: { group: "Master Data", label: "Perusahaan / Apotek", icon: Building },
+    menu: { group: "Master Data", label: "Perusahaan / Apotek", groupIcon: Database },
   },
   {
     path: PATHS.masterdata.companies.detail(":companyId"),

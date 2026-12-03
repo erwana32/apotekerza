@@ -92,15 +92,35 @@ describe("BaseLayout", () => {
     expect(screen.getByRole("complementary", { name: "Kerangka aplikasi" })).toHaveClass("md:w-18");
     expect(screen.getByRole("button", { name: "Perbesar sidebar" })).toBeInTheDocument();
 
-    // The rail lists every screen as an icon, whatever the open groups were.
-    expect(screen.getByRole("link", { name: "Ringkasan" })).toHaveAttribute("title", "Ringkasan");
-    const produk = screen.getByRole("link", { name: "Produk" });
-    expect(produk).toHaveAttribute("title", "Produk");
-    expect(produk).toHaveAttribute("aria-current", "page");
+    // The rail has one icon per group. A group with one screen opens it; a group
+    // with several (the current one, Master Data) is marked and widens the sidebar.
+    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("title", "Dashboard");
+    expect(screen.queryByRole("link", { name: "Produk" })).not.toBeInTheDocument();
+    const masterData = screen.getByRole("button", { name: "Master Data" });
+    expect(masterData).toHaveAttribute("aria-current", "true");
 
     // The account lives in the top bar, not in the rail.
     expect(screen.queryByRole("button", { name: "Keluar" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Admin Utama/ })).toBeInTheDocument();
+  });
+
+  it("widens the sidebar with a group open when its rail icon is pressed", async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem("apotekerza.sidebar.collapsed", "true");
+    window.localStorage.setItem("apotekerza.sidebar.groups", JSON.stringify([]));
+    renderLayout();
+    await user.click(screen.getByRole("button", { name: "Identitas" }));
+
+    expect(screen.getByRole("button", { name: "Perkecil sidebar" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Identitas" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Pengguna" })).toBeInTheDocument();
+  });
+
+  it("gives the main menu an icon and the screens inside it none", () => {
+    renderLayout();
+    const group = screen.getByRole("button", { name: "Master Data" });
+    expect(group.querySelectorAll("svg")).toHaveLength(2); // the group icon and the chevron
+    expect(screen.getByRole("link", { name: "Produk" }).querySelector("svg")).toBeNull();
   });
 
   it("starts collapsed when the browser remembers that state", () => {

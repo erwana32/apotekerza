@@ -1,4 +1,4 @@
-import { Users, UsersRound } from "lucide-react";
+import { Users } from "lucide-react";
 
 import { AccessGroupCreatePage } from "@/features/identity/accessGroups/pages/AccessGroupCreatePage";
 import { AccessGroupDetailPage } from "@/features/identity/accessGroups/pages/AccessGroupDetailPage";
@@ -25,7 +25,7 @@ export const identityRoutes: AppRoute[] = [
     title: "Pengguna",
     permission: "identity.user.read",
     element: <UserListPage />,
-    menu: { group: "Identitas", label: "Pengguna", icon: Users },
+    menu: { group: "Identitas", label: "Pengguna", groupIcon: Users },
   },
   {
     path: PATHS.identity.users.create,
@@ -50,7 +50,7 @@ export const identityRoutes: AppRoute[] = [
     title: "Grup akses",
     permission: "identity.group.read",
     element: <AccessGroupListPage />,
-    menu: { group: "Identitas", label: "Grup akses", icon: UsersRound },
+    menu: { group: "Identitas", label: "Grup akses", groupIcon: Users },
   },
   {
     path: PATHS.identity.accessGroups.create,

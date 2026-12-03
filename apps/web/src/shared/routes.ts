@@ -24,6 +24,11 @@ export type AppRoute = {
     group: string;
     /** Short Indonesian label shown in the sidebar. */
     label: string;
-    icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+    /**
+     * The icon of the group, shown on the main menu (the group heading and the
+     * collapsed rail); the screens inside a group have no icon. Every route of
+     * a group passes the same icon, so one constant per module is enough.
+     */
+    groupIcon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   };
 };

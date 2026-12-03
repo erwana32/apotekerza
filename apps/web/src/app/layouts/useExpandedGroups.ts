@@ -60,5 +60,10 @@ export function useExpandedGroups(activeGroup: string | undefined) {
     [],
   );
 
-  return { isOpen, toggle };
+  const openGroup = useCallback(
+    (group: string) => setOpen((current) => (current.includes(group) ? current : [...current, group])),
+    [],
+  );
+
+  return { isOpen, toggle, openGroup };
 }

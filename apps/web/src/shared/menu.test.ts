@@ -10,21 +10,21 @@ const routes: AppRoute[] = [
     path: "/",
     title: "Dashboard",
     element: null,
-    menu: { group: "Dashboard", label: "Ringkasan", icon: Icon },
+    menu: { group: "Dashboard", label: "Ringkasan", groupIcon: Icon },
   },
   {
     path: "/identity/users",
     title: "Pengguna",
     permission: "identity.user.read",
     element: null,
-    menu: { group: "Identitas", label: "Pengguna", icon: Icon },
+    menu: { group: "Identitas", label: "Pengguna", groupIcon: Icon },
   },
   {
     path: "/identity/access-groups",
     title: "Grup akses",
     permission: "identity.group.read",
     element: null,
-    menu: { group: "Identitas", label: "Grup akses", icon: Icon },
+    menu: { group: "Identitas", label: "Grup akses", groupIcon: Icon },
   },
   {
     // A detail route must never appear in the menu.

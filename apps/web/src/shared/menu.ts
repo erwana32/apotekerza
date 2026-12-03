@@ -7,11 +7,12 @@ export type MenuItem = {
   path: string;
   /** `x-permission` the entry needs; the menu hides the entry without it. */
   permission?: string;
-  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 };
 
 export type MenuGroup = {
   label: string;
+  /** The icon of the main menu entry; the items inside it have none. */
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   items: MenuItem[];
 };
 
@@ -30,7 +31,7 @@ export function buildMenu(routes: AppRoute[]): MenuGroup[] {
     }
     let group = byLabel.get(route.menu.group);
     if (!group) {
-      group = { label: route.menu.group, items: [] };
+      group = { label: route.menu.group, icon: route.menu.groupIcon, items: [] };
       byLabel.set(route.menu.group, group);
       groups.push(group);
     }
@@ -38,7 +39,6 @@ export function buildMenu(routes: AppRoute[]): MenuGroup[] {
       label: route.menu.label,
       path: route.path,
       permission: route.permission,
-      icon: route.menu.icon,
     });
   }
 

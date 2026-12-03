@@ -75,7 +75,7 @@ export function BaseLayout() {
   const activeGroupLabel = activeGroup?.label;
   // On the list screen itself the last crumb is the current page; on a new, detail, or edit screen it links back to the list.
   const onItemScreen = activeItem ? Boolean(matchPath({ path: activeItem.path, end: true }, pathname)) : false;
-  const { isOpen, toggle: toggleGroup } = useExpandedGroups(activeGroupLabel);
+  const { isOpen, toggle: toggleGroup, openGroup } = useExpandedGroups(activeGroupLabel);
 
   // The content area is the scroller (the shell never moves), so a new screen starts at its top.
   const contentRef = useRef<HTMLElement>(null);
@@ -117,33 +117,54 @@ export function BaseLayout() {
       className={cn("flex-1 overflow-y-auto py-2", rail ? "px-2" : "px-3")}
     >
       {rail
-        ? groups.map((group, index) => (
-            <ul
-              key={group.label}
-              className={cn("space-y-1", index > 0 && "mt-2 border-t border-line pt-2")}
-            >
-              {group.items.map((item) => (
-                <li key={item.path}>
-                  <NavLink
-                    to={item.path}
-                    end={item.path === PATHS.home}
-                    title={item.label}
-                    className={({ isActive }) => itemClass(isActive, "size-12 justify-center")}
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <item.icon
-                          className={cn("size-5", isActive ? "text-brand-blue-dark" : "text-ink-muted")}
-                          aria-hidden="true"
-                        />
-                        <span className="sr-only">{item.label}</span>
-                      </>
+        ? (
+            <ul className="space-y-1">
+              {groups.map((group) => {
+                const active = group.label === activeGroupLabel;
+                const single = group.items.length === 1;
+                const className = itemClass(active, "size-12 justify-center");
+                const icon = (
+                  <>
+                    <group.icon
+                      className={cn("size-5", active ? "text-brand-blue-dark" : "text-ink-muted")}
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">{group.label}</span>
+                  </>
+                );
+                return (
+                  <li key={group.label}>
+                    {single ? (
+                      // One screen: the icon opens it.
+                      <Link
+                        to={group.items[0].path}
+                        title={group.label}
+                        aria-current={active ? "page" : undefined}
+                        className={className}
+                      >
+                        {icon}
+                      </Link>
+                    ) : (
+                      // Several screens: the rail has no room for them, so the icon
+                      // widens the sidebar with this group open.
+                      <button
+                        type="button"
+                        title={`${group.label} (perbesar sidebar)`}
+                        aria-current={active ? "true" : undefined}
+                        onClick={() => {
+                          openGroup(group.label);
+                          toggle();
+                        }}
+                        className={className}
+                      >
+                        {icon}
+                      </button>
                     )}
-                  </NavLink>
-                </li>
-              ))}
+                  </li>
+                );
+              })}
             </ul>
-          ))
+          )
         : groups.map((group, index) => {
             const open = isOpen(group.label);
             const panelId = `sidebar-group-${index}`;
@@ -155,9 +176,10 @@ export function BaseLayout() {
                   onClick={() => toggleGroup(group.label)}
                   aria-expanded={open}
                   aria-controls={open ? panelId : undefined}
-                  className="justify-between text-xs font-semibold tracking-wide text-ink-muted uppercase hover:text-ink"
+                  className="text-xs font-semibold tracking-wide text-ink-muted uppercase hover:text-ink"
                 >
-                  {group.label}
+                  <group.icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 text-left">{group.label}</span>
                   <ChevronDown
                     className={cn("size-4 transition-transform", open && "rotate-180")}
                     aria-hidden="true"
@@ -170,20 +192,9 @@ export function BaseLayout() {
                         <NavLink
                           to={item.path}
                           end={item.path === PATHS.home}
-                          className={({ isActive }) => itemClass(isActive, "gap-3 py-2 pr-3 pl-4")}
+                          className={({ isActive }) => itemClass(isActive, "py-2 pr-3 pl-10")}
                         >
-                          {({ isActive }) => (
-                            <>
-                              <item.icon
-                                className={cn(
-                                  "size-4 shrink-0",
-                                  isActive ? "text-brand-blue-dark" : "text-ink-muted",
-                                )}
-                                aria-hidden="true"
-                              />
-                              {item.label}
-                            </>
-                          )}
+                          {item.label}
                         </NavLink>
                       </li>
                     ))}
