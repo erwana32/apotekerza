@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { cn } from "@/shared/cn";
 
@@ -85,7 +86,7 @@ export function Dialog({ open, title, onClose, busy = false, describedBy, childr
     return null;
   }
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       onMouseDown={(event) => {
@@ -114,6 +115,7 @@ export function Dialog({ open, title, onClose, busy = false, describedBy, childr
         </h2>
         <div className="mt-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

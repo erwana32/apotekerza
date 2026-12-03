@@ -1,7 +1,8 @@
 import { ChevronDown, KeyRound, LogOut } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import { ChangeOwnPasswordDialog } from "@/features/identity/me/components/ChangeOwnPasswordDialog";
 import { PATHS } from "@/paths";
 import { useAuth } from "@/shared/auth/AuthProvider";
 import { cn } from "@/shared/cn";
@@ -19,7 +20,7 @@ export type AccountMenuProps = {
 /**
  * AccountMenu is the signed-in user's menu in the top bar: the initial and name
  * open a small panel with who is signed in, "Ubah kata sandi" (only with
- * `identity.session.write`), and "Keluar". It is a disclosure button, not an
+ * `identity.session.write`; it opens a dialog, not a page), and "Keluar". It is a disclosure button, not an
  * ARIA menu: every entry is an ordinary link or button in the tab order. It
  * closes with Escape (focus returns to the button), a click outside, or a move
  * to another screen. Logging out clears the local session even if the server
@@ -30,6 +31,7 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -116,13 +118,17 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
           </div>
           <div className="my-1 border-t border-line" />
           {hasPermission("identity.session.write") && (
-            <Link
-              to={PATHS.identity.me.password}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                setPasswordOpen(true);
+              }}
               className={cn(ITEM, "text-ink hover:bg-brand-pink-tint focus-visible:outline-brand-blue-dark")}
             >
               <KeyRound className="size-4 text-ink-muted" aria-hidden="true" />
               Ubah kata sandi
-            </Link>
+            </button>
           )}
           <Button
             variant="danger-ghost"
@@ -135,6 +141,17 @@ export function AccountMenu({ compact = false, className }: AccountMenuProps) {
             Keluar
           </Button>
         </div>
+      )}
+      {/* Mounted only while it is open: it needs the data layer, which the menu itself does not. */}
+      {passwordOpen && (
+        <ChangeOwnPasswordDialog
+          open
+          onClose={() => {
+            setPasswordOpen(false);
+            // The menu item that opened the dialog is gone; the focus goes back to the account button.
+            buttonRef.current?.focus();
+          }}
+        />
       )}
     </div>
   );

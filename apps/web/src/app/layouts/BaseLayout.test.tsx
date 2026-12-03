@@ -15,6 +15,9 @@ const auth = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => auth }));
+vi.mock("@/features/identity/me/hooks/useChangeOwnPassword", () => ({
+  useChangeOwnPassword: () => ({ mutateAsync: vi.fn() }),
+}));
 
 function renderLayout(initialPath = "/masterdata/products") {
   return render(
@@ -26,7 +29,6 @@ function renderLayout(initialPath = "/masterdata/products") {
           <Route path="/masterdata/contacts" element={<p>Daftar kontak</p>} />
           <Route path="/identity/users" element={<p>Daftar pengguna</p>} />
           <Route path="/identity/users/new" element={<PageHeader title="Pengguna baru" back={{ to: "/identity/users", label: "Pengguna" }} />} />
-          <Route path="/identity/me/password" element={<PageHeader title="Ubah kata sandi" />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -211,13 +213,6 @@ describe("BaseLayout top bar", () => {
     expect(lists[lists.length - 1]).toHaveTextContent(/^Identitas\/Pengguna$/);
   });
 
-  it("names the account screen outside the menu: Akun saya / Ubah kata sandi", () => {
-    renderLayout("/identity/me/password");
-    const position = screen.getByRole("navigation", { name: "Posisi layar" });
-    expect(position).toHaveTextContent("Akun saya");
-    expect(within(position).getByText("Ubah kata sandi")).toHaveAttribute("aria-current", "page");
-  });
-
   it("follows a sub-screen of the same menu entry", () => {
     renderLayout("/identity/users");
     const position = screen.getByRole("navigation", { name: "Posisi layar" });
@@ -235,11 +230,24 @@ describe("BaseLayout top bar", () => {
     await user.click(screen.getByRole("button", { name: /Admin Utama/ }));
     const panel = screen.getByRole("group", { name: "Akun" });
     expect(within(panel).getByText("admin")).toBeInTheDocument();
-    expect(within(panel).getByRole("link", { name: "Ubah kata sandi" })).toHaveAttribute(
-      "href",
-      "/identity/me/password",
-    );
+    expect(within(panel).getByRole("button", { name: "Ubah kata sandi" })).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Keluar" })).toBeInTheDocument();
+  });
+
+  it("opens the password change as a dialog over the page, and gives the focus back to the account button", async () => {
+    const user = userEvent.setup();
+    renderLayout();
+    const account = screen.getByRole("button", { name: /Admin Utama/ });
+    await user.click(account);
+    await user.click(within(screen.getByRole("group", { name: "Akun" })).getByRole("button", { name: "Ubah kata sandi" }));
+
+    const dialog = screen.getByRole("dialog", { name: "Ubah kata sandi" });
+    expect(screen.queryByRole("group", { name: "Akun" })).not.toBeInTheDocument();
+    expect(screen.getByText("Daftar produk")).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Batal" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
   });
 
   it("closes with Escape and gives the focus back to the button", async () => {

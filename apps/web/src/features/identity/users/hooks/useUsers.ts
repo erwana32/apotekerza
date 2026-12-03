@@ -88,10 +88,12 @@ export function useResetUserPassword(userId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (newPassword: string) => {
-      await api.POST("/api/v1/identity/users/{userId}/password", {
-        params: { path: { userId } },
-        body: { newPassword },
-      });
+      await unwrap(
+        await api.POST("/api/v1/identity/users/{userId}/password", {
+          params: { path: { userId } },
+          body: { newPassword },
+        }),
+      );
     },
     onSuccess: () => {
       // The reset appends an audit event; refresh the user's history if shown.

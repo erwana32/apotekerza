@@ -1,7 +1,7 @@
 import type { components } from "@apotekerza/api-client";
 import { useMutation } from "@tanstack/react-query";
 
-import { api } from "@/shared/apiClient";
+import { api, unwrap } from "@/shared/apiClient";
 
 /**
  * useChangeOwnPassword changes the signed-in user's password. The server ends
@@ -11,7 +11,9 @@ import { api } from "@/shared/apiClient";
 export function useChangeOwnPassword() {
   return useMutation({
     mutationFn: async (body: components["schemas"]["ChangeOwnPasswordRequest"]) => {
-      await api.POST("/api/v1/identity/me/password", { body });
+      // unwrap throws the ApiError of a failed answer (a wrong current password is INVALID_CREDENTIALS);
+      // without it a failure would be taken for a success.
+      await unwrap(await api.POST("/api/v1/identity/me/password", { body }));
     },
   });
 }

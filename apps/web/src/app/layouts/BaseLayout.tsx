@@ -85,7 +85,6 @@ export function BaseLayout() {
   // A new, detail, or edit screen adds its own title as the last crumb (never the same word twice).
   const currentTitle =
     activeItem && !onItemScreen && pageTitle && pageTitle !== activeItem.label ? pageTitle : undefined;
-  const onOwnPasswordScreen = Boolean(matchPath({ path: PATHS.identity.me.password, end: true }, pathname));
   const { isOpen, toggle: toggleGroup } = useExpandedGroups(activeGroupLabel);
 
   // The content area is the scroller (the shell never moves), so a new screen starts at its top.
@@ -292,18 +291,6 @@ export function BaseLayout() {
                       </li>
                     </>
                   )}
-                </ol>
-              </nav>
-            ) : onOwnPasswordScreen ? (
-              <nav aria-label="Posisi layar">
-                <ol className="flex items-center gap-1 text-sm text-ink-muted">
-                  <li className="px-1.5 py-0.5">Akun saya</li>
-                  <li aria-hidden="true">/</li>
-                  <li>
-                    <span aria-current="page" className="px-1.5 py-0.5 font-medium text-ink">
-                      Ubah kata sandi
-                    </span>
-                  </li>
                 </ol>
               </nav>
             ) : (

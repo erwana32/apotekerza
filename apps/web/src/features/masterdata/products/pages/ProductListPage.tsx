@@ -52,7 +52,7 @@ type StatusFilter = "" | "true" | "false";
 const COLUMNS: ColumnDef[] = [
   { id: "no", label: "No.", defaultVisible: true, locked: true },
   { id: "name", label: "Nama", defaultVisible: true, locked: true },
-  { id: "code", label: "SKU", defaultVisible: true },
+  { id: "code", label: "SKU", defaultVisible: false },
   { id: "barcode", label: "Barcode", defaultVisible: false },
   { id: "manufacturer", label: "Pabrik", defaultVisible: true },
   { id: "smallestUnit", label: "Satuan terkecil", defaultVisible: false },
@@ -297,6 +297,10 @@ export function ProductListPage() {
                         >
                           {product.name}
                         </TextLink>
+                        {/* The SKU sits under the name unless it has a column of its own (it saves a wide column). */}
+                        {!show("code") && (
+                          <span className="block text-xs text-ink-muted">{product.code}</span>
+                        )}
                       </TableCell>
                       {show("code") && <TableCell>{product.code}</TableCell>}
                       {show("barcode") && (
