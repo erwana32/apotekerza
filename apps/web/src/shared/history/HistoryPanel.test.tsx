@@ -120,4 +120,28 @@ describe("HistoryPanel with a limit (the edit screens)", () => {
     const call = get.mock.calls.find(([path]) => path === "/api/v1/id/audit-events");
     expect(call?.[1].params.query.limit).toBe(3);
   });
+
+  it("offers Lihat semua when the page gives it something to open", async () => {
+    const onShowAll = vi.fn();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <HistoryPanel entity="user" entityId={event.entityId} limit={1} onShowAll={onShowAll} />
+      </QueryClientProvider>,
+    );
+
+    const showAll = await screen.findByRole("button", { name: "Lihat semua" });
+    showAll.click();
+    expect(onShowAll).toHaveBeenCalledTimes(1);
+    unmount();
+
+    // Without a callback (the panel embedded in a dialog already showing everything) there is no link.
+    render(
+      <QueryClientProvider client={client}>
+        <HistoryPanel entity="user" entityId={event.entityId} limit={1} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Riwayat terakhir")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Lihat semua" })).not.toBeInTheDocument();
+  });
 });

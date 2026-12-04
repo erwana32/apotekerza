@@ -1,9 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { downloadCsv } from "@/shared/csv";
+import { messageForError } from "@/shared/errorMessages";
 
 import { ProductListPage } from "./ProductListPage";
 
@@ -13,13 +15,27 @@ const hasPermission = vi.hoisted(() =>
 );
 
 const useProductCategoryOptions = vi.hoisted(() => vi.fn());
+const apiGet = vi.hoisted(() => vi.fn());
+const apiPut = vi.hoisted(() => vi.fn());
 
-vi.mock("../hooks/useProducts", () => ({ useProductList }));
+vi.mock("../hooks/useProducts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../hooks/useProducts")>();
+  // Only the list is stubbed; the row action uses the real fresh-read mutation.
+  return { ...actual, useProductList };
+});
 vi.mock("@/features/masterdata/productCategories/hooks/useProductCategories", () => ({ useProductCategoryOptions }));
 
 vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => ({ hasPermission }) }));
 
 vi.mock("@/shared/csv", () => ({ downloadCsv: vi.fn() }));
+vi.mock("@/shared/apiClient", () => ({
+  api: { GET: apiGet, PUT: apiPut },
+  unwrap: async (result: { data?: unknown }) => result.data,
+  isApiError: () => false,
+}));
+vi.mock("@/shared/history/HistoryPanel", () => ({
+  HistoryPanel: ({ entityId }: { entityId: string }) => <p>Riwayat {entityId}</p>,
+}));
 
 vi.mock("@/shared/useDebouncedValue", () => ({ useDebouncedValue: (value: string) => value }));
 
@@ -71,15 +87,20 @@ const products = [
 ];
 
 function renderPage(state?: unknown) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
-    <MemoryRouter initialEntries={[{ pathname: "/masterdata/products", state }]}>
-      <ProductListPage />
-    </MemoryRouter>,
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[{ pathname: "/masterdata/products", state }]}>
+        <ProductListPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  apiGet.mockResolvedValue({ data: products[0] });
+  apiPut.mockResolvedValue({ data: { ...products[0], isSold: false } });
   window.localStorage.clear();
   hasPermission.mockReturnValue(true);
   useProductCategoryOptions.mockReturnValue({
@@ -319,6 +340,115 @@ describe("ProductListPage category filter and column", () => {
     const cell = (row: HTMLElement) => within(row).getAllByRole("cell")[headers().indexOf("Kategori")].textContent;
     expect(cell(rows[0])).toBe("Flu & Batuk, Obat Bebas");
     expect(cell(rows[1])).toBe("—");
+  });
+});
+
+describe("ProductListPage row menu", () => {
+  async function openMenu(user: ReturnType<typeof userEvent.setup>, name = "Paracetamol 500 mg") {
+    await user.click(screen.getByRole("button", { name: `Opsi untuk ${name}` }));
+    return screen.getByRole("menu", { name: `Opsi untuk ${name}` });
+  }
+
+  it("offers Riwayat and Nonaktifkan, never Hapus", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getAllByRole("button", { name: /^Opsi untuk / })).toHaveLength(2);
+    const menu = await openMenu(user);
+    expect(within(menu).getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+      "Riwayat",
+      "Nonaktifkan",
+    ]);
+    expect(within(menu).queryByRole("menuitem", { name: "Hapus" })).not.toBeInTheDocument();
+
+    const other = await openMenu(user, "Masker");
+    expect(within(other).getByRole("menuitem", { name: "Aktifkan" })).toBeInTheDocument();
+  });
+
+  it("has no menu when the user has neither audit-read nor write", () => {
+    hasPermission.mockImplementation((permission: string) => permission === "ms.product.read");
+    renderPage();
+    expect(screen.queryByRole("button", { name: /^Opsi untuk / })).not.toBeInTheDocument();
+  });
+
+  it("offers only Riwayat without the write permission, and only Nonaktifkan without the audit permission", () => {
+    hasPermission.mockImplementation((permission: string) => permission === "id.audit.read");
+    const first = renderPage();
+    expect(screen.getByRole("button", { name: "Opsi untuk Paracetamol 500 mg" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Ubah / })).not.toBeInTheDocument();
+    first.unmount();
+
+    hasPermission.mockImplementation((permission: string) => permission === "ms.product.write");
+    renderPage();
+    expect(screen.getByRole("button", { name: "Opsi untuk Paracetamol 500 mg" })).toBeInTheDocument();
+  });
+
+  it("opens the whole trail in a dialog without opening the record", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const menu = await openMenu(user);
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Riwayat" }));
+
+    expect(screen.getByRole("dialog", { name: "Riwayat produk" })).toHaveTextContent(
+      "Riwayat 01a230ac-0000-7000-8000-0000000000a1",
+    );
+    expect(screen.queryByText("Ubah produk")).not.toBeInTheDocument();
+  });
+
+  it("asks first, then re-reads the product and saves only the selling status", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const menu = await openMenu(user);
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Nonaktifkan" }));
+    const dialog = screen.getByRole("dialog", { name: "Nonaktifkan produk" });
+    expect(dialog).toHaveTextContent('Produk "Paracetamol 500 mg"');
+    expect(dialog).toHaveTextContent("tidak dihapus");
+    expect(apiPut).not.toHaveBeenCalled();
+
+    await user.click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
+
+    await waitFor(() => expect(apiPut).toHaveBeenCalledTimes(1));
+    expect(apiGet).toHaveBeenCalledWith("/api/v1/ms/products/{productId}", {
+      params: { path: { productId: products[0].id } },
+    });
+    const call = apiPut.mock.calls[0][1];
+    expect(call.params.path.productId).toBe(products[0].id);
+    expect(call.body.isSold).toBe(false);
+    expect(call.body).toMatchObject({ name: products[0].name, code: products[0].code });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent('Produk "Paracetamol 500 mg" kini tidak dijual.');
+  });
+
+  it("reactivates an inactive product", async () => {
+    const user = userEvent.setup();
+    apiGet.mockResolvedValue({ data: products[1] });
+    apiPut.mockResolvedValue({ data: { ...products[1], isSold: true } });
+    renderPage();
+    const menu = await openMenu(user, "Masker");
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Aktifkan" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Aktifkan produk" })).getByRole("button", { name: "Aktifkan" }));
+
+    await waitFor(() => expect(apiPut).toHaveBeenCalledTimes(1));
+    expect(apiPut.mock.calls[0][1].body.isSold).toBe(true);
+    expect(await screen.findByRole("status")).toHaveTextContent('Produk "Masker" kini dijual.');
+  });
+
+  it("keeps the confirmation open and says what to do when saving fails", async () => {
+    const user = userEvent.setup();
+    const error = new Error("server down");
+    apiPut.mockRejectedValue(error);
+    renderPage();
+    const menu = await openMenu(user);
+
+    await user.click(within(menu).getByRole("menuitem", { name: "Nonaktifkan" }));
+    const dialog = screen.getByRole("dialog", { name: "Nonaktifkan produk" });
+    await user.click(within(dialog).getByRole("button", { name: "Nonaktifkan" }));
+
+    expect(await within(dialog).findByText(messageForError(error))).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Nonaktifkan produk" })).toBeInTheDocument();
   });
 });
 

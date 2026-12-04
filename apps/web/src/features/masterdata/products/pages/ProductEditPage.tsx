@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
@@ -5,10 +6,12 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordLayout } from "@/shared/components/RecordLayout";
 import { messageForCode } from "@/shared/errorMessages";
 import { flash } from "@/shared/list/flashState";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
+import { Dialog } from "@/shared/ui/Dialog";
 
 import { ProductForm } from "../components/ProductForm";
 import { useProductFormMasters } from "../hooks/useProductFormMasters";
@@ -24,6 +27,7 @@ export function ProductEditPage() {
   const taxes = useTaxRuleList();
   const masters = useProductFormMasters();
   const updateProduct = useUpdateProduct(productId);
+  const [showAllHistory, setShowAllHistory] = useState(false);
 
   if (!productId) {
     return (
@@ -90,20 +94,38 @@ export function ProductEditPage() {
         title={`Ubah ${product.name}`}
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
       />
-      <ProductForm
-        mode="edit"
-        cancelTo={PATHS.masterdata.products.list}
-        taxRules={taxes.data?.items ?? []}
-        categoryOptions={masters.categories}
-        unitOptions={masters.units}
-        quickAdd={masters.quickAdd}
-        defaultValues={productToFormValues(product)}
-        onSubmit={async (values) => {
-          const updated = await updateProduct.mutateAsync(toProductRequest(values));
-          navigate(PATHS.masterdata.products.list, flash(`Perubahan produk "${updated.name}" disimpan.`));
-        }}
-      />
-      <HistoryPanel entity="product" entityId={product.id} limit={EDIT_HISTORY_LIMIT} />
+      <RecordLayout
+        aside={
+          <HistoryPanel
+            entity="product"
+            entityId={product.id}
+            limit={EDIT_HISTORY_LIMIT}
+            onShowAll={() => setShowAllHistory(true)}
+          />
+        }
+      >
+        <ProductForm
+          mode="edit"
+          cancelTo={PATHS.masterdata.products.list}
+          taxRules={taxes.data?.items ?? []}
+          categoryOptions={masters.categories}
+          unitOptions={masters.units}
+          quickAdd={masters.quickAdd}
+          defaultValues={productToFormValues(product)}
+          onSubmit={async (values) => {
+            const updated = await updateProduct.mutateAsync(toProductRequest(values));
+            navigate(PATHS.masterdata.products.list, flash(`Perubahan produk "${updated.name}" disimpan.`));
+          }}
+        />
+      </RecordLayout>
+      <Dialog
+        open={showAllHistory}
+        title="Riwayat produk"
+        onClose={() => setShowAllHistory(false)}
+        className="max-w-2xl"
+      >
+        <HistoryPanel entity="product" entityId={product.id} />
+      </Dialog>
     </div>
   );
 }

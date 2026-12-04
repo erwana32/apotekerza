@@ -5,6 +5,7 @@ import { messageForError } from "@/shared/errorMessages";
 import { formatDateTime } from "@/shared/format";
 import { LoadMore } from "@/shared/list/LoadMore";
 import { Alert } from "@/shared/ui/Alert";
+import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { EmptyState, Spinner } from "@/shared/ui/Spinner";
 
@@ -26,6 +27,12 @@ export type HistoryPanelProps = {
    * Without it the panel shows every change, a page at a time.
    */
   limit?: number;
+  /**
+   * On an edit screen, where the panel shows only the latest five entries: what
+   * to do when "Lihat semua" is chosen. The whole trail is then shown in a
+   * dialog. Without it there is no link.
+   */
+  onShowAll?: () => void;
 };
 
 /**
@@ -43,7 +50,7 @@ export function HistoryPanel(props: HistoryPanelProps) {
   return <HistoryPanelContent {...props} />;
 }
 
-function HistoryPanelContent({ entity, entityId, groupNames, limit }: HistoryPanelProps) {
+function HistoryPanelContent({ entity, entityId, groupNames, limit, onShowAll }: HistoryPanelProps) {
   const query = useEntityHistory(entity, entityId, limit);
   const all = query.data?.pages.flatMap((page) => page.items) ?? [];
   const events = limit ? all.slice(0, limit) : all;
@@ -74,6 +81,11 @@ function HistoryPanelContent({ entity, entityId, groupNames, limit }: HistoryPan
             isLoading={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           />
+        )}
+        {limit && onShowAll && events.length > 0 && (
+          <Button type="button" variant="ghost" size="sm" className="mt-2" onClick={onShowAll}>
+            Lihat semua
+          </Button>
         )}
       </CardContent>
     </Card>

@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -85,34 +84,27 @@ describe("ProductDetailPage", () => {
 
 describe("ProductDetailPage categories and units", () => {
   it("shows the categories as chips and the units by name, with nothing to change", async () => {
-    const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
     const chips = screen.getByRole("list", { name: "kategori terpilih" });
     expect(chips).toHaveTextContent("Flu & Batuk");
     expect(chips).toHaveTextContent("Obat Bebas");
     expect(screen.queryByRole("button", { name: /Hapus kategori/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Tambah kategori baru|Tambah satuan baru/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("tab", { name: "Umum" }));
     expect(screen.getByLabelText("Satuan terkecil")).toHaveDisplayValue("Tablet");
     expect(screen.getByLabelText("Satuan terkecil")).toBeDisabled();
     expect(screen.getByLabelText("Satuan tingkat 2")).toHaveDisplayValue("Strip");
   });
 
   it("opens without loading either master: it shows what the product itself carries", async () => {
-    const user = userEvent.setup();
     // Neither master hook is mocked in this file, so a call to one would throw.
     renderPage();
-    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
     expect(screen.getByRole("list", { name: "kategori terpilih" })).toBeInTheDocument();
   });
 
   it("shows a dash when the product has no category", async () => {
-    const user = userEvent.setup();
     useProduct.mockReturnValue({ isLoading: false, isError: false, data: { ...product, categories: [] } });
     renderPage();
-    await user.click(screen.getByRole("tab", { name: "Informasi tambahan" }));
     expect(screen.queryByRole("list", { name: "kategori terpilih" })).not.toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
   });

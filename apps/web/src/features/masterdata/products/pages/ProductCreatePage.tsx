@@ -5,6 +5,7 @@ import { PATHS } from "@/paths";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordLayout } from "@/shared/components/RecordLayout";
 import { flash } from "@/shared/list/flashState";
 
 import { ProductForm } from "../components/ProductForm";
@@ -55,19 +56,22 @@ export function ProductCreatePage() {
         title="Produk baru"
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
       />
-      <ProductForm
-        mode="create"
-        cancelTo={PATHS.masterdata.products.list}
-        taxRules={taxes.data?.items ?? []}
-        categoryOptions={masters.categories}
-        unitOptions={masters.units}
-        quickAdd={masters.quickAdd}
-        defaultValues={defaultProductFormValues}
-        onSubmit={async (values) => {
-          const product = await createProduct.mutateAsync(toProductRequest(values));
-          navigate(PATHS.masterdata.products.list, flash(`Produk "${product.name}" disimpan.`));
-        }}
-      />
+      {/* A new product has no history, so the form uses the whole width. */}
+      <RecordLayout>
+        <ProductForm
+          mode="create"
+          cancelTo={PATHS.masterdata.products.list}
+          taxRules={taxes.data?.items ?? []}
+          categoryOptions={masters.categories}
+          unitOptions={masters.units}
+          quickAdd={masters.quickAdd}
+          defaultValues={defaultProductFormValues}
+          onSubmit={async (values) => {
+            const product = await createProduct.mutateAsync(toProductRequest(values));
+            navigate(PATHS.masterdata.products.list, flash(`Produk "${product.name}" disimpan.`));
+          }}
+        />
+      </RecordLayout>
     </div>
   );
 }
