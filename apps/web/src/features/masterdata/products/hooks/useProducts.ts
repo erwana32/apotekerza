@@ -10,7 +10,9 @@ import type {
 import { api, unwrap } from "@/shared/apiClient";
 import { historyKeys } from "@/shared/history/useEntityHistory";
 
+import { productToFormValues } from "../productFormValues";
 import type { SkuSearchPage } from "../resolveSkuCollision";
+import { toProductRequest } from "../schemas/productFormSchema";
 
 /** One page size for the product list; the screen appends with LoadMore. */
 /** The API serves at most 100 rows at a time; the list cuts its own pages from what is loaded (`usePagedRows`). */
@@ -95,6 +97,32 @@ export function useCreateProduct() {
   return useMutation({
     mutationFn: async (body: CreateProductRequest) =>
       unwrap(await api.POST("/api/v1/ms/products", { body })),
+    onSuccess: (product: Product) => {
+      queryClient.setQueryData(productKeys.detail(product.id), product);
+      void queryClient.invalidateQueries({ queryKey: productKeys.all });
+      void queryClient.invalidateQueries({ queryKey: historyKeys.all });
+    },
+  });
+}
+
+/**
+ * useSetProductSold deactivates or reactivates a product from a list row. It reads
+ * the product again before the PUT, so a row that was changed since the list was
+ * loaded cannot overwrite that edit: only `isSold` differs in the saved body.
+ * There is no delete endpoint, and records are never deleted (ADR-0010).
+ */
+export function useSetProductSold() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ productId, isSold }: { productId: string; isSold: boolean }) => {
+      const current = await unwrap(
+        await api.GET("/api/v1/ms/products/{productId}", { params: { path: { productId } } }),
+      );
+      const body = { ...toProductRequest(productToFormValues(current)), isSold };
+      return unwrap(
+        await api.PUT("/api/v1/ms/products/{productId}", { params: { path: { productId } }, body }),
+      );
+    },
     onSuccess: (product: Product) => {
       queryClient.setQueryData(productKeys.detail(product.id), product);
       void queryClient.invalidateQueries({ queryKey: productKeys.all });

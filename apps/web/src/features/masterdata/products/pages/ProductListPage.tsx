@@ -3,10 +3,14 @@ import { useState } from "react";
 import { PATHS } from "@/paths";
 import { cn } from "@/shared/cn";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
+import { useAuth } from "@/shared/auth/AuthProvider";
 import { CreateAction } from "@/shared/components/CreateAction";
 import { EditAction } from "@/shared/components/EditAction";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RowMenu, type RowMenuItem } from "@/shared/components/RowMenu";
 import { downloadCsv } from "@/shared/csv";
+import { messageForError } from "@/shared/errorMessages";
+import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import {
   EMPTY_PLACEHOLDER,
   formatDate,
@@ -21,8 +25,12 @@ import { ListPager } from "@/shared/list/ListPager";
 import { usePagedRows } from "@/shared/list/usePagedRows";
 import { useColumnVisibility, type ColumnDef } from "@/shared/list/useColumnVisibility";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
+import type { Product } from "@/shared/api/types";
+import { Alert } from "@/shared/ui/Alert";
 import { Badge } from "@/shared/ui/Badge";
+import { Button } from "@/shared/ui/Button";
 import { Card, CardContent } from "@/shared/ui/Card";
+import { Dialog } from "@/shared/ui/Dialog";
 import { Label } from "@/shared/ui/Label";
 import { Select } from "@/shared/ui/Select";
 import { Spinner } from "@/shared/ui/Spinner";
@@ -39,7 +47,7 @@ import {
 } from "@/shared/ui/Table";
 
 import { ProductCategoryFilter, type CategoryChoice } from "../components/ProductCategoryFilter";
-import { useProductList, type ProductListParams } from "../hooks/useProducts";
+import { useProductList, useSetProductSold, type ProductListParams } from "../hooks/useProducts";
 import { categoriesLabel } from "../productMasters";
 import { DRUG_CLASS_LABELS, DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../productLabels";
 import { allUnitsLabel, mainSellingPrice, smallestUnit } from "../productUnits";
@@ -110,6 +118,12 @@ export function ProductListPage() {
   const show = columns.isVisible;
   const query = useProductList(params);
   const products = query.data?.pages.flatMap((page) => page.items) ?? [];
+  const { hasPermission } = useAuth();
+  const setSold = useSetProductSold();
+  const [historyProduct, setHistoryProduct] = useState<Product | null>(null);
+  const [confirmProduct, setConfirmProduct] = useState<Product | null>(null);
+  const [confirmError, setConfirmError] = useState("");
+  const [notice, setNotice] = useState("");
   const pager = usePagedRows({
     rows: products,
     hasMore: Boolean(query.hasNextPage),
@@ -117,6 +131,39 @@ export function ProductListPage() {
     fetchMore: () => void query.fetchNextPage(),
     resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status, category?.id]),
   });
+
+  // Only actions the user may take; with neither permission there is no "⋮" at all.
+  const rowItems = (product: Product): RowMenuItem[] => {
+    const items: RowMenuItem[] = [];
+    if (hasPermission("id.audit.read")) {
+      items.push({ label: "Riwayat", onSelect: () => setHistoryProduct(product) });
+    }
+    if (hasPermission("ms.product.write")) {
+      items.push({
+        label: product.isSold ? "Nonaktifkan" : "Aktifkan",
+        onSelect: () => {
+          setConfirmError("");
+          setConfirmProduct(product);
+        },
+      });
+    }
+    return items;
+  };
+
+  const confirmChange = async () => {
+    if (!confirmProduct) {
+      return;
+    }
+    const { id, name, isSold } = confirmProduct;
+    const next = !isSold;
+    try {
+      await setSold.mutateAsync({ productId: id, isSold: next });
+      setConfirmProduct(null);
+      setNotice(next ? `Produk "${name}" kini dijual.` : `Produk "${name}" kini tidak dijual.`);
+    } catch (error) {
+      setConfirmError(messageForError(error));
+    }
+  };
 
   const exportCsv = () => {
     downloadCsv(
@@ -171,7 +218,8 @@ export function ProductListPage() {
         }
       />
 
-      <FlashNotice />
+      {/* A row action stays on the list, so its message is kept by this screen instead of the router. */}
+      {notice ? <FlashNotice message={notice} onDismiss={() => setNotice("")} /> : <FlashNotice />}
 
       <ListToolbar
         search={{
@@ -374,9 +422,12 @@ export function ProductListPage() {
                         <TableCell>{product.updatedBy?.displayName ?? "Sistem"}</TableCell>
                       )}
                       <TableCell className="text-right">
-                        <PermissionGate permission="ms.product.write">
-                          <EditAction compact to={PATHS.masterdata.products.edit(product.id)} subject={product.name} />
-                        </PermissionGate>
+                        <div className="flex items-center justify-end gap-1 print:hidden">
+                          <PermissionGate permission="ms.product.write">
+                            <EditAction compact to={PATHS.masterdata.products.edit(product.id)} subject={product.name} />
+                          </PermissionGate>
+                          <RowMenu label={`Opsi untuk ${product.name}`} items={rowItems(product)} />
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -388,6 +439,43 @@ export function ProductListPage() {
       )}
 
       <ListPager pager={pager} />
+
+      <Dialog
+        open={historyProduct !== null}
+        title="Riwayat produk"
+        onClose={() => setHistoryProduct(null)}
+        className="max-w-2xl"
+      >
+        {historyProduct && <HistoryPanel entity="product" entityId={historyProduct.id} />}
+      </Dialog>
+
+      <Dialog
+        open={confirmProduct !== null}
+        title={confirmProduct?.isSold ? "Nonaktifkan produk" : "Aktifkan produk"}
+        onClose={() => {
+          if (!setSold.isPending) {
+            setConfirmProduct(null);
+          }
+        }}
+        busy={setSold.isPending}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-ink">
+            {confirmProduct?.isSold
+              ? `Produk "${confirmProduct.name}" akan disembunyikan dari POS dan berstatus "Tidak dijual". Produk tidak dihapus dan dapat diaktifkan kembali.`
+              : `Produk "${confirmProduct?.name ?? ""}" akan tersedia kembali di POS dengan status "Dijual".`}
+          </p>
+          {confirmError && <Alert>{confirmError}</Alert>}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" disabled={setSold.isPending} onClick={() => setConfirmProduct(null)}>
+              Batal
+            </Button>
+            <Button loading={setSold.isPending} onClick={() => void confirmChange()}>
+              {confirmProduct?.isSold ? "Nonaktifkan" : "Aktifkan"}
+            </Button>
+          </div>
+        </div>
+      </Dialog>
     </div>
   );
 }

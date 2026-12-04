@@ -7,6 +7,7 @@ import { EditAction } from "@/shared/components/EditAction";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
+import { RecordLayout } from "@/shared/components/RecordLayout";
 import { messageForCode } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { Badge } from "@/shared/ui/Badge";
@@ -88,16 +89,16 @@ export function ProductDetailPage() {
         }
       />
 
-      <ProductForm
-        mode="edit"
-        readOnly
-        taxRules={taxes.data?.items ?? []}
-        categoryOptions={mastersFromProduct(product).categories}
-        unitOptions={mastersFromProduct(product).units}
-        defaultValues={productToFormValues(product)}
-      />
-
-      <HistoryPanel entity="product" entityId={product.id} />
+      <RecordLayout aside={<HistoryPanel entity="product" entityId={product.id} />}>
+        <ProductForm
+          mode="edit"
+          readOnly
+          taxRules={taxes.data?.items ?? []}
+          categoryOptions={mastersFromProduct(product).categories}
+          unitOptions={mastersFromProduct(product).units}
+          defaultValues={productToFormValues(product)}
+        />
+      </RecordLayout>
     </div>
   );
 }
