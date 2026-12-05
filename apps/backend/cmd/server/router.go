@@ -186,6 +186,38 @@ func (h *apiHandler) UpdateUnit(ctx context.Context, request gen.UpdateUnitReque
 	return h.masterdata.UpdateUnit(ctx, request)
 }
 
+func (h *apiHandler) ListWarehouses(ctx context.Context, request gen.ListWarehousesRequestObject) (gen.ListWarehousesResponseObject, error) {
+	return h.masterdata.ListWarehouses(ctx, request)
+}
+
+func (h *apiHandler) CreateWarehouse(ctx context.Context, request gen.CreateWarehouseRequestObject) (gen.CreateWarehouseResponseObject, error) {
+	return h.masterdata.CreateWarehouse(ctx, request)
+}
+
+func (h *apiHandler) GetWarehouse(ctx context.Context, request gen.GetWarehouseRequestObject) (gen.GetWarehouseResponseObject, error) {
+	return h.masterdata.GetWarehouse(ctx, request)
+}
+
+func (h *apiHandler) UpdateWarehouse(ctx context.Context, request gen.UpdateWarehouseRequestObject) (gen.UpdateWarehouseResponseObject, error) {
+	return h.masterdata.UpdateWarehouse(ctx, request)
+}
+
+func (h *apiHandler) ListRacks(ctx context.Context, request gen.ListRacksRequestObject) (gen.ListRacksResponseObject, error) {
+	return h.masterdata.ListRacks(ctx, request)
+}
+
+func (h *apiHandler) CreateRack(ctx context.Context, request gen.CreateRackRequestObject) (gen.CreateRackResponseObject, error) {
+	return h.masterdata.CreateRack(ctx, request)
+}
+
+func (h *apiHandler) GetRack(ctx context.Context, request gen.GetRackRequestObject) (gen.GetRackResponseObject, error) {
+	return h.masterdata.GetRack(ctx, request)
+}
+
+func (h *apiHandler) UpdateRack(ctx context.Context, request gen.UpdateRackRequestObject) (gen.UpdateRackResponseObject, error) {
+	return h.masterdata.UpdateRack(ctx, request)
+}
+
 func (h *apiHandler) GetCompany(ctx context.Context, request gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
 	return h.masterdata.GetCompany(ctx, request)
 }
