@@ -30,7 +30,7 @@ async function signIn(page: Page, user: string, pass: string) {
   await page.getByLabel("Nama pengguna").fill(user);
   await page.getByLabel("Kata sandi").fill(pass);
   await page.getByRole("button", { name: "Masuk" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
 }
 
 test.describe("identity screens", () => {
@@ -45,8 +45,9 @@ test.describe("identity screens", () => {
     request,
   }) => {
     const health = await request.get("/api/v1/health");
+    // An empty 200 is a proxy that did not reach the backend, so the body is checked too.
     test.skip(
-      !health.ok(),
+      !health.ok() || !(await health.text()).includes('"ok"'),
       "Dev stack tidak menjawab GET /api/v1/health melalui proxy (jalankan make dev-up).",
     );
 
@@ -59,10 +60,10 @@ test.describe("identity screens", () => {
       await page.goto("/identity/access-groups/new");
       await page.getByLabel("Nama grup").fill(groupName);
       await page
-        .getByRole("checkbox", { name: /identity\.user\.read/ })
+        .getByRole("checkbox", { name: /id\.user\.read/ })
         .check();
       await page.getByRole("button", { name: "Simpan" }).click();
-      await expect(page.getByRole("heading", { name: groupName })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: groupName })).toBeVisible();
 
       // 2. A user in that group.
       await page.goto("/identity/users/new");
@@ -73,12 +74,15 @@ test.describe("identity screens", () => {
       const groupCheckbox = page.getByRole("checkbox", { name: groupName });
       await expect(groupCheckbox).toBeVisible();
       await groupCheckbox.check();
+      // The form returns to the list, so the id is read from the server's answer.
+      const created = page.waitForResponse(
+        (response) =>
+          response.request().method() === "POST" && response.url().endsWith("/api/v1/id/users"),
+      );
       await page.getByRole("button", { name: "Simpan" }).click();
-      await expect(page.getByRole("heading", { name: newDisplayName })).toBeVisible();
-      const detailUrl = page.url();
-      const match = /\/identity\/users\/([0-9a-f-]{36})$/.exec(detailUrl);
-      expect(match, "detail URL carries the user id").not.toBeNull();
-      createdUserId = match?.[1] ?? "";
+      createdUserId = ((await (await created).json()) as { id: string }).id;
+      expect(createdUserId, "the new user has an id").toBeTruthy();
+      await expect(page.getByRole("status").filter({ hasText: newDisplayName })).toBeVisible();
 
       // 3. The new user signs in in a fresh browser: no shared cookie.
       const memberContext = await browser.newContext();
@@ -87,9 +91,12 @@ test.describe("identity screens", () => {
         await signIn(memberPage, newUsername, newPassword);
 
         const menu = memberPage.getByRole("navigation", { name: "Menu utama" });
+        // Groups are closed until opened; only the one of the current screen starts open.
+        await expect(menu.getByRole("link", { name: "Ringkasan" })).toBeVisible();
+        await menu.getByRole("button", { name: "Identitas" }).click();
         await expect(menu.getByRole("link", { name: "Pengguna" })).toBeVisible();
-        await expect(menu.getByRole("link", { name: "Dashboard" })).toBeVisible();
-        await expect(menu.getByRole("link", { name: "Grup Akses" })).toHaveCount(0);
+        await expect(menu.getByRole("link", { name: "Grup akses" })).toHaveCount(0);
+        await expect(menu.getByRole("button", { name: "Master Data" })).toHaveCount(0);
 
         // A screen the group does not grant shows the no-access page, not data.
         await memberPage.goto("/identity/access-groups");
@@ -104,10 +111,14 @@ test.describe("identity screens", () => {
       // cannot sign in later. Existing accounts are never touched.
       if (createdUserId) {
         await page.goto(`/identity/users/${createdUserId}/edit`);
-        await page.getByLabel("Aktif").uncheck();
+        // The switch's checkbox is visually hidden; a person clicks its label.
+        const active = page.getByRole("switch", { name: "Aktif" });
+        await page.getByText("Aktif", { exact: true }).click();
+        await expect(active).not.toBeChecked();
         await page.getByRole("button", { name: "Simpan perubahan" }).click();
-        await expect(page.getByRole("heading", { name: newDisplayName })).toBeVisible();
-        await expect(page.getByText("Nonaktif", { exact: true })).toBeVisible();
+        await expect(page.getByRole("status").filter({ hasText: newDisplayName })).toBeVisible();
+        await page.goto(`/identity/users/${createdUserId}`);
+        await expect(page.getByText("Nonaktif", { exact: true }).first()).toBeVisible();
       }
     }
   });
