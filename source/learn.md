@@ -884,7 +884,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md` and read the progress table. Phase 1 closes with Prompt 1.9 (versioning and release gate); then you walk through the Phase 1 exit criteria, release `v0.1.0`, and start Phase 2 after answering the stock location question in `docs/modules/inventory.md`. The screens of Phase 1.5 to 1.8 still wait for your browser walk-through with real data, described above.
+- Build the next phase: open `source/start-setup.md` and read the progress table. All the prompts of Phase 1 are done (the last is 1.9, versioning and release gate, PR #34). Before the next phase, walk through the Phase 1 exit criteria, release `v0.1.0`, then start Phase 2 after answering the stock location question in `docs/modules/inventory.md`. The screens of Phase 1.5 to 1.8 still wait for your browser walk-through with real data, described above.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.
