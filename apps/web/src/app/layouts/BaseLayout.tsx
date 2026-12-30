@@ -15,6 +15,7 @@ import { useMediaQuery } from "@/shared/useMediaQuery";
 
 import { AccountMenu } from "./AccountMenu";
 import { RailGroup } from "./RailGroup";
+import { SidebarVersion } from "./SidebarVersion";
 import { itemClass } from "./sidebarStyles";
 import { useExpandedGroups } from "./useExpandedGroups";
 import { useSidebarCollapsed } from "./useSidebarCollapsed";
@@ -226,6 +227,7 @@ export function BaseLayout() {
         {wide ? (
           <div id="main-sidebar-body" className="flex min-h-0 flex-1 flex-col">
             {nav}
+            <SidebarVersion rail={rail} />
           </div>
         ) : (
           menuOpen && (
@@ -242,6 +244,7 @@ export function BaseLayout() {
                 className="absolute inset-x-0 top-full flex max-h-[calc(100dvh-3.5rem)] flex-col overflow-y-auto border-b border-line bg-surface shadow-lg"
               >
                 {nav}
+                <SidebarVersion />
               </div>
             </>
           )

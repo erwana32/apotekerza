@@ -54,7 +54,7 @@ Replace `X.Y.Z` with the number (the first one is `0.1.0`).
 curl -s https://<your-domain>/api/v1/health    # "version":"vX.Y.Z"
 ```
 
-In the app, open the account menu, then "Tentang": both versions show `vX.Y.Z`. Add a line to the log below.
+In the app, the sidebar footer shows `Versi vX.Y.Z` and no reload warning. Add a line to the log below.
 
 ## Deployment log
 
