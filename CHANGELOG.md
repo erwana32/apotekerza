@@ -3,6 +3,7 @@
 All notable changes to apotekerza, newest first. The layout and the rules are in `docs/conventions/versioning.md`, section 4.
 
 ## [Unreleased]
+## [0.1.0] - 2026-12-30
 
 Phase 0 (platform) and Phase 1 (identity and master data), both complete. The numbers are pull requests.
 
