@@ -19,6 +19,7 @@ import (
 	platformhttp "github.com/erwana32/apotekerza/internal/platform/http"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 	platformlog "github.com/erwana32/apotekerza/internal/platform/log"
+	"github.com/erwana32/apotekerza/internal/platform/version"
 )
 
 func main() {
@@ -65,6 +66,6 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	logger.Info("starting http server", "addr", cfg.HTTPAddr)
+	logger.Info("starting http server", "addr", cfg.HTTPAddr, "version", version.Version)
 	return platformhttp.NewServer(cfg.HTTPAddr, logger, platformhttp.RequestID(logger, handler)).Run(ctx)
 }

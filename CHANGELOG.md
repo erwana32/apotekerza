@@ -1,0 +1,58 @@
+# Changelog
+
+All notable changes to apotekerza, newest first. The layout and the rules are in `docs/conventions/versioning.md`, section 4.
+
+## [Unreleased]
+
+Phase 0 (platform) and Phase 1 (identity and master data). The numbers are pull requests.
+
+### Added
+
+- Project skeleton: Go backend, OpenAPI contract, Docker Compose with Caddy, and a health probe (#1).
+- Quality gates and module boundary lint (#1, #3).
+- Shared building blocks: money, ids, clock, pagination, and API errors (#2).
+- Sign in and out with cookie sessions, users, access groups, permissions, and an audit log; the first Administrator is created with `createadmin` (#4, #5, #6).
+- Web app with login, the app shell, and permission-filtered menus (#9, #10).
+- Change your own password, and reset another user's password (#12).
+- Screens for users and access groups, with the history of every change (#14).
+- Master data: products with tiered units, contacts, tax rules, and the company, with who created and changed each record (#18, #23).
+- Design system with Inter, the interface colours, a light sidebar, a top bar with an account menu, compact lists with filters, column choice, and pages of 10 to 200 rows (#22, #25, #26).
+- Product categories and units as masters; a product can have several categories (#29).
+- A row menu on the product list: history, and deactivate or activate (#30).
+- Warehouses and racks as masters, a rack choice on the product, and a rack filter on the product list (#31, #32).
+- One version for the whole system, from a git tag: the health probe and "Tentang" in the account menu show it, `make release-check` guards a release, and production builds only from a final tag (Prompt 1.9).
+
+### Changed
+
+- The home screen is called "Dashboard" (#21).
+- The product form is grouped into identity, units and prices, purchasing and stock, and detail, with the history at the side on a wide window (#30).
+
+### Fixed
+
+- CSV export writes numbers as numbers (#11).
+- Permission and group membership changes are recorded in the audit log (#13).
+- A failed password change is no longer shown as a success, and quantities and tax rates are shown the Indonesian way (#26).
+- `main` builds again: the warehouse and rack files missing from #31 (#32).
+
+### Breaking changes
+
+- API paths and permission names use short module codes: `identity` became `id` and `masterdata` became `ms` (for example `/api/v1/ms/products`, `ms.product.read`). A client or a custom access group must use the new names; the migration renames the stored permissions (#29).
+- A product's free-text category and unit name are replaced by the category and unit masters; the API takes their ids (#29).
+- A product's free-text rack is replaced by `rackId` from the rack master (#31, #32).
+
+### Migrations
+
+The last migration is `20261205100000_masterdata_add_warehouses_and_racks.sql`. Migrations only go forward; take a backup before upgrading an installation with real data.
+
+- `20261126120000_identity_create_tables.sql`
+- `20261126121000_identity_seed_administrator.sql`
+- `20261127100000_identity_seed_endpoint_permissions.sql`
+- `20261201120000_masterdata_create_companies.sql`
+- `20261201121000_masterdata_create_contacts_tax_rules.sql`
+- `20261201122000_masterdata_create_products.sql`
+- `20261201123000_masterdata_create_product_units.sql`
+- `20261201124000_identity_add_created_by_updated_by.sql`
+- `20261201125000_identity_grant_masterdata_permissions.sql`
+- `20261203090000_platform_rename_table_prefixes.sql`
+- `20261203100000_masterdata_add_product_categories_and_units.sql`
+- `20261205100000_masterdata_add_warehouses_and_racks.sql`

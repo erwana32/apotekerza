@@ -288,10 +288,10 @@ Content-Type: application/json
 Via: 1.1 Caddy
 X-Request-Id: ...
 
-{"status":"ok"}
+{"status":"ok","version":"dev"}
 ```
 
-`/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
+`version` is the release tag of the running server, or `dev` while no tag exists. The same value is in the app: account menu, then **Tentang** (not yet looked at in a browser). `/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
 
 ```sh
 $ make dc CMD='exec backend wget -qO- http://localhost:8080/healthz'
@@ -867,15 +867,24 @@ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev'
 make stg-up / make stg-down        # staging on this machine (deploy/.env.stg)
 make prod-up / make prod-down      # production, on the server (deploy/.env)
 
+# Versions and releases (docs/runbooks/release.md)
+make version                        # the version a build gets; "dev" until the first tag
+make version-exact                  # fails unless HEAD is exactly a release tag and the tree is clean
+make release-check VERSION=0.1.0    # gate before you tag, on main; never tags or pushes
+
 # API
 curl -i http://localhost/api/v1/health
 curl -s -c cookies.txt -H 'Content-Type: application/json' -d '{"username":"...","password":"..."}' http://localhost/api/v1/id/login
 curl -s -b cookies.txt http://localhost/api/v1/id/me
 ```
 
+## How a release is made
+
+There is no CI server: the gates are `make` targets you run yourself. Work goes branch, `make check`, pull request, merge. A release is a `chore(release): vX.Y.Z` pull request, then `make release-check VERSION=X.Y.Z` on `main`, then your own `git tag` and `git push`, then staging (`make stg-up`) and production (`make prod-up`). The exact steps are in `docs/runbooks/release.md`. No release has been made yet.
+
 ## Where to go next
 
-- Build the next phase: open `source/start-setup.md`, read the progress table, and copy the next prompt (Phase 1.8: warehouses and racks, which reuses the shared master dialog and list that Prompt 1.7 built; `docs/design-system.md`, section 10, is the checklist for every new screen). Prompt 1.7 is done (PR #29); the product form was looked at with the real API, but the row menu and the Phase 1.5 and 1.6 screens still wait for your browser walk-through with real data, described above.
+- Build the next phase: open `source/start-setup.md` and read the progress table. Phase 1 closes with Prompt 1.9 (versioning and release gate); then you walk through the Phase 1 exit criteria, release `v0.1.0`, and start Phase 2 after answering the stock location question in `docs/modules/inventory.md`. The screens of Phase 1.5 to 1.8 still wait for your browser walk-through with real data, described above.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

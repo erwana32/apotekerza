@@ -30,3 +30,4 @@ One VPS, Docker Compose. General rules are in the root `AGENTS.md`.
 - **Backups:** daily encrypted `pg_dump` to storage outside the server, retention 30 daily + 12 monthly, restore tested monthly. The procedure is written in `docs/runbooks/`. Prescription data retention is not decided yet: confirm with the APJ.
 - Application logs are JSON to stdout with a request ID; Docker log rotation is enabled.
 - Migrations run as a separate step before the new `backend` starts.
+- **Versions** (`docs/conventions/versioning.md`): `make` computes `APP_VERSION` from git (`scripts/version.sh`) and the compose files pass it to both images as a build argument; `.git` is not in the build context. A bare `docker compose` build is `dev`. Production `up`, `build`, `run`, and `create` through `make` stop unless `HEAD` is exactly a final `vX.Y.Z` tag on a clean tree. Release steps: `docs/runbooks/release.md`.
