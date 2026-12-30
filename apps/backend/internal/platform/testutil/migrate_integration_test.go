@@ -391,6 +391,8 @@ func TestMigrateUp_EnforcesProductRules(t *testing.T) {
 		{"ALK-0001", "Alkes Uji", "medical_device", nil, false, ptr("50000.00"), nil, nil, ptr("8990000000001")},
 		{"UMM-0001", "Barang Uji A", "general_goods", nil, false, nil, nil, nil, nil},
 		{"UMM-0002", "Barang Uji B", "general_goods", nil, false, nil, nil, nil, nil},
+		// The switch may be off for a controlled class (20261230230000).
+		{"OBT-0011", "Obat Uji Tanpa Resep", "drug", &narcotic, false, nil, nil, nil, nil},
 	}
 	for _, product := range valid {
 		if err := insert(product.code, product.name, product.productType, product.drugClass, product.rx,
@@ -410,7 +412,6 @@ func TestMigrateUp_EnforcesProductRules(t *testing.T) {
 	}{
 		{"drug without a class", "OBT-0010", "drug", nil, false, nil, nil, nil, "ms_products_drug_class_by_type"},
 		{"non-drug with a class", "UMM-0010", "general_goods", &otc, false, nil, nil, nil, "ms_products_drug_class_by_type"},
-		{"controlled without prescription", "OBT-0011", "drug", &narcotic, false, nil, nil, nil, "ms_products_requires_prescription_controlled"},
 		{"HET on general goods", "UMM-0011", "general_goods", nil, false, ptr("1000.00"), nil, nil, "ms_products_het_amount_product_type"},
 		{"max below min", "OBT-0012", "drug", &otc, false, nil, ptr("10.0000"), ptr("5.0000"), "ms_products_stock_range"},
 		{"deferred service type", "OBT-0013", "service", nil, false, nil, nil, nil, "ms_products_product_type_valid"},

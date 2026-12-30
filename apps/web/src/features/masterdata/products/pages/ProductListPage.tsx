@@ -50,6 +50,8 @@ import {
 import { PriceRangeFilter } from "../components/PriceRangeFilter";
 import { ProductCategoryFilter, type CategoryChoice } from "../components/ProductCategoryFilter";
 import { ProductRackFilter } from "../components/ProductRackFilter";
+import { PrescriptionWarning } from "../components/PrescriptionWarning";
+import { needsPrescriptionWarning } from "../prescription";
 import { useProductList, useSetProductSold, type ProductListParams } from "../hooks/useProducts";
 import { isInvertedRange, NO_RANGE, priceRangeLabel, type PriceRange } from "../priceRange";
 import { categoriesLabel } from "../productMasters";
@@ -495,9 +497,14 @@ export function ProductListPage() {
                       )}
                       {show("drugClass") && (
                         <TableCell>
-                          {product.drugClass
-                            ? DRUG_CLASS_LABELS[product.drugClass]
-                            : EMPTY_PLACEHOLDER}
+                          <span className="inline-flex items-center gap-1.5">
+                            {product.drugClass
+                              ? DRUG_CLASS_LABELS[product.drugClass]
+                              : EMPTY_PLACEHOLDER}
+                            {needsPrescriptionWarning(product.drugClass, product.requiresPrescription) && (
+                              <PrescriptionWarning compact />
+                            )}
+                          </span>
                         </TableCell>
                       )}
                       {show("createdAt") && <TableCell>{formatDate(product.createdAt)}</TableCell>}

@@ -34,7 +34,9 @@ import { mergeOptions, type MasterOption } from "../productMasters";
 import { UnitMarginTable } from "./UnitMarginTable";
 import { PRODUCT_TABS, problemsByTab, type ProductTabId } from "../productFormTabs";
 import { DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../productLabels";
-import { CONTROLLED_DRUG_CLASSES, MAX_CATEGORIES } from "../schemas/productFormSchema";
+import { CONTROLLED_DRUG_CLASSES, needsPrescriptionWarning } from "../prescription";
+import { MAX_CATEGORIES } from "../schemas/productFormSchema";
+import { PrescriptionWarning } from "./PrescriptionWarning";
 import { resolveSkuCollision } from "../resolveSkuCollision";
 import {
   productFormSchema,
@@ -50,7 +52,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   name: "Nama produk wajib diisi.",
   productType: "Jenis produk tidak valid. Periksa isian ini.",
   drugClass: "Golongan obat tidak valid. Periksa isian ini.",
-  requiresPrescription: "Golongan obat ini mewajibkan resep.",
+  requiresPrescription: "Pilihan resep tidak valid. Periksa isian ini.",
   referenceCostAmount: "Harga pokok acuan tidak valid. Periksa isian ini.",
   hetAmount: "HET tidak valid. Periksa isian ini.",
   minStock: "Stok minimum tidak valid. Periksa isian ini.",
@@ -165,7 +167,7 @@ export function ProductForm({
   const code = watch("code");
   const productType = watch("productType");
   const drugClass = watch("drugClass");
-  const controlled = CONTROLLED_DRUG_CLASSES.includes(drugClass as DrugClass);
+  const requiresPrescription = watch("requiresPrescription");
   const units = watch("units");
   const referenceCostAmount = watch("referenceCostAmount");
   const hetApplies = productType === "drug" || productType === "medical_device";
@@ -202,13 +204,6 @@ export function ProductForm({
       setValue("hetAmount", "", { shouldValidate: true });
     }
   }, [hetApplies, getValues, setValue]);
-
-  // Controlled classes force Wajib resep on; the user cannot switch it off.
-  useEffect(() => {
-    if (controlled && !getValues("requiresPrescription")) {
-      setValue("requiresPrescription", true, { shouldValidate: true });
-    }
-  }, [controlled, getValues, setValue]);
 
   const generate = async () => {
     const base = generateSku(getValues("productType"), getValues("name"));
@@ -442,7 +437,15 @@ export function ProductForm({
                   disabled={readOnly}
                   aria-invalid={Boolean(errors.drugClass) || undefined}
                   aria-describedby={errors.drugClass ? "product-drug-class-error" : undefined}
-                  {...register("drugClass")}
+                  // Choosing a controlled class turns the prescription switch on; it can be turned off again.
+                  // Only a choice by the user does this, so a saved "off" stays off when the form opens.
+                  {...register("drugClass", {
+                    onChange: (event) => {
+                      if (CONTROLLED_DRUG_CLASSES.includes(event.target.value as DrugClass)) {
+                        setValue("requiresPrescription", true, { shouldDirty: true });
+                      }
+                    },
+                  })}
                 >
                   <option value="">Tidak ditentukan</option>
                   {DRUG_CLASS_OPTIONS.map((option) => (
@@ -456,7 +459,7 @@ export function ProductForm({
                     {errors.drugClass.message}
                   </FieldError>
                 ) : (
-                  <FieldHint>Golongan selain bebas dan bebas terbatas otomatis mewajibkan resep.</FieldHint>
+                  <FieldHint>Memilih golongan selain bebas dan bebas terbatas menyalakan "Memerlukan resep".</FieldHint>
                 )}
               </div>
               <div className="sm:col-span-2">
@@ -852,14 +855,13 @@ export function ProductForm({
               <div className="sm:col-span-2 xl:col-span-3">
                 <Switch
                   label="Memerlukan resep"
-                  description={
-                    controlled
-                      ? "Golongan obat ini mewajibkan resep, sehingga pilihan ini terkunci."
-                      : "Nyalakan jika penjualan memerlukan resep."
-                  }
-                  disabled={readOnly || controlled}
+                  description="Nyalakan jika penjualan memerlukan resep."
+                  disabled={readOnly}
                   {...register("requiresPrescription")}
                 />
+                {needsPrescriptionWarning(drugClass, requiresPrescription) && (
+                  <PrescriptionWarning className="mt-2" />
+                )}
                 {errors.requiresPrescription && (
                   <FieldError>
                     {errors.requiresPrescription.message}

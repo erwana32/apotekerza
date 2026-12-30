@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { CreateProductRequest, DrugClass } from "@/shared/api/types";
+import type { CreateProductRequest } from "@/shared/api/types";
 import { messageForCode } from "@/shared/errorMessages";
 
 const PRODUCT_TYPES = ["drug", "medical_device", "general_goods"] as const;
@@ -18,15 +18,6 @@ export const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 export const QUANTITY_PATTERN = /^\d+(\.\d{1,4})?$/;
 const MONEY_RULE = "Gunakan angka dengan maksimal dua angka di belakang koma.";
 const QUANTITY_RULE = "Gunakan angka dengan maksimal empat angka di belakang koma.";
-
-/** Controlled classes always force `requiresPrescription` (Needs APJ confirmation). */
-export const CONTROLLED_DRUG_CLASSES: readonly DrugClass[] = [
-  "prescription",
-  "oot",
-  "psychotropic",
-  "narcotic",
-  "precursor",
-];
 
 export function isDecimalString(value: string, decimals: number): boolean {
   if (value === "") {
@@ -128,11 +119,6 @@ export const productFormSchema = z
     }
     if (values.productType === "drug" && values.drugClass === "") {
       issue(["drugClass"], "Golongan obat wajib diisi untuk Obat.");
-    }
-    if (CONTROLLED_DRUG_CLASSES.includes(values.drugClass as DrugClass)) {
-      if (!values.requiresPrescription) {
-        issue(["requiresPrescription"], "Golongan obat ini mewajibkan resep.");
-      }
     }
 
     if (new Set(values.categoryIds).size !== values.categoryIds.length) {

@@ -28,7 +28,7 @@ func TestCreateProduct_NormalizesCodeAndRejectsCaseInsensitiveDuplicate(t *testi
 	wantCode(t, err, "PRODUCT_CODE_TAKEN")
 }
 
-func TestCreateProduct_RejectsDuplicateBarcodeAndControlledClassWithoutPrescription(t *testing.T) {
+func TestCreateProduct_RejectsDuplicateBarcodeAndAllowsControlledClassWithoutPrescription(t *testing.T) {
 	ctx := context.Background()
 	service, _, actor := newService(t)
 
@@ -47,8 +47,10 @@ func TestCreateProduct_RejectsDuplicateBarcodeAndControlledClassWithoutPrescript
 	controlled := productInput(t, "OBT-0003")
 	controlled.DrugClass = &narcotic
 	controlled.RequiresPrescription = false
-	_, err = service.CreateProduct(ctx, actor, controlled)
-	wantCode(t, err, "VALIDATION_FAILED")
+	created, err := service.CreateProduct(ctx, actor, controlled)
+	if err != nil || created.RequiresPrescription {
+		t.Fatalf("a narcotic with the switch off = %+v, %v; want it stored as off", created, err)
+	}
 }
 
 func TestCreateProduct_RecordsActorsAndAuditInOneTransaction(t *testing.T) {

@@ -339,10 +339,10 @@ func TestValidateProduct(t *testing.T) {
 			p.ProductType = domain.ProductTypeGeneralGoods
 			p.HET = nil
 		}, "VALIDATION_FAILED", "drugClass"},
-		{"controlled class without a prescription", func(p *domain.Product) {
+		{"controlled class with the prescription switch off", func(p *domain.Product) {
 			p.DrugClass = &narcotic
 			p.RequiresPrescription = false
-		}, "VALIDATION_FAILED", "requiresPrescription"},
+		}, "", ""},
 		{"controlled class with a prescription", func(p *domain.Product) {
 			p.DrugClass = &narcotic
 			p.RequiresPrescription = true

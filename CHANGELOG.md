@@ -4,6 +4,16 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ## [Unreleased]
 
+### Changed
+
+- "Memerlukan resep" can be switched off for any drug class; the change is in the product's history. A warning marks products that need a prescription, on the form and in the list.
+
+### Migrations
+
+The last migration is `20261230230000_masterdata_allow_prescription_off.sql`.
+
+- `20261230230000_masterdata_allow_prescription_off.sql`
+
 ## [0.1.0] - 2026-12-30
 
 Phase 0 (platform) and Phase 1 (identity and master data), both complete. The numbers are pull requests.
