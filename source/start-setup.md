@@ -340,7 +340,7 @@ Rules: follow AGENTS.md; no secrets; do not create or move a tag; the version of
 
 ## Phase 2: Walking skeleton (first vertical slice, thin across modules)
 
-**Goal:** login -> create product -> receive goods with batch and expiry -> sell at POS with FEFO -> automatic balanced journal. Everything is minimal on purpose; it proves every layer works together. Documents already follow ADR-0010 (draft / confirmed / posted / cancelled, immutable once confirmed or posted, server-assigned numbers, list and form views). **Before the first inventory migration, the developer must answer the open question "stock location" in `docs/modules/inventory.md` (written by Prompt 1.8): whether stock movements carry a warehouse; the append-only ledger cannot be back-filled later.**
+**Goal:** login -> create product -> receive goods with batch and expiry -> sell at POS with FEFO -> automatic balanced journal. Everything is minimal on purpose; it proves every layer works together. Documents already follow ADR-0010 (draft / confirmed / posted / cancelled, immutable once confirmed or posted, server-assigned numbers, list and form views). **Stock location is decided (2026-12-30): every stock movement carries a `warehouse_id` (`docs/modules/inventory.md`, ADR-0004), filled with the company's default warehouse.**
 
 **Prompt 2.1: finance minimal**
 
@@ -351,7 +351,7 @@ Implement the minimum of module finance per docs/modules/finance.md and skill po
 **Prompt 2.2: inventory minimal**
 
 ```text
-Implement the minimum of module inventory per docs/modules/inventory.md, ADR-0005, and skill stock-movement: tables inventory_*, batches (batch number, expiry date; implicit batch when tracks_batch is false), append-only stock_movements (trigger), Receive and ReserveAndIssue (FEFO, split across batches, skip expired, INSUFFICIENT_STOCK; the convention is that other modules call these instead of writing the tables directly, ADR-0004), cost per batch, each movement posts its journal through finance in the same transaction. Table-driven unit tests for FEFO allocation and an integration test proving concurrent issues cannot oversell a batch.
+Implement the minimum of module inventory per docs/modules/inventory.md, ADR-0005, and skill stock-movement: tables stock_*, batches (batch number, expiry date; implicit batch when tracks_batch is false), append-only stock_movements (trigger), Receive and ReserveAndIssue (FEFO, split across batches, skip expired, INSUFFICIENT_STOCK; the convention is that other modules call these instead of writing the tables directly, ADR-0004), cost per batch, each movement posts its journal through finance in the same transaction. Table-driven unit tests for FEFO allocation and an integration test proving concurrent issues cannot oversell a batch.
 ```
 
 **Prompt 2.3: purchase goods receipt (minimal)**
@@ -387,7 +387,7 @@ Add the simple version of document history (ADR-0010): every document page shows
 **Prompt 3.1: stock card and Product List**
 
 ```text
-Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the inventory_* stock tables with ms_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Before building, decide how a full-result CSV export works (the shared export from 1.3b covers only loaded rows): propose a spec-first pattern, for example a GET operation with the same filters that streams text/csv, and wait for my OK; reuse it for every later report. Update docs/modules/inventory.md.
+Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the stock_* stock tables with ms_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Before building, decide how a full-result CSV export works (the shared export from 1.3b covers only loaded rows): propose a spec-first pattern, for example a GET operation with the same filters that streams text/csv, and wait for my OK; reuse it for every later report. Update docs/modules/inventory.md.
 ```
 
 **Prompt 3.2: expiry report and stock figures**
@@ -399,7 +399,7 @@ Add the Expiry report (expired and near-expiry, configurable threshold) with the
 **Prompt 3.3: stock take and opening balance**
 
 ```text
-Add stock take (physical count produces adjustment movements and a journal through finance, permission inventory.stocktake.write) and the opening-balance goods receipt (its own journal, no shortcut around the ledger). Corrections are reversing movements only. Tests include a stock take that changes batch quantities and keeps the book append-only.
+Add stock take (physical count produces adjustment movements and a journal through finance, permission stock.stocktake.write) and the opening-balance goods receipt (its own journal, no shortcut around the ledger). Corrections are reversing movements only. Tests include a stock take that changes batch quantities and keeps the book append-only.
 ```
 
 **Prompt 3.4: FEFO setting and override**

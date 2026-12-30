@@ -4,11 +4,11 @@ Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and s
 
 - **Status:** Planned
 - **Depends on:** `masterdata`, `finance`
-- **Table prefix:** `inventory_` (one schema, ADR-0001)
+- **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 
 ## Responsibilities
 
-- Stock book: append-only `stock_movements` per product and batch (`quantity` signed, in the smallest unit, `batch_unit_cost`, reason, source document reference).
+- Stock book: append-only `stock_movements` per product and batch (`quantity` signed, in the smallest unit, `warehouse_id`, `batch_unit_cost`, reason, source document reference).
 - Batches: batch number + `expiry_date` per received lot. Products with `tracks_batch = false` use one implicit batch.
 - **FEFO allocation:** leaving stock takes the earliest `expiry_date` first. Automatic by default; manual batch choice needs `pos.sale.override_batch` and records a reason. Expired batches cannot be sold. A near-expiry warning threshold is configurable.
 - **Costing:** cost per batch. COGS = sum(quantity × batch cost). Inventory value = sum(remaining batch quantity × batch cost). Extra purchase costs are allocated to batches at receipt. Price corrections after receipt need a correction document.
@@ -28,6 +28,8 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 - Stock never goes negative by default; selling more than available is rejected with `INSUFFICIENT_STOCK` (a setting for backorder is deferred).
 - Every movement is posted together with its journal in the same transaction (see `post-journal` and `stock-movement` skills).
 - Corrections are reversing movements. No `UPDATE`/`DELETE` of movements.
+- **Every movement has a warehouse** (decided by the developer on 2026-12-30, ADR-0004): `warehouse_id` is `NOT NULL` and points to `ms_warehouses`. Until a screen lets the user choose, it is the default warehouse of the document's company. A reversing movement uses the warehouse of the movement it reverses. **FEFO and the availability check work per warehouse** (decided by the developer on 2026-12-30): a sale can only take stock that is in the warehouse it sells from.
+- **Every stock query and movement filters on `company_id`**, although version 1 has one company, so that a branch can be added without revisiting each query (decided by the developer on 2026-12-30).
 - **Column contract with `masterdata`:** `stock_movements.product_id` is read by `ms_product_has_stock_movements(p_product_id)` (created by the masterdata migration) to lock a product's smallest unit once it has any movement. Keep the column name. **Phase 2 must add an integration test that calls the function against the real table**, replacing the stub-based test in masterdata that exists only because the table does not yet exist.
 
 ## Public interface
@@ -36,7 +38,7 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 
 ## Permissions
 
-`inventory.stock.read`, `inventory.stock.adjust`, `inventory.stocktake.write`, `inventory.cost.read` (batch cost, sensitive), `inventory.report.read`.
+`stock.stock.read`, `stock.stock.adjust`, `stock.stocktake.write`, `stock.cost.read` (batch cost, sensitive), `stock.report.read`.
 
 ## Error codes
 
@@ -46,4 +48,12 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 
 Racks as stock locations, multi-warehouse transfers, consignment, FIFO as a per-product costing policy.
 
-- **Open question (Prompt 1.8, 2026-12-05, not decided here): Stock location.** Should every stock movement carry a `warehouse_id` (resolved to the company's default warehouse today)? Decision needed from the developer BEFORE the first inventory migration (Phase 2), because the ledger is append-only and a column added later cannot be filled for old rows. `masterdata` now has `ms_warehouses` and `ms_racks`, but no inventory table or stock operation uses them in Phase 1.
+### A larger pharmacy: central warehouse and branches (possible, not planned)
+
+Recorded on 2026-12-30 so that Phase 2 does not block it. Nothing here is built or approved.
+
+- A **warehouse** is a place that holds the stock of one company (for example a central store beside the selling stock). Moving stock between two warehouses of one company is a stock transfer: two movements, the same batch and cost, no profit or loss.
+- A **branch** (cabang) is a child company (`ms_companies.parent_id`) with its own warehouses, sales, and reports. Stock that moves between companies needs its own transfer document and accounting rule.
+- Still missing for this: the transfer documents, a choice of receiving and selling warehouse, minimum stock per warehouse, stock take per warehouse, creating a branch (with its default warehouse in the same transaction), limiting a user to a branch, and prices per branch (products and contacts are shared today).
+- **Assumptions, `Needs APJ confirmation`:** whether each branch needs its own licence and APJ, whether one central warehouse may supply several pharmacies, and (with a tax adviser) how transfers are taxed when branches are separate legal entities.
+
