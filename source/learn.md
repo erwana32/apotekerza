@@ -288,10 +288,10 @@ Content-Type: application/json
 Via: 1.1 Caddy
 X-Request-Id: ...
 
-{"status":"ok","version":"dev"}
+{"status":"ok","version":"v0.1.0"}
 ```
 
-`version` is the release tag of the running server, or `dev` while no tag exists. The same value is in the app, at the bottom of the sidebar (`Versi …`; not yet looked at in a browser). `/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
+`version` is the release tag of the running server, or `dev` when no tag is reachable; a build after a tag shows the number of commits since (`v0.1.0-3`). The same value is in the app, at the bottom of the sidebar (`Versi …`). `/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
 
 ```sh
 $ make dc CMD='exec backend wget -qO- http://localhost:8080/healthz'
@@ -868,7 +868,7 @@ make stg-up / make stg-down        # staging on this machine (deploy/.env.stg)
 make prod-up / make prod-down      # production, on the server (deploy/.env)
 
 # Versions and releases (docs/runbooks/release.md)
-make version                        # the version a build gets; "dev" until the first tag
+make version                        # the version a build gets, e.g. v0.1.0 or v0.1.0-3-g<hash>
 make version-exact                  # fails unless HEAD is exactly a release tag and the tree is clean
 make release-check VERSION=0.1.0    # gate before you tag, on main; never tags or pushes
 
@@ -880,11 +880,11 @@ curl -s -b cookies.txt http://localhost/api/v1/id/me
 
 ## How a release is made
 
-There is no CI server: the gates are `make` targets you run yourself. Work goes branch, `make check`, pull request, merge. A release is a `chore(release): vX.Y.Z` pull request, then `make release-check VERSION=X.Y.Z` on `main`, then your own `git tag` and `git push`, then staging (`make stg-up`) and production (`make prod-up`). The exact steps are in `docs/runbooks/release.md`. No release has been made yet.
+There is no CI server: the gates are `make` targets you run yourself. Work goes branch, `make check`, pull request, merge. A release is a `chore(release): vX.Y.Z` pull request, then `make release-check VERSION=X.Y.Z` on `main`, then your own `git tag` and `git push`, then staging (`make stg-up`) and production (`make prod-up`). The exact steps are in `docs/runbooks/release.md`. The first release is `v0.1.0` (2026-12-30).
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done. Release `v0.1.0` (`docs/runbooks/release.md`), answer the stock location question in `docs/modules/inventory.md`, then open `source/start-setup.md` and start Phase 2.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Answer the stock location question in `docs/modules/inventory.md`, then open `source/start-setup.md` and start Phase 2.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

@@ -19,7 +19,9 @@ const API_TARGET = process.env.VITE_API_PROXY_TARGET ?? "http://localhost";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // The build version (docs/conventions/versioning.md), read by src/shared/appVersion.ts.
-  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || "dev") },
+  // Tests are always "dev": `make` exports APP_VERSION to every target, so after a
+  // tag the tests would otherwise depend on the commit they run on.
+  define: { __APP_VERSION__: JSON.stringify((!process.env.VITEST && process.env.APP_VERSION) || "dev") },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

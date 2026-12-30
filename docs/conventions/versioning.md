@@ -2,7 +2,7 @@
 
 One version number for the whole system, set by a git tag. This document is the rule; the release steps are in the release runbook (`docs/runbooks/release.md`.
 
-- **Status:** Implemented (Prompt 1.9); no tag exists yet. Decided by the developer on 2026-12-02: one app-wide version by git tag; tagging starts after Phase 1 is finished (first tag `v0.1.0`); nothing is tagged before that.
+- **Status:** Implemented (Prompt 1.9); the first tag, `v0.1.0`, was made on 2026-12-30. Decided by the developer on 2026-12-02: one app-wide version by git tag; tagging starts after Phase 1 is finished (first tag `v0.1.0`); nothing is tagged before that.
 - **Also decided on 2026-12-02:** `GET /api/v1/health` is public and returns the tag string as `version` (nothing else about the build); "Tentang" is an entry in the account menu of the top bar (**changed on 2026-12-30:** the developer moved the version to the sidebar footer, see section 3). Reconsider the first if the server is ever exposed beyond the pharmacy network.
 - **Scope:** backend, web app, `api-client`, the API contract, and the database schema ship and are numbered together. Documents are not versioned (git history and ADRs are their history).
 

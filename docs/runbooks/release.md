@@ -1,6 +1,6 @@
 # Release
 
-Use this to publish a version and to deploy it to staging and then production. The rules are in `docs/conventions/versioning.md`; where the two differ, that document wins. No release has been made yet, so none of these steps has been run for real.
+Use this to publish a version and to deploy it to staging and then production. The rules are in `docs/conventions/versioning.md`; where the two differ, that document wins. The first release, `v0.1.0`, was tagged on 2026-12-30 (steps 1 to 3). Nothing has been deployed to staging or production yet, so steps 4 and 5 have not been run for real.
 
 ## Prerequisites
 
@@ -60,7 +60,7 @@ In the app, the sidebar footer shows `Versi vX.Y.Z` and no reload warning. Add a
 
 | Environment | Version | Date | Migration state (last file applied) |
 |---|---|---|---|
-| (none yet) | | | |
+| local dev (not staging or production) | `v0.1.0` | 2026-12-30 | `20261205100000_masterdata_add_warehouses_and_racks.sql` |
 
 ## Going back
 
