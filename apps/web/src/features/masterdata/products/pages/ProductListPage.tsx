@@ -47,6 +47,7 @@ import {
 } from "@/shared/ui/Table";
 
 import { ProductCategoryFilter, type CategoryChoice } from "../components/ProductCategoryFilter";
+import { ProductRackFilter } from "../components/ProductRackFilter";
 import { useProductList, useSetProductSold, type ProductListParams } from "../hooks/useProducts";
 import { categoriesLabel } from "../productMasters";
 import { DRUG_CLASS_LABELS, DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../productLabels";
@@ -95,12 +96,14 @@ export function ProductListPage() {
   const [status, setStatus] = useState<StatusFilter>("");
   // The id goes to the server; the name is kept for the chip, so the categories need not be loaded again.
   const [category, setCategory] = useState<CategoryChoice | null>(null);
-  const hasFilter = Boolean(search || productType || drugClass || status || category);
+  const [rack, setRack] = useState<{ id: string; name: string } | null>(null);
+  const hasFilter = Boolean(search || productType || drugClass || status || category || rack);
   const resetFilterFields = () => {
     setProductType("");
     setDrugClass("");
     setStatus("");
     setCategory(null);
+    setRack(null);
   };
   const resetFilters = () => {
     setSearch("");
@@ -113,6 +116,7 @@ export function ProductListPage() {
     drugClass: drugClass ? (drugClass as ProductListParams["drugClass"]) : undefined,
     isSold: status === "" ? undefined : status === "true",
     categoryId: category?.id,
+    rackId: rack?.id,
   };
   const columns = useColumnVisibility("apotekerza.list.products.columns", COLUMNS);
   const show = columns.isVisible;
@@ -129,7 +133,7 @@ export function ProductListPage() {
     hasMore: Boolean(query.hasNextPage),
     isFetchingMore: query.isFetchingNextPage,
     fetchMore: () => void query.fetchNextPage(),
-    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status, category?.id]),
+    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status, category?.id, rack?.id]),
   });
 
   // Only actions the user may take; with neither permission there is no "⋮" at all.
@@ -197,7 +201,7 @@ export function ProductListPage() {
         product.referenceCostAmount,
         product.hetAmount ?? "",
         mainSellingPrice(product) ?? "",
-        product.rack ?? "",
+        product.rack?.name ?? "",
         product.minStock ?? "",
         product.isSold ? "Dijual" : "Tidak dijual",
         product.drugClass ? DRUG_CLASS_LABELS[product.drugClass] : "",
@@ -260,6 +264,11 @@ export function ProductListPage() {
               label: `Kategori: ${category.name}`,
               onRemove: () => setCategory(null),
             },
+            rack && {
+              key: "rack",
+              label: `Rak: ${rack.name}`,
+              onRemove: () => setRack(null),
+            },
           ].filter((item): item is ActiveFilter => Boolean(item)),
           fields: (
             <>
@@ -298,6 +307,10 @@ export function ProductListPage() {
               {/* Without ms.category.read the field is not shown, and the categories are never requested. */}
               <PermissionGate permission="ms.category.read">
                 <ProductCategoryFilter value={category?.id ?? ""} onChange={setCategory} />
+              </PermissionGate>
+              {/* Without ms.rack.read the field is not shown, and the racks are never requested. */}
+              <PermissionGate permission="ms.rack.read">
+                <ProductRackFilter value={rack?.id ?? ""} onChange={setRack} />
               </PermissionGate>
               <div>
                 <Label htmlFor="product-status">Status</Label>
@@ -397,7 +410,7 @@ export function ProductListPage() {
                           {formatMoney(mainSellingPrice(product))}
                         </TableCell>
                       )}
-                      {show("rack") && <TableCell>{product.rack ?? EMPTY_PLACEHOLDER}</TableCell>}
+                      {show("rack") && <TableCell>{product.rack?.name ?? EMPTY_PLACEHOLDER}</TableCell>}
                       {show("minStock") && (
                         <TableCell className="text-right tabular-nums">
                           {formatDecimalString(product.minStock)}

@@ -31,6 +31,7 @@ func (h *Handler) ListProducts(ctx context.Context, request gen.ListProductsRequ
 		DrugClass:   drugClass,
 		IsSold:      request.Params.IsSold,
 		CategoryID:  categoryFilter(request.Params.CategoryId),
+		RackID:      rackFilter(request.Params.RackId),
 	})
 	if err != nil {
 		return nil, err
@@ -44,6 +45,15 @@ func (h *Handler) ListProducts(ctx context.Context, request gen.ListProductsRequ
 
 // categoryFilter converts the optional categoryId query parameter.
 func categoryFilter(value *openapi_types.UUID) *uuid.UUID {
+	if value == nil {
+		return nil
+	}
+	id := uuid.UUID(*value)
+	return &id
+}
+
+// rackFilter converts the optional rackId query parameter.
+func rackFilter(value *openapi_types.UUID) *uuid.UUID {
 	if value == nil {
 		return nil
 	}

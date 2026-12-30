@@ -18,6 +18,14 @@ type MasterInput struct {
 	IsActive bool
 }
 
+// WarehouseInput is the editable part of a warehouse: name, the optional head
+// (kepala gudang), and, on update, the active flag. isDefault is read-only.
+type WarehouseInput struct {
+	Name     string
+	HeadName *string
+	IsActive bool
+}
+
 // ListMastersInput is one page request of a small master. IsActive nil means "no
 // filter".
 type ListMastersInput struct {
@@ -84,6 +92,14 @@ func masterAuditChanges(before, after domain.MasterRecord) map[string]any {
 	changes := map[string]any{}
 	change(changes, "name", before.Name, after.Name)
 	change(changes, "isActive", before.IsActive, after.IsActive)
+	return changes
+}
+
+// warehouseAuditChanges describes a warehouse change. The default flag is never
+// written through the API, so it is not a product-visible history field here.
+func warehouseAuditChanges(before, after domain.Warehouse) map[string]any {
+	changes := masterAuditChanges(before.MasterRecord, after.MasterRecord)
+	diffOptional(changes, "headName", before.HeadName, after.HeadName)
 	return changes
 }
 

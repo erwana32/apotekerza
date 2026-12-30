@@ -123,6 +123,30 @@ func (healthOnlyServer) GetUnit(context.Context, gen.GetUnitRequestObject) (gen.
 func (healthOnlyServer) UpdateUnit(context.Context, gen.UpdateUnitRequestObject) (gen.UpdateUnitResponseObject, error) {
 	return nil, nil
 }
+func (healthOnlyServer) ListWarehouses(context.Context, gen.ListWarehousesRequestObject) (gen.ListWarehousesResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateWarehouse(context.Context, gen.CreateWarehouseRequestObject) (gen.CreateWarehouseResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetWarehouse(context.Context, gen.GetWarehouseRequestObject) (gen.GetWarehouseResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateWarehouse(context.Context, gen.UpdateWarehouseRequestObject) (gen.UpdateWarehouseResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) ListRacks(context.Context, gen.ListRacksRequestObject) (gen.ListRacksResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) CreateRack(context.Context, gen.CreateRackRequestObject) (gen.CreateRackResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) GetRack(context.Context, gen.GetRackRequestObject) (gen.GetRackResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateRack(context.Context, gen.UpdateRackRequestObject) (gen.UpdateRackResponseObject, error) {
+	return nil, nil
+}
 func (healthOnlyServer) GetCompany(context.Context, gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
 	return nil, nil
 }

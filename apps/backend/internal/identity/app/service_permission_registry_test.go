@@ -26,10 +26,14 @@ func TestPermissionRegistry_ReadsEveryXPemissionFromSpec(t *testing.T) {
 		"ms.contact.write",
 		"ms.product.read",
 		"ms.product.write",
+		"ms.rack.read",
+		"ms.rack.write",
 		"ms.tax.read",
 		"ms.tax.write",
 		"ms.unit.read",
 		"ms.unit.write",
+		"ms.warehouse.read",
+		"ms.warehouse.write",
 		"platform.health.read",
 	}
 	all := registry.All()

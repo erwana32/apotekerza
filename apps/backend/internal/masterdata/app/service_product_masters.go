@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strings"
 
@@ -74,6 +75,33 @@ func resolveProductMasters(
 		units[i].Name = ref.Name
 	}
 	return categories, nil
+}
+
+// resolveProductRack checks a product's rackId against the rack master of the
+// actor's company. An unknown id, or one of another company, is RACK_NOT_FOUND;
+// an inactive rack is RACK_INACTIVE unless the product already has it. A nil
+// rackId clears the assignment.
+func resolveProductRack(
+	ctx context.Context,
+	queries *store.Queries,
+	companyID uuid.UUID,
+	rackID *uuid.UUID,
+	heldRackID *uuid.UUID,
+) (*domain.RackRef, error) {
+	if rackID == nil {
+		return nil, nil
+	}
+	rack, err := queries.GetRackByID(ctx, *rackID, companyID)
+	if err != nil {
+		if errors.Is(err, store.ErrRackNotFound) {
+			return nil, domain.ErrRackNotFound.WithDetail("rackId", rackID.String())
+		}
+		return nil, err
+	}
+	if !rack.IsActive && (heldRackID == nil || *heldRackID != *rackID) {
+		return nil, domain.ErrRackInactive.WithDetail("rackId", rackID.String())
+	}
+	return &domain.RackRef{ID: rack.ID, Name: rack.Name}, nil
 }
 
 // sortCategories orders categories by name (case-insensitively), then id, the same

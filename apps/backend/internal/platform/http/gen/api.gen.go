@@ -265,7 +265,9 @@ type CreateProductRequest struct {
 
 	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
 	ProductType ProductType `json:"productType"`
-	Rack        *string     `json:"rack,omitempty"`
+
+	// RackId An active rack of the company (RACK_NOT_FOUND, RACK_INACTIVE); absent means none
+	RackId *openapi_types.UUID `json:"rackId,omitempty"`
 
 	// ReferenceCostAmount Decimal string for money, at most two decimals
 	ReferenceCostAmount Money   `json:"referenceCostAmount"`
@@ -276,6 +278,12 @@ type CreateProductRequest struct {
 	TaxRuleId            *openapi_types.UUID `json:"taxRuleId,omitempty"`
 	TracksBatch          bool                `json:"tracksBatch"`
 	Units                []ProductUnitInput  `json:"units"`
+}
+
+// CreateRackRequest defines model for CreateRackRequest.
+type CreateRackRequest struct {
+	// Name Trimmed by the server; unique per company, case-insensitively
+	Name string `json:"name"`
 }
 
 // CreateTaxRuleRequest defines model for CreateTaxRuleRequest.
@@ -303,6 +311,15 @@ type CreateUserRequest struct {
 
 	// Username Lowercase; unique across the installation
 	Username string `json:"username"`
+}
+
+// CreateWarehouseRequest defines model for CreateWarehouseRequest.
+type CreateWarehouseRequest struct {
+	// HeadName Kepala gudang; trimmed by the server; empty or absent means none
+	HeadName *string `json:"headName,omitempty"`
+
+	// Name Trimmed by the server; unique per company, case-insensitively
+	Name string `json:"name"`
 }
 
 // DrugClass Indonesian golongan obat. The controlled classes (prescription, oot, psychotropic, narcotic, precursor) always require a prescription. Needs APJ confirmation.
@@ -388,7 +405,9 @@ type Product struct {
 
 	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
 	ProductType ProductType `json:"productType"`
-	Rack        *string     `json:"rack,omitempty"`
+
+	// Rack The product's rack (id and name); absent when it has none
+	Rack *RackRef `json:"rack,omitempty"`
 
 	// ReferenceCostAmount Decimal string for money, at most two decimals
 	ReferenceCostAmount Money `json:"referenceCostAmount"`
@@ -477,6 +496,35 @@ type ProductUnitInput struct {
 
 // Quantity Decimal string for item quantities, at most four decimals
 type Quantity = string
+
+// Rack defines model for Rack.
+type Rack struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy *UserRef           `json:"createdBy,omitempty"`
+	Id        openapi_types.UUID `json:"id"`
+	IsActive  bool               `json:"isActive"`
+	Name      string             `json:"name"`
+	UpdatedAt time.Time          `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// RackList defines model for RackList.
+type RackList struct {
+	Items []Rack `json:"items"`
+
+	// NextCursor Opaque cursor for the next page; absent on the last page
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
+// RackRef defines model for RackRef.
+type RackRef struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
 
 // ResetUserPasswordRequest defines model for ResetUserPasswordRequest.
 type ResetUserPasswordRequest struct {
@@ -606,7 +654,9 @@ type UpdateProductRequest struct {
 
 	// ProductType Kind of item. The deferred `service` (Jasa) type is not accepted.
 	ProductType ProductType `json:"productType"`
-	Rack        *string     `json:"rack,omitempty"`
+
+	// RackId An active rack of the company (RACK_NOT_FOUND, RACK_INACTIVE); absent means none
+	RackId *openapi_types.UUID `json:"rackId,omitempty"`
 
 	// ReferenceCostAmount Decimal string for money, at most two decimals
 	ReferenceCostAmount Money   `json:"referenceCostAmount"`
@@ -617,6 +667,12 @@ type UpdateProductRequest struct {
 	TaxRuleId            *openapi_types.UUID `json:"taxRuleId,omitempty"`
 	TracksBatch          bool                `json:"tracksBatch"`
 	Units                []ProductUnitInput  `json:"units"`
+}
+
+// UpdateRackRequest Full replace of the name and the active flag.
+type UpdateRackRequest struct {
+	IsActive bool   `json:"isActive"`
+	Name     string `json:"name"`
 }
 
 // UpdateTaxRuleRequest defines model for UpdateTaxRuleRequest.
@@ -641,6 +697,14 @@ type UpdateUserRequest struct {
 	// GroupIds Replaces the user's group membership when present
 	GroupIds *[]openapi_types.UUID `json:"groupIds,omitempty"`
 	IsActive bool                  `json:"isActive"`
+}
+
+// UpdateWarehouseRequest Full replace of the name, headName, and active flag. isDefault is read-only and is not accepted.
+type UpdateWarehouseRequest struct {
+	// HeadName Empty or absent clears the head
+	HeadName *string `json:"headName,omitempty"`
+	IsActive bool    `json:"isActive"`
+	Name     string  `json:"name"`
 }
 
 // User defines model for User.
@@ -675,6 +739,35 @@ type UserRef struct {
 	Id          openapi_types.UUID `json:"id"`
 }
 
+// Warehouse defines model for Warehouse.
+type Warehouse struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	CreatedBy *UserRef `json:"createdBy,omitempty"`
+
+	// HeadName Kepala gudang; absent when not set
+	HeadName *string            `json:"headName,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+	IsActive bool               `json:"isActive"`
+
+	// IsDefault Read-only. Seeded per company and changed only in application code or a migration, never through this API.
+	IsDefault bool      `json:"isDefault"`
+	Name      string    `json:"name"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UpdatedBy Who created or last changed a row. Absent when the change came from a system action, a seed, or a row older than the columns; the audit log keeps the full history (ADR-0010).
+	UpdatedBy *UserRef `json:"updatedBy,omitempty"`
+}
+
+// WarehouseList defines model for WarehouseList.
+type WarehouseList struct {
+	Items []Warehouse `json:"items"`
+
+	// NextCursor Opaque cursor for the next page; absent on the last page
+	NextCursor *string `json:"nextCursor,omitempty"`
+}
+
 // AccessGroupId defines model for AccessGroupId.
 type AccessGroupId = openapi_types.UUID
 
@@ -696,6 +789,9 @@ type ProductCategoryId = openapi_types.UUID
 // ProductId defines model for ProductId.
 type ProductId = openapi_types.UUID
 
+// RackId defines model for RackId.
+type RackId = openapi_types.UUID
+
 // TaxRuleId defines model for TaxRuleId.
 type TaxRuleId = openapi_types.UUID
 
@@ -704,6 +800,9 @@ type UnitId = openapi_types.UUID
 
 // UserId defines model for UserId.
 type UserId = openapi_types.UUID
+
+// WarehouseId defines model for WarehouseId.
+type WarehouseId = openapi_types.UUID
 
 // ListAccessGroupsParams defines parameters for ListAccessGroups.
 type ListAccessGroupsParams struct {
@@ -776,10 +875,35 @@ type ListProductsParams struct {
 
 	// CategoryId Only products that have this category
 	CategoryId *openapi_types.UUID `form:"categoryId,omitempty" json:"categoryId,omitempty"`
+
+	// RackId Only products that have this rack
+	RackId *openapi_types.UUID `form:"rackId,omitempty" json:"rackId,omitempty"`
+}
+
+// ListRacksParams defines parameters for ListRacks.
+type ListRacksParams struct {
+	// Limit Maximum number of items in a page
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque cursor returned by the previous page
+	Cursor   *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Search   *string `form:"search,omitempty" json:"search,omitempty"`
+	IsActive *bool   `form:"isActive,omitempty" json:"isActive,omitempty"`
 }
 
 // ListUnitsParams defines parameters for ListUnits.
 type ListUnitsParams struct {
+	// Limit Maximum number of items in a page
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Cursor Opaque cursor returned by the previous page
+	Cursor   *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Search   *string `form:"search,omitempty" json:"search,omitempty"`
+	IsActive *bool   `form:"isActive,omitempty" json:"isActive,omitempty"`
+}
+
+// ListWarehousesParams defines parameters for ListWarehouses.
+type ListWarehousesParams struct {
 	// Limit Maximum number of items in a page
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 
@@ -831,6 +955,12 @@ type CreateProductJSONRequestBody = CreateProductRequest
 // UpdateProductJSONRequestBody defines body for UpdateProduct for application/json ContentType.
 type UpdateProductJSONRequestBody = UpdateProductRequest
 
+// CreateRackJSONRequestBody defines body for CreateRack for application/json ContentType.
+type CreateRackJSONRequestBody = CreateRackRequest
+
+// UpdateRackJSONRequestBody defines body for UpdateRack for application/json ContentType.
+type UpdateRackJSONRequestBody = UpdateRackRequest
+
 // CreateTaxRuleJSONRequestBody defines body for CreateTaxRule for application/json ContentType.
 type CreateTaxRuleJSONRequestBody = CreateTaxRuleRequest
 
@@ -842,6 +972,12 @@ type CreateUnitJSONRequestBody = CreateUnitRequest
 
 // UpdateUnitJSONRequestBody defines body for UpdateUnit for application/json ContentType.
 type UpdateUnitJSONRequestBody = UpdateUnitRequest
+
+// CreateWarehouseJSONRequestBody defines body for CreateWarehouse for application/json ContentType.
+type CreateWarehouseJSONRequestBody = CreateWarehouseRequest
+
+// UpdateWarehouseJSONRequestBody defines body for UpdateWarehouse for application/json ContentType.
+type UpdateWarehouseJSONRequestBody = UpdateWarehouseRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -935,6 +1071,18 @@ type ServerInterface interface {
 	// UpdateProduct Update a product and replace its unit set
 	// (PUT /api/v1/ms/products/{productId})
 	UpdateProduct(w http.ResponseWriter, r *http.Request, productId ProductId)
+	// ListRacks List racks
+	// (GET /api/v1/ms/racks)
+	ListRacks(w http.ResponseWriter, r *http.Request, params ListRacksParams)
+	// CreateRack Create a rack
+	// (POST /api/v1/ms/racks)
+	CreateRack(w http.ResponseWriter, r *http.Request)
+	// GetRack Read one rack
+	// (GET /api/v1/ms/racks/{rackId})
+	GetRack(w http.ResponseWriter, r *http.Request, rackId RackId)
+	// UpdateRack Update a rack
+	// (PUT /api/v1/ms/racks/{rackId})
+	UpdateRack(w http.ResponseWriter, r *http.Request, rackId RackId)
 	// ListTaxRules List every tax rule
 	// (GET /api/v1/ms/tax-rules)
 	ListTaxRules(w http.ResponseWriter, r *http.Request)
@@ -959,6 +1107,18 @@ type ServerInterface interface {
 	// UpdateUnit Update a unit
 	// (PUT /api/v1/ms/units/{unitId})
 	UpdateUnit(w http.ResponseWriter, r *http.Request, unitId UnitId)
+	// ListWarehouses List warehouses
+	// (GET /api/v1/ms/warehouses)
+	ListWarehouses(w http.ResponseWriter, r *http.Request, params ListWarehousesParams)
+	// CreateWarehouse Create a warehouse
+	// (POST /api/v1/ms/warehouses)
+	CreateWarehouse(w http.ResponseWriter, r *http.Request)
+	// GetWarehouse Read one warehouse
+	// (GET /api/v1/ms/warehouses/{warehouseId})
+	GetWarehouse(w http.ResponseWriter, r *http.Request, warehouseId WarehouseId)
+	// UpdateWarehouse Update a warehouse
+	// (PUT /api/v1/ms/warehouses/{warehouseId})
+	UpdateWarehouse(w http.ResponseWriter, r *http.Request, warehouseId WarehouseId)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -1856,6 +2016,19 @@ func (siw *ServerInterfaceWrapper) ListProducts(w http.ResponseWriter, r *http.R
 		return
 	}
 
+	// ------------- Optional query parameter "rackId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "rackId", r.URL.Query(), &params.RackId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "rackId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rackId", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListProducts(w, r, params)
 	}))
@@ -1924,6 +2097,144 @@ func (siw *ServerInterfaceWrapper) UpdateProduct(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateProduct(w, r, productId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListRacks operation middleware
+func (siw *ServerInterfaceWrapper) ListRacks(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListRacksParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isActive" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isActive", r.URL.Query(), &params.IsActive, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isActive"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isActive", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListRacks(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateRack operation middleware
+func (siw *ServerInterfaceWrapper) CreateRack(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateRack(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetRack operation middleware
+func (siw *ServerInterfaceWrapper) GetRack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rackId" -------------
+	var rackId RackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rackId", r.PathValue("rackId"), &rackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetRack(w, r, rackId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateRack operation middleware
+func (siw *ServerInterfaceWrapper) UpdateRack(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "rackId" -------------
+	var rackId RackId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "rackId", r.PathValue("rackId"), &rackId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "rackId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateRack(w, r, rackId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -2151,6 +2462,144 @@ func (siw *ServerInterfaceWrapper) UpdateUnit(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ListWarehouses operation middleware
+func (siw *ServerInterfaceWrapper) ListWarehouses(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListWarehousesParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "search" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "search", r.URL.Query(), &params.Search, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "search"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "search", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "isActive" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "isActive", r.URL.Query(), &params.IsActive, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "isActive"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "isActive", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWarehouses(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateWarehouse operation middleware
+func (siw *ServerInterfaceWrapper) CreateWarehouse(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateWarehouse(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWarehouse operation middleware
+func (siw *ServerInterfaceWrapper) GetWarehouse(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "warehouseId" -------------
+	var warehouseId WarehouseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "warehouseId", r.PathValue("warehouseId"), &warehouseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "warehouseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWarehouse(w, r, warehouseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWarehouse operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWarehouse(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "warehouseId" -------------
+	var warehouseId WarehouseId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "warehouseId", r.PathValue("warehouseId"), &warehouseId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "warehouseId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWarehouse(w, r, warehouseId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -2299,6 +2748,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ms/units", wrapper.CreateUnit)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/units/{unitId}", wrapper.GetUnit)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/ms/units/{unitId}", wrapper.UpdateUnit)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/warehouses", wrapper.ListWarehouses)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ms/warehouses", wrapper.CreateWarehouse)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/warehouses/{warehouseId}", wrapper.GetWarehouse)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/ms/warehouses/{warehouseId}", wrapper.UpdateWarehouse)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/racks", wrapper.ListRacks)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ms/racks", wrapper.CreateRack)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/racks/{rackId}", wrapper.GetRack)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/api/v1/ms/racks/{rackId}", wrapper.UpdateRack)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/contacts", wrapper.ListContacts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/api/v1/ms/contacts", wrapper.CreateContact)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/api/v1/ms/contacts/{contactId}", wrapper.GetContact)
@@ -3512,6 +3969,163 @@ func (response UpdateProductdefaultJSONResponse) VisitUpdateProductResponse(w ht
 	return err
 }
 
+type ListRacksRequestObject struct {
+	Params ListRacksParams
+}
+
+type ListRacksResponseObject interface {
+	VisitListRacksResponse(w http.ResponseWriter) error
+}
+
+type ListRacks200JSONResponse RackList
+
+func (response ListRacks200JSONResponse) VisitListRacksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListRacksdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListRacksdefaultJSONResponse) VisitListRacksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRackRequestObject struct {
+	Body *CreateRackJSONRequestBody
+}
+
+type CreateRackResponseObject interface {
+	VisitCreateRackResponse(w http.ResponseWriter) error
+}
+
+type CreateRack201JSONResponse Rack
+
+func (response CreateRack201JSONResponse) VisitCreateRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateRackdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateRackdefaultJSONResponse) VisitCreateRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRackRequestObject struct {
+	RackId RackId `json:"rackId"`
+}
+
+type GetRackResponseObject interface {
+	VisitGetRackResponse(w http.ResponseWriter) error
+}
+
+type GetRack200JSONResponse Rack
+
+func (response GetRack200JSONResponse) VisitGetRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRackdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetRackdefaultJSONResponse) VisitGetRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRackRequestObject struct {
+	RackId RackId `json:"rackId"`
+	Body   *UpdateRackJSONRequestBody
+}
+
+type UpdateRackResponseObject interface {
+	VisitUpdateRackResponse(w http.ResponseWriter) error
+}
+
+type UpdateRack200JSONResponse Rack
+
+func (response UpdateRack200JSONResponse) VisitUpdateRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateRackdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateRackdefaultJSONResponse) VisitUpdateRackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListTaxRulesRequestObject struct {
 }
 
@@ -3825,6 +4439,163 @@ func (response UpdateUnitdefaultJSONResponse) VisitUpdateUnitResponse(w http.Res
 	return err
 }
 
+type ListWarehousesRequestObject struct {
+	Params ListWarehousesParams
+}
+
+type ListWarehousesResponseObject interface {
+	VisitListWarehousesResponse(w http.ResponseWriter) error
+}
+
+type ListWarehouses200JSONResponse WarehouseList
+
+func (response ListWarehouses200JSONResponse) VisitListWarehousesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListWarehousesdefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response ListWarehousesdefaultJSONResponse) VisitListWarehousesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWarehouseRequestObject struct {
+	Body *CreateWarehouseJSONRequestBody
+}
+
+type CreateWarehouseResponseObject interface {
+	VisitCreateWarehouseResponse(w http.ResponseWriter) error
+}
+
+type CreateWarehouse201JSONResponse Warehouse
+
+func (response CreateWarehouse201JSONResponse) VisitCreateWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateWarehousedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response CreateWarehousedefaultJSONResponse) VisitCreateWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWarehouseRequestObject struct {
+	WarehouseId WarehouseId `json:"warehouseId"`
+}
+
+type GetWarehouseResponseObject interface {
+	VisitGetWarehouseResponse(w http.ResponseWriter) error
+}
+
+type GetWarehouse200JSONResponse Warehouse
+
+func (response GetWarehouse200JSONResponse) VisitGetWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWarehousedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response GetWarehousedefaultJSONResponse) VisitGetWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWarehouseRequestObject struct {
+	WarehouseId WarehouseId `json:"warehouseId"`
+	Body        *UpdateWarehouseJSONRequestBody
+}
+
+type UpdateWarehouseResponseObject interface {
+	VisitUpdateWarehouseResponse(w http.ResponseWriter) error
+}
+
+type UpdateWarehouse200JSONResponse Warehouse
+
+func (response UpdateWarehouse200JSONResponse) VisitUpdateWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateWarehousedefaultJSONResponse struct {
+	Body       Error
+	StatusCode int
+}
+
+func (response UpdateWarehousedefaultJSONResponse) VisitUpdateWarehouseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealth Report that the API process is serving requests
@@ -3917,6 +4688,18 @@ type StrictServerInterface interface {
 	// UpdateProduct Update a product and replace its unit set
 	// (PUT /api/v1/ms/products/{productId})
 	UpdateProduct(ctx context.Context, request UpdateProductRequestObject) (UpdateProductResponseObject, error)
+	// ListRacks List racks
+	// (GET /api/v1/ms/racks)
+	ListRacks(ctx context.Context, request ListRacksRequestObject) (ListRacksResponseObject, error)
+	// CreateRack Create a rack
+	// (POST /api/v1/ms/racks)
+	CreateRack(ctx context.Context, request CreateRackRequestObject) (CreateRackResponseObject, error)
+	// GetRack Read one rack
+	// (GET /api/v1/ms/racks/{rackId})
+	GetRack(ctx context.Context, request GetRackRequestObject) (GetRackResponseObject, error)
+	// UpdateRack Update a rack
+	// (PUT /api/v1/ms/racks/{rackId})
+	UpdateRack(ctx context.Context, request UpdateRackRequestObject) (UpdateRackResponseObject, error)
 	// ListTaxRules List every tax rule
 	// (GET /api/v1/ms/tax-rules)
 	ListTaxRules(ctx context.Context, request ListTaxRulesRequestObject) (ListTaxRulesResponseObject, error)
@@ -3941,6 +4724,18 @@ type StrictServerInterface interface {
 	// UpdateUnit Update a unit
 	// (PUT /api/v1/ms/units/{unitId})
 	UpdateUnit(ctx context.Context, request UpdateUnitRequestObject) (UpdateUnitResponseObject, error)
+	// ListWarehouses List warehouses
+	// (GET /api/v1/ms/warehouses)
+	ListWarehouses(ctx context.Context, request ListWarehousesRequestObject) (ListWarehousesResponseObject, error)
+	// CreateWarehouse Create a warehouse
+	// (POST /api/v1/ms/warehouses)
+	CreateWarehouse(ctx context.Context, request CreateWarehouseRequestObject) (CreateWarehouseResponseObject, error)
+	// GetWarehouse Read one warehouse
+	// (GET /api/v1/ms/warehouses/{warehouseId})
+	GetWarehouse(ctx context.Context, request GetWarehouseRequestObject) (GetWarehouseResponseObject, error)
+	// UpdateWarehouse Update a warehouse
+	// (PUT /api/v1/ms/warehouses/{warehouseId})
+	UpdateWarehouse(ctx context.Context, request UpdateWarehouseRequestObject) (UpdateWarehouseResponseObject, error)
 }
 
 type StrictHandlerFunc func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error)
@@ -4838,6 +5633,122 @@ func (sh *strictHandler) UpdateProduct(w http.ResponseWriter, r *http.Request, p
 	}
 }
 
+// ListRacks operation middleware
+func (sh *strictHandler) ListRacks(w http.ResponseWriter, r *http.Request, params ListRacksParams) {
+	var request ListRacksRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListRacks(ctx, request.(ListRacksRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListRacks")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListRacksResponseObject); ok {
+		if err := validResponse.VisitListRacksResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateRack operation middleware
+func (sh *strictHandler) CreateRack(w http.ResponseWriter, r *http.Request) {
+	var request CreateRackRequestObject
+
+	var body CreateRackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateRack(ctx, request.(CreateRackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateRack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateRackResponseObject); ok {
+		if err := validResponse.VisitCreateRackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetRack operation middleware
+func (sh *strictHandler) GetRack(w http.ResponseWriter, r *http.Request, rackId RackId) {
+	var request GetRackRequestObject
+
+	request.RackId = rackId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetRack(ctx, request.(GetRackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetRack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetRackResponseObject); ok {
+		if err := validResponse.VisitGetRackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateRack operation middleware
+func (sh *strictHandler) UpdateRack(w http.ResponseWriter, r *http.Request, rackId RackId) {
+	var request UpdateRackRequestObject
+
+	request.RackId = rackId
+
+	var body UpdateRackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateRack(ctx, request.(UpdateRackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateRack")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateRackResponseObject); ok {
+		if err := validResponse.VisitUpdateRackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListTaxRules operation middleware
 func (sh *strictHandler) ListTaxRules(w http.ResponseWriter, r *http.Request) {
 	var request ListTaxRulesRequestObject
@@ -5068,120 +5979,250 @@ func (sh *strictHandler) UpdateUnit(w http.ResponseWriter, r *http.Request, unit
 	}
 }
 
+// ListWarehouses operation middleware
+func (sh *strictHandler) ListWarehouses(w http.ResponseWriter, r *http.Request, params ListWarehousesParams) {
+	var request ListWarehousesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListWarehouses(ctx, request.(ListWarehousesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListWarehouses")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListWarehousesResponseObject); ok {
+		if err := validResponse.VisitListWarehousesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateWarehouse operation middleware
+func (sh *strictHandler) CreateWarehouse(w http.ResponseWriter, r *http.Request) {
+	var request CreateWarehouseRequestObject
+
+	var body CreateWarehouseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateWarehouse(ctx, request.(CreateWarehouseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateWarehouse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateWarehouseResponseObject); ok {
+		if err := validResponse.VisitCreateWarehouseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetWarehouse operation middleware
+func (sh *strictHandler) GetWarehouse(w http.ResponseWriter, r *http.Request, warehouseId WarehouseId) {
+	var request GetWarehouseRequestObject
+
+	request.WarehouseId = warehouseId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetWarehouse(ctx, request.(GetWarehouseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetWarehouse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetWarehouseResponseObject); ok {
+		if err := validResponse.VisitGetWarehouseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateWarehouse operation middleware
+func (sh *strictHandler) UpdateWarehouse(w http.ResponseWriter, r *http.Request, warehouseId WarehouseId) {
+	var request UpdateWarehouseRequestObject
+
+	request.WarehouseId = warehouseId
+
+	var body UpdateWarehouseJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.UpdateWarehouse(ctx, request.(UpdateWarehouseRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateWarehouse")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateWarehouseResponseObject); ok {
+		if err := validResponse.VisitUpdateWarehouseResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"7H17V9zIte9X2Us3WQOJaJoZJ2sCfyQMxhNiG7g8cu85Hh9SSJvuiqUqTVUJ6GHx3c+qh55danWDGnsm",
-	"/o9Gqufeteu3n3oIIp5mnCFTMth9CDIiSIoKhfm1H0Uo5Y+C59lRrP9BWbAbZERNgzBgJMVgNyCNd8JA",
-	"4M85FRgHu0rkGAYymmJKdOMbLlKigt0gz6l+U80y3YFUgrJJ8PgYBgc8zQibdY4Vlc+fOw5TJFILxime",
-	"P3OcXEgu9LsxykjQTFGuRzvJyM85QmQeg0CVC4YxXM9ATREygbeU5xIyMsEgtBP8OUcxq83Q9lyfzvzw",
-	"72hK1fzo78k9TfMUWJ5eowB+A1RhKoEyIIvGTEx39SFjvCF5ooLdb8dhkNpug92dsf5FmftVbgxlCico",
-	"zNROBY/zSB0QhRMuuimezb33PIq4cfvGe/Y4F+T+LE+wcxxVPn/eOJeMdi8mtw+fOYJE0T2CfficER51",
-	"Y5lxJtHInEMh7JHRhxCZ4V+SZQmNiObf7X9LzcQPtRF+J/Am2A3+z3YlyrbtU7ltezOjNA/BxRRBTxql",
-	"ghtCE4zNal27lvDTPzPBMxSK2llGAonCeF81lhgThVuKpji/zrBo8sOsb856x8/wRreh8RJbGAZU7keK",
-	"3mJNDFxzniBh9ukPOU0UZf7HlpQP871mKFIqJeXMLNkICe+L7h9ECDLTv/MsXnVzXJMVNuexznQfArMx",
-	"Zin1Bde2JqzRrD7F5jo/lnPj1//GSOm51RjhHZVqnhnKnSn/WLSCWne+zWN4r6p7Y/48NhZtxvPOOY+p",
-	"OrxF5pkuiewZ8FCSRIqL6sT3Ml40JWzieo1jqvslyWltNCsN5qb3hOODTFE1887aPlpyyksdKR9zuW0r",
-	"Z1Ktvr6excQYhH8q0q6NfQ7Myk7u2CmR8o6L+MyKSo8gzIVApor39L9Syt4hm6hp/fJ3UwiDO0EVnrBk",
-	"ZpnDTPmuo/n3/c1bS2pPp9m7d6kWU3qOSRwLlH6J90LiH1NCE+8EBrkYEhohi/DY4MB5nHh+tK/BoYGk",
-	"UyJSEs18Y3TfH0ST4iie73n/WiJTcMOF6f2GCqnKMfaAwLUgLJrCRkSuCZtsApVAIJrSJAanAwRh/+pd",
-	"j1SqI3YwJWKCnqmc/gPctbGg/TnNSPc2nZb7pHvbOM8FUXD0C2VwKsgnRT/BfsYVfkKx2TOMEt3DXJz5",
-	"hrkgLCZwhhMqlSCS9g3FmZ9Yn//O7rmn/WfX6Gn/iWeXyoNcKp6i6Hp+en3jYXc4/eENbJxiTCaETeAH",
-	"lETAG82Akm7uAWfJDAjIXCNuFBARBtcInNX2pTHKuXtzRWzJuEI/eb5AFq2tsrHxxS4PwsRDQAPXVT8u",
-	"WGSOKKSybmHMAXtArLzmzDxIiFSFneDJAMNsTw0KdwKMgoUWoYqnKyutCZvBuufr9rc21/bpcpYjSHOp",
-	"9MGpjlKobzDHOSFwAddcTTsPHNHndBSEK8i1UuC055QlRJt2bFOQeTQFIs2l9ze8J2mW4IjGIzhJYhQg",
-	"+J2ElMxgypMYCONqioYnUqL2NPlnQARCxIXASGFcMIXhFoyp0pNOyX1Bq2//9EojAaVQ6Nn8z4f9rf8m",
-	"W7+Mt/7y8Y8bH0ZXv//j1sf6/zb/8LeN2u/a31sf/1B7sPnXn34abf7R/efjw7fh4+/WKEWfLvp6+HYJ",
-	"Qdik52s6oUoavglBKiIUZRO4o2oK4+9D2BmD4rDzHcT2PU35JBmUujVqjr//oInx8H24s+Pb/7Y8WFmQ",
-	"dp/FlgWxV360zD+CpmllcpUoblHsQc6oloQZigJnhhARiVuUSWSS6jklsyaH/9laO7uJvJqMcevqlDH2",
-	"LeksxeZdICwGTWxt8AOJagQOYfPMquRwQzGJJaRIGPykmU6/9lPgkTBm34/YRGBMnflgjjWviYh47L+l",
-	"r/PZKQrK49dkJt0BsJbg8bwlOAyi0rIrPWu1DylKuBE8NWsuGkBKpNI0IwpSLhV8F4KdfFjcV3q1EpgF",
-	"L+WN0Au8UnJ/ZF/+rnVdhIFlEPfY6a/FVrTw+tvLPVCOzTSB8ixDoZmpxXVhwXUkElxawlImFUkS4iwO",
-	"PTIk5pJM8A0XqZciscgnBwmRvfDhdfniYxhMUe2nPGeqr9V7ztBADMpiZ6T1w155zpPYLyxTwvIbEqlc",
-	"oPA2Tsn9ueLRp77J/N+cWOvMo9m1lds8X2rbI3lh/r943NPaq1pGkOiTt0uBNyiQRXjA5ao0EU4x1FSp",
-	"NEvPEEY+yVNR5+E2S7/hIsIYNNsblEgM3BE8STAGzWUQGe7xaQqq7hDpPYJKb4b8gaho6mcYLemWx8Vu",
-	"p42zhGW5ctzhjvFODyg057u8muoEbk60ZHE/yYpJd4t+5zTqvMoWYxn/RXdpZYv/ElvM5ELfRigi7Oe3",
-	"4jXvXdfsaanLXVPqN3OjW92yYzExlVlCZsfLyZ2JdbM3Ob//NLV0wezJ1tbQePz8BHjH7+z9ttd/odUV",
-	"AgvoR1dbHx++C//8agkYWc4hbGxfbWE+YryuX4PNqR+xmDOUlDCY8ISzCWHAr4kagXYT1oSckW8oYSOr",
-	"CcoQOFchZHIWTbkSPKNRCExDJKX/ygRazXoTSHJHZhLcWrS3vdbNCI4RY2mMexFnN1RTVf8/CANkGkB9",
-	"CLiKgtA64jG+sr/qfQRhwLnxadUmY2SXnY193U4n+Di3z2HlfW2BGUWuEwTUT0FOSYYjSFFq2KFts4ds",
-	"klA5NZdCjLeYaA6Xe9a4K4wfN4aUZBK0LNUKSm3HFd6reRzaAarsPC5PTw/Prs6P998eujk5Ge30WU3S",
-	"4/PLN2+ODo4Ojy+uzi9ODt76TkaMitBkdf+VW/v8BIudKDanuSO9nO2WUXTvY+O/I0nU9My5zOcFilRE",
-	"5eavkmk+BR/7BnatfAO+4xPKOuVX9gzHT12WrCJva+d/4Yl/79mepzu1JYq+a1BLeu9sl/AyW8g2r+5j",
-	"RFOSgJ2Y4adUvxmWeo+64xDbt2TjCOx8+6fxeDQeN+Xt1l8/WOPLTz+NzF8PO+G3j5t/9VpPatd/77QI",
-	"ZPZtw/daXbOmiPF4mbnuzE10tWm6vV3WirqaWbDbjumQpd/JPqwe3ZaEXGAMY6fkaknrorG0k+i7McS6",
-	"2QKNm6Kn14vKqPCNhOpNbbCMUVh4pY/enrEiXSNgmhlf+Co4vLLZ3PhOWqc+HYK0q/ar1Qs8N+t29nwp",
-	"GviSnqXfkKL+W1PNm0x/fHQIG4ynXADV/mSMid+x26XA9yjiXrf83RRZw7xIJTCuQJF7jb6W8byvT3//",
-	"ouLNFlkGvBRpGwz8doKm6K+ZFWqiu9jCVTyNLfH7645q7BQAv8pIhhZphnAGt6n95TuFPfBgfg+W450O",
-	"7ugk24LpDEiLXw8NikuyOZ+3lMVFvoC1jcRagAmM4V/a4EYj/Bds/INIsgm65+LmIFGEmcK4bsrQmMio",
-	"uhqLJFcx6tZBGEyQoSDJ1YTzWHptFPXbYF6EcXaLQqsCb0wwa40Jahh4SS6SmCSUTU4FjXDF2z0vA/N7",
-	"R9GvHvttmpraJMUi7ku/qT265d/WB7Zc/GqZDVCOF87vlnfNC/ikMqkvRYnm8v7flCdYS0ORKUkSlMqs",
-	"TdqFUuvV3AO8J5FKZsCZW/uUSNgJFmeaFJRujquvZHdsrFTWeuonxAwIA7yn0rjUzSCC3+0BnTCjdnAG",
-	"VqIvA4EG4Z12KIeZE79pMwBsnBOVE7bZsHc7PNI/2bbBomCUp3NHidSXMRxoaQI/2xZG1yysBTc8F12m",
-	"jdGfxstYNl51mQzOUKLS13lvhPOQ4cl9wcjOA/QbRWZPcSh9fjzX4bxaBd05sg6BJFxXzzBZddybX6H/",
-	"Z4L+mh5DcEaXdvyFAczLLF4y8nM5JlgtLrS5/DPMEhK5YCrjW/1GQtUCJDprSGYRQ93O+YTA0h7Xt90Z",
-	"l4/SGf/1Jk8SEHbiexqwEF+oF0QJEiGBqhEUeRgFGseYWjfaNUYkl1hkW6SEkQmmujMqS2T/xCDU56ai",
-	"dGp0ffT25nwsndqxdHLG0nHrz2CExcHGqzNCFZ5s6GtcFFowgZoKnk+mUMwqBIa3KCDGBNWTWeBrHPLX",
-	"OOTfchyyPabdccjdx7VQ4fQoxomlf5jjiHCTkMn8gVvyLnxmDNMqC15poeWV4+KQizUXAcvLyq+aR8Iv",
-	"v7ShvF96fY1x/hrj/DXG+WuM89cY5xeMcba3xzAxzl9i5LJdXyty+TeKAdYU0rxAO88lim+kVdIhRX3K",
-	"5ZRmner5ykHRi3a3tU/NoOPF2+WiBtuukVqds96ZvlQMU5Nsa4o9H8QA+CJ2vmZ86hIOtnp1us4Q9SXq",
-	"EZUb3cVQg1gLpcWmX7q10FHD5zt0zrgYuLBj2Xo8MRCtX5Y5kGU4k30MkRa4BmoTkDOpMAVb2kdnaEvE",
-	"2GRnmz6AG21VTYnrgSd5ylxgO8ljqiDhE+M6tFLqRgv4KZVKg/eN/ddnW+PxznhzXpb3HbYnVymqdzy/",
-	"oboJZTfcVwflyCIdbR4qSEtcLZFfSFmdBQ7PTkdgsJe5tSq/ndHY44Z7Txaq2D/OT46do1fqzVBUGT/e",
-	"fjXA/ulREAbO3xjsBuPRzmist4JnyEhGg93gO/Mvo/hPzS5uk4xu3+5sT01MvP7PBD3X7ml+ndAIEnqL",
-	"DKUEZHHGKVN7QFWRjKF1KJBo7L42tMH1+gvo4WwFGokZEUQhaFISp6ZmgusKGbmSNEbrsS42Ui+1fFVL",
-	"++BHVDaAP2iVvft2PB6s6F0rRaCj+p2meCZ4pHeESrCrNTKgLOvoH6acd1ldLwxknqZEzOytzYXSZ0aB",
-	"mh/GhImwSVF7TwZhcL9VmdyD3SBLiNKMP7IzGgkksX3LkLFyrBbUp/G2LUK6ZSSnrPFBc/O13Kw5HmQQ",
-	"NuqdfvAvt3pl2xbUfAx7X3QSVL/pq6QpkQgDprurd35cI3+0C9p5GOSEoRHdGqXazQW3uc/lDz1iq8s5",
-	"FqDxyDyytNcaJ5cees4VEXFhlyjVDzyeDbZfncVKHpsi2NlKWnTbWQfdfDQ7cNdhfXOfTS7bqTHP1bvt",
-	"JpmJgAgWnc/th0bN4MfO8/ojqiZxVzutzerFL3WiusTtoFQ5QxKbSKgliVKeo8LasEDTavo/7V14betp",
-	"wn6sLZ3G2MKFHRUiwhg3xW4Eavlm8FjNOjt/Cc65gAch7fDnvtNVvdS5fzHustMc+NzbTtvnvqw0Uner",
-	"ryoLNG7ewtui5LgXsu1nGbJ4y1ZH0g1ACUKT0lAieS6sDSVDsRXzKDd+az/09qCAsobm5wMBZRnRBSW8",
-	"F7U8ihtt+3SFtYq/ZoHTPjxh6OkYYBBJWKljhku8HGmeO0HYZMhEJ7jq0QuU4dMeRnDCtM/anAWJSuqj",
-	"8XelMh3sVygOEHH+iVpznq3qbkWqq0pqjFgehjTjr0eENZJ3X1hsvfeqHud0wjAGagw5r8Y7Xb3Mkf2Z",
-	"jKLHNV5oFlt3NZCCbF5+KXRBK8N69I+ET3iuunnoDG/5J3e/NnllBEcxphnX2+1lDd3vHJFeeXxxdl95",
-	"rp69VYcsbrDt8tvU2pYUawJ+Dtu9x+DFue+idRpfmAlLaSUNtbYoA5cePr+zRlj45FWK2/Wsez/H/RMF",
-	"vaHYlD9FM5dIax8yvAPOMHRSq2JUZ3K3sRmOzs725X5ZLT8lxu5R1dOXiswk3JKEesDfXGnpdSltXSWs",
-	"l5KCngNW9FOYGV+Ydex6YKZj4vkdK2m5+qlshUR68Zf9PILxq85AM6GzmGZ029njRjOSJrBRH1uTPEfZ",
-	"gblOG5Bxbee+VQugQwbUJl0scxjLBt6imNW7b4c6wCfG7/ptHk2S6aO42K51ad74DzVolU6RHuRpt3EQ",
-	"OuduvxfK7cWGq0sr+ddnsap7aV/YVOUqoXTaqIq7dxDbVM8d6hWC+oncfrAfsFlognJkWu1guW9orJ3r",
-	"u+TbIPtbWpmWwSidxiV7cbkSJdY7ZYIewnbEg0UgRfhfMqui8msOfx0FqEdthQC2Y/5gv8rt0xjljudJ",
-	"DAmSW9SOHjdq05xFJQi8ySXGNoz13f75xdX+6/dHx0e6+P7FyVmXKev5LLIu49XKImD97FmYqwZh0cJM",
-	"9XwRsASm3m8bQK0dwCDoonUDRVswUIBlE/BDuqwAcwmJXxpDdWZMPhtQC93zANJKonKcoNN4FuHjDqZI",
-	"5bYN4qAotx/KeI7HTpj8T+uuhh2TjaxFZVlksl6Ryf2zCPmqw0FrX7/DayBZZiZd6GyuDY2ruOAC1vvc",
-	"ygfld1FW45rqm4trvayK6XXp5MXjoa6sqNyOFvVTOXLPqosrf1oYu6WdS10q8tg3zo/2N0s7tS7m6IoM",
-	"woa99fT3YkLQN8qmCZmof1/nGwk0tuZd4AwyQZkWlYV9W+5Vf4JkJJNTbrzsqY1ycWUj9XUoORBIiEJR",
-	"xL3YC1KgYXtjvtS5F0V/dZM5/GATwkx8jWbvWjqY6bkzo2yKArsuyaEYdF1XZSvx7oVvywXno7gwhzoj",
-	"5Z25zBnpEJImjazbfFApXc2ycb7auxrR3dBE2UArk9vRym1wj/1mhYNiLl+w7tvRspGGNNe6Fn3a1byW",
-	"uPSU5mUk4oLG670Tqi/f9GjuJccNorxHFc/4ON88nFPhuz71YiPDFn3lRfuOFnzlBU6Jokak61sj5pHi",
-	"wkbTadlazNVjSa1/k2athoRWKuoL2xKKFS4wJ0TFK0NZFKJyV7sZZKFo3H5wf/VYFyryrXorut6Dlzii",
-	"3bBtmH2vwbb+fV8ato3gdWEh0CGHJVWt3lbIP7ghiS5aTuonei6D0I9ohqHd+hDN6sf2RVinQjTDsE8N",
-	"0Tzx2LqMp61mcdwBsI1FB5Bq21jhcCMpPhP0NJOObT3IXx/6+dz4w1d0sQeHFAnIRYbuQIBkvlsvB7un",
-	"PdCkrBpHZZGcG8IOKA5/HmtlUJBIU9aaW+e/j+FhY9g4PTt5fXlwcXWwf3H448nZf10d778/vLrYf3t4",
-	"HMKr8V8269nZGt1MtaW1TFtulJJGdmOTLH2FZiW59Qlc7ze/1op5OvL6Xxj7tFe8AAO1eWg4MDTX80Lm",
-	"XFK+bj9kzbUtsrPtgxmLTebmYkA2ZzawzNWRKG1wVMI8455cXL05uTx+DRuvxq82vba0eT5bTbietlcW",
-	"vKQc6/R5D80gJWpbjUFWNrt1pcj2iyWXwh3ndmvR1a7vZgrd6tXmCM6QkZSyIrfLGvITyj5pMeqWK5sy",
-	"z65usV9qr3qmO6cKYo7WhiYw5beo/2XMvcUYFh6QRG/azEpVqroA6br4dl0A9Tky9kWPTwFYBz9CJXId",
-	"TsauhlzP3152gtQQzEcXXCWUEOoVLGySpD2LtKykMgys/TWi2WbJhJUYz7Tp7LiqbLJst7USJ49hmwfK",
-	"whYtASMQpPYHbLym/85JshlatdilgnKJ1XuMm0x7v0HT1oZYbI1sc2Uya83GiDmbSVkdB9+AVWWdLyYW",
-	"vl41fDllYlgdwq86uIc9msMy35YFysydrwRh0iZOWz/Y+dvLmsbRLgekfxYfxV5cC8j2ZktAmxZGcaes",
-	"UQG6USoaNqpKxXBjShXDzqYN4rjTNaZDk49sGlOmv/9voKR9U4aAJJqCKWei+UPf8IQVsq2z4rKtkrwJ",
-	"Jl6Es6hRcxk2Lo+PLuqwwvw+Ot4/uDj656H7acDK68vTd0caiGyOoGJnaSqjyZoG5eZTAWgf+qnGm3tW",
-	"jT336N3R+6OLq8P/f3B4+Prw9WZRKHCu6A0YvU2Cr5LOCA4NRtLb8o0EVydaezAjtGQ0jsL7CDGGvx9e",
-	"gKIpSsNZc8TrUf9eQu37vOreEmre8NqdOS7FSV8sRRbCj1Kx67F8V9R8Ekh9IaWqR5kaXodagQzPjV8I",
-	"GzX4wlLFKnUZiQo2qsp8dfFUluWz4qJowYXtr0B/lBUYUZZfgTA1I+eNP5WOY6v9tWz3xWvOdq+BRmW5",
-	"r3+pqBkHeDFtXxYuX9VFRWgXHTrly8nx+qT0ZKQusAb6BRt4sXH+fv/du8Pziysjxd+dHLzVUnOxTvZs",
-	"Nl+zDvZ5da8ldK7hVS0bqWcPSB3hrC76FLnfEnmywGlwzG0pnNjmzyhyD7qBBVTScqgN35nkloUgJor4",
-	"1SRXQ22taRT1kvUe4tjLvljG3OcBh8ylKAbxkkWR+xWs4XnXx7CtnDClXWiZBR8hU2UilPmejYQN86FK",
-	"oxXt7Px+swupuN1bK1JpVdJ7YaRSrHABUikJNxhU6WWFxadz+6Gs0LgQmVTUW01kXxS9rxeZLNj6iykO",
-	"t+0lNFn+BPZ75E8bir4pwwSuUpARiLnEMitRn0crL4uTaS/3iGfUXNaKV+Jcw5BSrC5ODui4qYci+7pu",
-	"6qcc+BfhuuKmHozzyqv6aQe+LJz6xfrvLx22/+qzX/koFF9L6Uv1Mzs8TKpfpyKmn3wGZ3xlPGo44A1T",
-	"WUsuYlxkMRFb7QAFJFTa4vrzFpeqrkrDbqMr5hXVHAvUXHwWLTQGHX/At0s/ZHS9tpp6rd2Xzm9k1I3Z",
-	"kd9ong+W32h3soMBu2Xg9oO1Ui7jWNdv9jnTm0bNBQ50R/oV85fMXIO1i4/OnMkhaFblTC6k2YA+cJ80",
-	"6PB7t43SK/q6zdH/nP7t57PV2vIsVxVF62fpMs9yCLau8iyXEkW6rfnwg6VQc2LveEQSiPEWE56ltm53",
-	"LpJgN5gqle1ubyf6hSmXavf78ffj4PHj4/8OAA==",
+	"7H37V9zI8e+/0kc3OQuJGAavk+OYH5JZwLvENiY8svfeXX9JIxUzvZa6td0tYJbD//49/dJrWtIMaDDr",
+	"+DcYSf2qR3+quqr6LohYmjEKVIrg9V2QYY5TkMD1f5MoAiG+5yzPDmP1A6HB6yDDchaEAcUpBK8DXHsn",
+	"DDj8mhMOcfBa8hzCQEQzSLH6+IrxFMvgdZDnRL0p55lqQEhO6DS4vw+DPZZmmM5b+4qK54/th0ocyY5+",
+	"3PNH9pNzwbh6NwYRcZJJwlRvHzL8aw4o0o8RB5lzCjG6nCM5A5RxuCYsFyjDUwhCM8Bfc+DzyghNy9Xh",
+	"LHb/jqRELvb+Ht+SNE8RzdNL4IhdISIhFYhQhLv6THRz1S5juMJ5IoPXL8ZhkJpmg9c7Y/Ufofa/YmEI",
+	"lTAFrod2zFmcR3IPS5gy3k7xbOG9x1HE9tvX36P7OcHRp9ZOuHn4uB7O8O1JnkBrJ7J4/rh+zilpX67c",
+	"PHxkDwJ4ew/m4eN6+BFzmLFctK/WTeWNx/R1rz4WGaMCtAY94NwoAKVSgGppxFmWkAgradz+RSiRvKv0",
+	"8AcOV8Hr4P9sl4p52zwV26Y13UtdpM9mgNSgQUh0hUkCsZ63/a6hytW/GWcZcEnMKCMOWEI8kbUpxljC",
+	"liQpLM4zdJ98N+8bs6LuCVypb0i8xBKGARGTSJJrqCi1S8YSwNQ8/S4niSTU/9jQ826x1Qx4SoQgjOop",
+	"a5XnfdH+gDnHc/V/nsWrLo79ZIXFua8y3U+BXhg9leqEK0sTVmhWHWJ9nh+LsbHLXyCSamwVRnhHhFxk",
+	"hmJlij+6ZlBpzrd4FG5luQsuSmZt0ro/75jzmMiDa6Ce4eLIyICHkjiSjJfapZfxohmmU9tqHBPVLk6O",
+	"K70ZbbAwvAeID1BJ5Nw7avNoySEvJVI+5rLLVoyknH11Pt3EGIR/StKujX329Mw+3NBjLMQN4/GJUZUe",
+	"RZhzDlS699RPKaHvgE7lrApl7BDC4IYTCR9oMjfMoYd80/L5q/7PG1NqDqfeuneqBiF7xCSOOQi/xnsi",
+	"9Q8pJol3AINsDAmJgEZwpFHtIuo9PZwoqKsB9gzzFEdzXx/t+wdWpDiMF1ueXAqgEl0xrlu/IlzIoo9d",
+	"hNElxzSaoY0IX2I63UREIIyiGUliZC2aIOyfvW2RCHlI92aYT8EzlON/IrttdHx/SjLcvkzHxTqp1jZO",
+	"c44lOvyNUHTM8SdJPqFJxiR8Ar7Z043k7d2cnfi6OcM0xugEpkRIjgXp64pRP7E+/57ds0/7ZVdbnf+N",
+	"skvEXi4kS4G3PT++vPKwOzr+7g3aOIYYTzGdou9AYI7eKAYUZHMXMZrMEUYiV4gbOIowRZeAFNeE3l5O",
+	"7ZsrYkvKJPjJ8wxZtDLL2sK7VR6EiYeABrapflzQ5VxxWll9oZ0buwgbfc2ofpBgIZ3X48EAQy9PBQq3",
+	"AgzHQl2o4uHGSmPAurP28dr1rYy1KV3WD4bSXEglOKUohWoHs5wTIsbRJZOzVoHDSk5HQbiCXisUTnNM",
+	"WYKVo8p8ikQezRAWetP7B9ziNEtgROIR+pDEwBFnNwKleI5mLIkRpkzOQPNEiuWuIv8cYQ4oYpxDJCF2",
+	"TKG5BWIi1aBTfOto9eIvLxUSkBK4Gs3//DTZ+v9467fx1t8+/nnjp9HFH/+89bH62+af/rFR+b/y99bH",
+	"P1UebP79559Hm3+2v3y8exHe/2GNWvThqq+Hb5dQhHV67pMpkULzTYiExFwSOkU3RM7Q+FWIdsZIMrTz",
+	"LYrNe4rySTIodSvUHL/6SRHj7lW4s+Nb/6Y+WFmRtstiwx/aqz8a7h9O0rR0IAvg18B3UU6J0oQZcIcz",
+	"QxRhAVuECqCCqDEl8zqH/9X4btuJvJqOsfNq1THmLWH93vpdhGmMFLGVcxEJkCNkETbLjEmOrggksUAp",
+	"YIp+VkynXvs58GgYve6HdMohJtZ9sMCal5hHLPbv0pf5/Bg4YfE+ngsrAMavPV70a4dBVPiphWeu5iEB",
+	"ga44S/Wc3QcoxUIqmmGJUiYk+jZEZvCh26/UbAWiBrwUO0Iv8Erx7aF5+dvGdhEGhkHsY2u/uqVo4PW3",
+	"57tIWjZTBMqzDLhipgbXhY7rcMSZMIQlVEicJNh6HHp0SMwEnsIbxlMvRWKeT/cSLHrhw37x4n0YzEBO",
+	"UpZT2ffVe0ZBQwxCY+uk9cNeccqS2K8sU0zzKxzJnAP3fpzi21PJok99g/lXjo135l6v2srfPF5rG5E8",
+	"079393tcefU+dGccixs4tXyN1BvOBLTqCW2cTPbeXhx9OLt48+H8aD9E+v/Do8ne2eG/DzZ3vbLQKwIc",
+	"roADjWCPiVXZgFtbVA2/NGY9XWiVKI55dbbNyb9hPIIYKUnTwBRrhMVZkkCMFGOjSDOszziR1fOe3ilL",
+	"tbriOyyjmZ9HlXJdHopb4uqzIJrl0jKk1Rw7PThUq5RiN6zyVH2ghVT5SeYG3b7bqFO3L2brtAd8rfPp",
+	"xoL+2Z6bafln0q0kuNrNgUfQLzzuNe+E6y0tBY4U230xZDW2ectkYiKyBM+PltPbUxN0URfjftXQsKWz",
+	"B3urQ3066yfAO3Zj8MFuPyCoGlTGIBpdbH28+zb868slYHgxhrC2fJWJtROjOBhupcgMcHzkneFbyHCC",
+	"0TSPMZ2W4KjBcZBmcq4MZN/OVeGyV+MOZ/Tz5+39KiqrD/eQxoyCIJiiKUsYnWKK2CWWI3Q2g+oGqPc+",
+	"EGgjq2yiIWJMhigT82jGJGcZiUJEFWKX6q+Mg3H0bCKc3OC5QHa4KpSl0swIHQHEQvuaI0aviBIS9bs+",
+	"AVN4/qeAySgITZQLxBfmv2obQRgwpo9YK4PR+5oZjXndDCf4uLCUYRkM0MDWEl8mgEA9RWKGMxihFIRC",
+	"weqo4IBOEyJmGjDEcA2JYk+xa84auA4riFGKM4HUPqvs5cqKS7iVi2ZRC8Y34zg/Pj44uTg9mrw9sGOy",
+	"+7d1ryiSHp2ev3lzuHd4cHR2cXr2Ye+tT9HEIDFJVj9OtXNfHKBbCbc49RXpVRR2Gq55Hxv/ADiRsxMb",
+	"wbGoDYTEMtd/FUzzKfjY17H9ytfhOzYltFX5ZI84h6yq5lVEvKJOOxXoe8/yPDzGQgDvQxVq4/SOdomg",
+	"BwPnF71PEJEUJ8gMTPNTqt4MCzNc3jAUm7dETQR2XvxlPB6Nx/Xta+vvPxlf4M8/j/Rfdzvhi/vNv3ud",
+	"eRU01TssjDLztuZ75T0wnrHxeJmx7iwMdLVh2rVd1qm/mpe63a1urQ5/zMewbp2mJmQcYjS2u7XStDbU",
+	"URms345RrD7rcAAR8LR6Vvq4vhGofFP5z2PgZkdXorernZqXYMBD1duzhI1WuhCvfJLW6t4JkTCz9nt5",
+	"Og4S1332+FwcQksedH5BfqMn8xT1fWIM+6sg7BQp1RLaIIZ11RxKh9HNDCgiEs2wBd9rcQvVB3d0eIA2",
+	"KEsZR0SFT0CM/XEMbc6jHieQNwpFT7TqTSdqwhJJfKvQ3TLusvX5jp5VeGWXV8pLkaazyu+jqm8tFZdW",
+	"ZWtwS7jKwXpDvf++g3hbFczvMnCnQZohYh+a1H7+MRAe+LG4BsvxTgt3tJKtYzgD0uL3QwO3CTf8VYTG",
+	"LtnH+F5ipcA4xOg/yodEIvgP2vgnFngTqZbdzoGjCDIJcdVVojCXNqUV1kkuYlBfB2EwBQocJxdTxmLh",
+	"9YFUd4NFFcboNXBlarzRsdsVJqhg7CW5SECSEDo95iSCFXf3vMh56e1Fver3D6oVVuzpzrjUmyqAofjb",
+	"HPkuF65dJNoU/YWLq+WdcweflMc5S1GiPr0fZyyBSg6ZSHGSgJB6bsJMlJhD/F0EtziSyRwxaueucNhO",
+	"0J0m5ihd71dtyVZsjFZWdvAngAxhiuCWCB1Bojvh7GYXkSnVZg2jyGj0ZSDQILzTjFzSY2JXTQZAG6dY",
+	"5phu1ly4Fo/0D7bpEHGM8nDuKCyBZRwTSpugX80X2pZ13ogrlvM218noL+NlPCcv21wSJ9Zk+AqAngcA",
+	"UvQYYqfVdH3+26yzRj8nvjkBAVIRtDenZciElL70E3tm/YXK5kOOwD+/RLcct68i35asQ4i4beoRXuEW",
+	"6PhV+X8m5a/oMQRntDmInpnyP8/iJWP9l2OC1TIB6tM/gSzBkQ2f1dEg3whUfoEEWIdgZkBz9SjhAakE",
+	"PcE6ZmVsBmJrxO+bPEkQNwPfVZgd+4J7UZQA5gIROUIu884ZpBATc1J9CRHOBbj8uhRTPIVUNUZEYdw+",
+	"MO3gscmHrZt+H729WX5LJ/MtnY63dKbSIxihO71kdUYoE1I0ffUpoFJMSM44y6cz5EYVIgrXwFEMCcgH",
+	"s8DXzJOvmSdfcuaJEdP2zJN2cXVeDNWLPmxT/9iw7qsETxcFbsm98JGRaatMeKWJFluOzTxxc3YpKsvq",
+	"r8qhnF9/qbOifu31Navla1bL16yWr1ktX7NavuysFrNhNbJavtBteZh0l+eYxGLm10hi+UKpuKbslg63",
+	"Ry6AfyOM9wOloHSZmJGs1e+xcn5M1+o21qmef7LEcvnyT5bjjBC5zJRQM0mVQRAR+zZclQjEAcdbpjAD",
+	"jX2H+ssmvBw0UlksslUjUh8tkc/yPBjVxpo3D7wrpWd7eeSpIl/rArOmBLBBfNpP4rquZzUscXxWLRjc",
+	"mie2RFHFYqHbGGoQB7gw5tZzd4BbavgiQmyIRay0hO7LFBWMEVYuk6KQQxGkah6jSG112nrESMyFhBSZ",
+	"+oSh+gEg1iVmdBuIaQeMnGHbAkvylNp0KJzHRKKETXVAiFFNV0qBzoiQyh7dmOyfbI3HO+PNRcXXJ2wP",
+	"LrVYbdi3oMUm8NlOtZZOcqxGU9uyGw+uStnvU9x35aUXAYDd0kboFCCGuJr1qLc5x3fqJe27K2vumjQ5",
+	"zU8pmRobyLlcnCNGhy5Njg9HXqPl93B+V67eKmd5BSsOoc+Kxp69UrvXnpEr5iuoeGisWXXq4EaCbVHC",
+	"33BR5hEdnByPkLavNf+VEVHaERzXAqeEY7d/nn44siF0QrMakTpCalJ2MDk+DMLARnIFr4PxaGc0VgvI",
+	"MqA4I8Hr4Fv9k/YnzzRRtnFGtq93tmc6m1H9MgWPFB3nlwmJUEKugYIQCGicMULlLiLSpdEqtIgE6ONE",
+	"EzRqW/0Nqe5MKUsBGeZYAlK8gq33M+PsEhDLpSAxGIFyC6mmWryqEFfwPUiTehk06me/GI8Hq57dSO5s",
+	"KaOtKJ5xFqkVIQKZ2c5NPmuhjnzdFOMuynSHgcjTFPO5sVkYl2rfkkgudqMDcOnUFfEWQRjcbpUnucHr",
+	"IEuwVCplZEY04gZy325lmoxlvI6jPom3zd0MWxq9iAof1BdfyXrlPFsEYe0aiJ/80y1f2Tb3DNyHvS9a",
+	"gVdv+i4YEIC5dpi0X2rwcY380ayM7WGQDxS0plGWmFlcZBf3sfyhemw0ucACJB7pR4b2ypHJhIeeC9UI",
+	"bUILCPkdi+eDrVdr1cP7ut61LvgG3XbWQTcfzfYsJK0u7qPJZRrVpz7VZttJpgPrgi753L6rXaVy3yqv",
+	"34OsE3c1aa1f6vJUEtWmbgelisKFOsZ8SaIUcuQ8yh1+pnpYjdkLL01hfjSJ1QGadqgzbnpFEaYKIV8C",
+	"4qD0m7aJKod+i5vgQmTRIKQdXu5bI6CWkvsn4y4zzIHl3jTalPuiZGE1WmtVXaBs1y24djcxeSHbJMuA",
+	"Om+e+gBJjklSuIkFy7nxE2bAt2IW5Tocym/+elBAUYz/84GA4j6CjpuNur48jGvf9tnra1V/9ZsS+vCE",
+	"pqdlgEE0YekS0Vzi5Uj93CrCOkMmqjSJ6t2hDJ/1MEIfqAqF0rIgQAolGj9ImakYcmc4oIixT8QcZpjL",
+	"roxKtdcbaBe+hyF1/+tRYbWyK0+stt57TY9TMqUQI6IdDC/HO22tLJD9kYyi+tUOEhqbKCiEHdm8/OJs",
+	"QaPDeuyPhE1ZLtt56ASu2Se7v9Z5ZYQOY0gzppbbyxqq3QUivfSEeJh1Zbl89FId0LjGtssvU2NZUqgo",
+	"+AVs9x6CJ+e+s4Y0PjETFtpKaGptEYpsYZ/FldXKwqevUtiu1kvyc9y/gZMrAnX94z6zJVDMQwo3CkqG",
+	"VmuVjGoPHE3In6Wz9T/b/4yVn2Lt9ygv5hISzwW6xgnxgL+FO2rWZbS13YWzlBb0CJhrx7lcn5h1zHzQ",
+	"XGUbshta0HJ1qWxE2nvxl7lnTcfOzPXBqj21yMi29ceN5jhN0Ea1b0XyHEQL5jquQca1yX2jilOLDqgM",
+	"2k1zGM8GXAOfV5tvRtChT5Td9Ps86iRTotjt1zrXb/yXOrSKg8ke5GmWcRA653a9O/V2t+Pq3Gj+9Xms",
+	"qjEqT+yqsjXsWn1Ubu8dxDfVs4d6laB6IrbvzK2bnS4oS6bVBMtexrd2rm/Tb4Osb+FlWgajtDqXzMZl",
+	"i8uZE2Ib2NOI9zIIxEWVJ/My2asS7qSCy1WvjcjyZig5mpRVExRGuWF5EqME8DWogx7ba92dpUOIrnIB",
+	"scmOeDc5PbuY7L8/PDpUt3idfThpc2U9nkXW5bxaWQWsnz2du2oQFnVuqsergCUw9aTpADV+AI2g3dc1",
+	"FG3AgAPLOqgNt3kBFvLcnxtDtSbiPxpQc9XyANpKgLScoLJDu/BxC1OkYtvEVhAQ23dFTNV9K0z+tzmu",
+	"Rju6zotSlUVF6motTfujC2uswkHjX7+BSxW5oQftbDb7DYnLdBMH633HynvFBYurcU15Ff1aNys3vDab",
+	"3D0easuKiuVoUD8VI/us3Ljyh2VHGdrZjFhXIWjj9HCyWfipVRluWx4abZhdT108GSK1o2zqkInqRZ3f",
+	"CERi495VQR8ZJ1SpSuffFrvln0hQnIkZ06fsqYlUsgW/1XYoGMIowRK4iz0zGyQHzfbafalS+lx7VZc5",
+	"+s7kGetwGsXelSxj3XJrovIMOLRtkkMx6Lq2ykY+9xPvlh3y4TbMoWSk2DOXkZEWJamzk9vdB6XRVS/4",
+	"6yvUrxDdFUmkCXbUkdyNNCH72O9W2HNjeca2b8uXtezWha8rsfdtn1fyYR/yeRFD1/HxeveE8grNHsu9",
+	"4LhBjPeo5Bkf5+uHCyZ8252RJjKs67pIdXbUcV0kOsaSaJWudo2YRZJxE02ndKsbq8eTWr3ccq2OhEaF",
+	"gyf2JbgZdrgTIvfKUB6FqFjVdgbpVI3bd/avHu9CSb5Vd0XbevAUItoO24ZZ9wps61/3pWHbCO07D4EK",
+	"OSyoauw2p//QFU7U7T24KtELiel+RDMM7daHaFYX2ydhnRLRDMM+FUTzQLG1Wa1b9WsNBsA2Bh2gVPnG",
+	"3IEbTuGRoKdey8JU2v79oZ/PjT985ax7cIjlk6Lww0CAZLFZLwfbpz3QpKjHS4Sr+RCiHSQZ+utYGYMc",
+	"R4qyxt26eJmWh43RxvHJh/3zvbOLvcnZwfcfTv7fxdHk/cHF2eTtwVGIXo7/tlkt+qHQzUx5WotqGLVL",
+	"QIBemUR6Xwl/ga99Ctd7efBaMU9LuZgnxj7NGXdgoCYPDQeGFlruZM4l9ev2XVafW5efbYJ0X3S6MBYN",
+	"shk1gWW2PFHhgyMCLTKuq06BNl6OX256fWmLfLaacj1uzix4Sj3WeuY9NIMUqG01BlnZ7dZWIKBfLdky",
+	"HXFulhbsrUPtTKG+erk5QidAcUqoy680jvyE0E9KjdrpirrOM7PrPpfaLZ+pxolEMQPjQ+OQsmtQP2l3",
+	"r+vDwAOcqEWbG61KZBsgXRffrgugPkbHPqn4OMA6uAgVyHU4Hbsacj19e94KUkOkr8uyBbZCVC2MZBKV",
+	"jSySokDXMLD294hm62VxVmI8/U1rw2XBrGWbrVTOug+bPFAUL2ooGA5IqPOAjX3yS46TzdCYxTYVlAko",
+	"36NMBmGbQ9PU/+n2Rja5Mpk3RqPVnMmkLMXB12FZsG2lWPjVxqDv7fL3b8tkPZc4/OpdMMsZMsPaL36z",
+	"xT7ssVoM2hQ1e8Blm7jqgyp+W+ENyTEVpnCCOYM7fXtesXaaFe7Uv2kudI5Sd3k705q52EN/oZ0GhNbu",
+	"9ahdAII2yvsn0JW+gALtbJoAkht1c0ioc6H1x4RGHLCGseZNESLA0QzpclmKPxS6wEWJtdZ7NMzdF5tI",
+	"x6owGtVu0kAb50eHZ1VIo/93Vdjsvxoo7Z8fvztUIGhzhEpRErrYp6hYb3Y8JXj3Ia+yv4VnZd8Lj94d",
+	"vj88uzj4v3sHB/sH+5sjZESqoBcetOCcbsTV110o3Ia0XSqQrxrcCB1oDKiW/huB7A0j6oQ2AjNYfRB6",
+	"GwHE6IeDMyRJCkJz7wKD9Ji3T2HWfl5zdgkzdnjrVYuk0ybdmqoTXhWGa49nv6Tmg0D4ExmNPcbi8Dbi",
+	"CmR4bHxGWCtdGxYmZGGrCZBooyxoW1WBRTVb7dkqvmDctOfQLaEOA4ui1JipxbLg3CptOFMkt3E24V6z",
+	"ZxMKSJUnE9U7Lutxjmez5oZk83Ft1Ic6ggRrXNq9ojooNRih6pIi9YIJLNk4fT959+7g9OxC7xTvPuy9",
+	"1Zp5UiyU1dGVumjql10bCtfU4GaBelR1j0n7aClaswn7eU3XJUzW4S1VE+ho5K8K0lbXrIphns15C5oY",
+	"pGEu0EUcbNqGQmboxlX68duvJ3oiX49iHhBc6i7W6jFbDKsMYrNwS6xFZtUg8enPWIyC9JyrVPmx4ECz",
+	"x7VByRNjs64PR1Zr9T4xiNRz60CQXD8fCj5a67+FS9r12fad2QeXOdRQb/YdZNS3z47DC0v61XTQiR5r",
+	"sHYZb4Obg9CswJrdNBvw/MEnsi1nDk3403HOUOywQqUJp9avqrXA5zxdeDxjrQuErayM1s/UDn4NwtgF",
+	"9nqAMpL4dovnSUdAyxEzVQVjk9st8S1SHxiHmzDWhQktn+aGKVCMJfZDIFvdfK0pvtVb+jxLbxw1bhph",
+	"EzcOmefrOvHSROLbFVCEBQk+TGsUpNSv2QpNEVBZJOnrW6wF2tjZGY3HWv3s7Pxxsw0a2NVbKzpo1Lh/",
+	"YoDgZtiBEQrCDYYTelmhWzq374obIjq9SiX1VtPDZ6719e7xHUt/NoPhlr3Y6peXwP5o0eParqhLhCJb",
+	"xVIrxFxAUTFDyaPRl04yzVYcsYxoR4u2F53ZiyalWu1OXG3Ze4ci+7p24IcI/JNwnduHB+O8Yi9+mMAX",
+	"F7c829jSc+uX/erEWFkU3AWxfWUo9AoPU4ai1YmunnwGJ0Z5uFhzYmimMlEGpo65PgbAphIXcJQQYe4T",
+	"XDwtK2v+1c7cVDVnVxjbGUxqzqp2fqhtHn8yoi2NQcl6z9mqt+A8de0NSmyfLbU39PPBam+YlWxhwHYd",
+	"uH1nTrGX8Y+oN/v8I/VD7w7/iCX9irn1eqzB2tVHaz2PIWhW1vPopNmA/hGfNmjxjzSDFlaMw9Si/zm9",
+	"I49nq7XVAFlVFa2fpYsaIEOwdVkDZHVVVLjTn8/5U+NOK5lzqjrNZaXSsgBZucID3A0ei2Dux3J+XxHd",
+	"6vxbvyakB9ZVeGkQbHdTpd0iUxePPwPK+3FycvDDh/PTAw/Uc3fsqP5cMacQ6VumX1U73EXQuGetvBa0",
+	"7Wa33VpZFSIcmnzkrThtKLEg/1qh4sLdeE+MF8tZdoDGm/KloZDjTWV1u9i7R3Fv3xV/L4cmi9f7IGWF",
+	"y5fAlVVmWU3T/liOP3gaddYGM4ejcoE1l6Xyg1Bnx+WQHUpq10dZhzhXuFKyHsJV1UzFtEwjv5i78bXN",
+	"u3/wZnL+7uyiHMLJwb/OD08OFG+9eLG56yK3qu0tq8fQpN716o7GIbl4XYD2YQrzicTIQdvhRKnAt6sq",
+	"TNWKvtXd0K8+zncswgmK4RoSlqXm7ticJ8HrYCZl9np7O1EvzJiQr1+NX42D+4/3/zsA",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

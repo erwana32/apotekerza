@@ -25,7 +25,7 @@ export function ProductCreatePage() {
     <PageLoading
       title="Produk baru"
       back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
-      label="Memuat aturan pajak, kategori, dan satuan…"
+      label="Memuat aturan pajak, kategori, satuan, dan rak…"
     />
   );
   }
@@ -64,6 +64,7 @@ export function ProductCreatePage() {
           taxRules={taxes.data?.items ?? []}
           categoryOptions={masters.categories}
           unitOptions={masters.units}
+          rackOptions={masters.racks}
           quickAdd={masters.quickAdd}
           defaultValues={defaultProductFormValues}
           onSubmit={async (values) => {

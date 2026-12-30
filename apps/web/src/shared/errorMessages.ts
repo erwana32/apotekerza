@@ -50,6 +50,12 @@ export const ERROR_MESSAGES = {
   UNIT_NAME_TAKEN: "Nama satuan sudah terdaftar. Pakai nama lain.",
   UNIT_NOT_FOUND: "Satuan tidak ditemukan. Muat ulang halaman dan pilih lagi.",
   UNIT_INACTIVE: "Satuan ini sudah tidak aktif. Pilih satuan yang aktif.",
+  WAREHOUSE_NOT_FOUND: "Gudang tidak ditemukan. Muat ulang halaman dan pilih lagi.",
+  WAREHOUSE_NAME_TAKEN: "Nama gudang sudah terdaftar. Pakai nama lain.",
+  DEFAULT_WAREHOUSE_REQUIRED: "Gudang utama tidak dapat dinonaktifkan. Aktifkan gudang lain sebagai gudang utama lebih dahulu.",
+  RACK_NOT_FOUND: "Rak tidak ditemukan. Muat ulang halaman dan pilih lagi.",
+  RACK_NAME_TAKEN: "Nama rak sudah terdaftar. Pakai nama lain.",
+  RACK_INACTIVE: "Rak ini sudah tidak aktif. Pilih rak yang aktif.",
   PRICE_EXCEEDS_HET: "Harga jual melebihi HET (harga eceran tertinggi) dikali faktor satuannya. Turunkan harga jual atau periksa HET.",
   SMALLEST_UNIT_LOCKED:
     "Satuan terkecil tidak dapat diubah karena produk sudah punya pergerakan stok. Tambahkan satuan baru bila perlu.",

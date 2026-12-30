@@ -9,6 +9,8 @@ const READ_PERMISSIONS = [
   "ms.product.read",
   "ms.category.read",
   "ms.unit.read",
+  "ms.warehouse.read",
+  "ms.rack.read",
   "ms.contact.read",
   "ms.tax.read",
   "ms.company.read",
@@ -25,6 +27,8 @@ describe("masterdata routes", () => {
     expect(byPath.get(PATHS.masterdata.products.edit(":productId"))).toBe("ms.product.write");
     expect(byPath.get(PATHS.masterdata.productCategories.list)).toBe("ms.category.read");
     expect(byPath.get(PATHS.masterdata.units.list)).toBe("ms.unit.read");
+    expect(byPath.get(PATHS.masterdata.warehouses.list)).toBe("ms.warehouse.read");
+    expect(byPath.get(PATHS.masterdata.racks.list)).toBe("ms.rack.read");
     expect(byPath.get(PATHS.masterdata.contacts.list)).toBe("ms.contact.read");
     expect(byPath.get(PATHS.masterdata.taxRules.list)).toBe("ms.tax.read");
     expect(byPath.get(PATHS.masterdata.taxRules.edit(":taxRuleId"))).toBe("ms.tax.write");
@@ -45,6 +49,8 @@ describe("masterdata routes", () => {
       PATHS.masterdata.products.list,
       PATHS.masterdata.productCategories.list,
       PATHS.masterdata.units.list,
+      PATHS.masterdata.warehouses.list,
+      PATHS.masterdata.racks.list,
       PATHS.masterdata.contacts.list,
       PATHS.masterdata.taxRules.list,
       PATHS.masterdata.companies.list,
@@ -53,6 +59,8 @@ describe("masterdata routes", () => {
       "Produk",
       "Kategori produk",
       "Satuan",
+      "Gudang",
+      "Rak",
       "Kontak",
       "Aturan pajak",
       "Perusahaan",
@@ -64,7 +72,7 @@ describe("masterdata routes", () => {
     const hasPermission = (permission: string) => READ_PERMISSIONS.includes(permission);
     const menu = filterMenu(buildMenu(masterdataRoutes), hasPermission);
 
-    expect(menu.find((item) => item.label === "Master Data")?.items).toHaveLength(6);
+    expect(menu.find((item) => item.label === "Master Data")?.items).toHaveLength(8);
     expect(filterMenu(buildMenu(masterdataRoutes), () => false)).toEqual([]);
   });
 });

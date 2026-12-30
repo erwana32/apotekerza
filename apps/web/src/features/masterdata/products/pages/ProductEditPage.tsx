@@ -110,6 +110,7 @@ export function ProductEditPage() {
           taxRules={taxes.data?.items ?? []}
           categoryOptions={masters.categories}
           unitOptions={masters.units}
+          rackOptions={masters.racks}
           quickAdd={masters.quickAdd}
           defaultValues={productToFormValues(product)}
           onSubmit={async (values) => {

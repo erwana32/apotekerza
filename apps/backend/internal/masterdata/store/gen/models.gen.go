@@ -121,7 +121,6 @@ type MsProduct struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Rack                 *string
 	IsSold               bool
 	RegistrationNumber   *string
 	Indication           *string
@@ -130,6 +129,7 @@ type MsProduct struct {
 	CreatedBy            *uuid.UUID
 	UpdatedAt            time.Time
 	UpdatedBy            *uuid.UUID
+	RackID               *uuid.UUID
 }
 
 type MsProductCategory struct {
@@ -160,6 +160,17 @@ type MsProductsCategory struct {
 	CategoryID uuid.UUID
 }
 
+type MsRack struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+	Name      string
+	IsActive  bool
+	CreatedAt time.Time
+	CreatedBy *uuid.UUID
+	UpdatedAt time.Time
+	UpdatedBy *uuid.UUID
+}
+
 type MsTaxRule struct {
 	ID          uuid.UUID
 	Name        string
@@ -176,6 +187,19 @@ type MsUnit struct {
 	CompanyID uuid.UUID
 	Name      string
 	IsActive  bool
+	CreatedAt time.Time
+	CreatedBy *uuid.UUID
+	UpdatedAt time.Time
+	UpdatedBy *uuid.UUID
+}
+
+type MsWarehouse struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+	Name      string
+	HeadName  *string
+	IsActive  bool
+	IsDefault bool
 	CreatedAt time.Time
 	CreatedBy *uuid.UUID
 	UpdatedAt time.Time

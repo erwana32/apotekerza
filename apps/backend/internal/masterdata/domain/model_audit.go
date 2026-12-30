@@ -19,4 +19,7 @@ const (
 	// EntityProductCategory and EntityUnit are the two small masters (2026-12-03).
 	EntityProductCategory = "product_category"
 	EntityUnit            = "unit"
+	// EntityWarehouse and EntityRack are the two masters of Prompt 1.8 (2026-12-05).
+	EntityWarehouse = "warehouse"
+	EntityRack      = "rack"
 )

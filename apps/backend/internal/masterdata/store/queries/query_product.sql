@@ -7,10 +7,12 @@
 -- so a detail screen shows "Diubah oleh" without a second round trip.
 SELECT sqlc.embed(p),
        created_by_user.display_name AS created_by_name,
-       updated_by_user.display_name AS updated_by_name
+       updated_by_user.display_name AS updated_by_name,
+       r.name AS rack_name
 FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
+LEFT JOIN ms_racks r ON r.id = p.rack_id
 WHERE p.id = $1;
 
 -- name: ListProducts :many
@@ -20,10 +22,12 @@ WHERE p.id = $1;
 -- "no filter"; category_id keeps the products that have that category.
 SELECT sqlc.embed(p),
        created_by_user.display_name AS created_by_name,
-       updated_by_user.display_name AS updated_by_name
+       updated_by_user.display_name AS updated_by_name,
+       r.name AS rack_name
 FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
+LEFT JOIN ms_racks r ON r.id = p.rack_id
 WHERE (sqlc.narg('search')::text IS NULL
         OR p.name ILIKE '%' || sqlc.narg('search')::text || '%'
         OR p.code ILIKE '%' || sqlc.narg('search')::text || '%'
@@ -36,6 +40,7 @@ WHERE (sqlc.narg('search')::text IS NULL
   AND (sqlc.narg('category_id')::uuid IS NULL
         OR EXISTS (SELECT 1 FROM ms_products_categories pc
                    WHERE pc.product_id = p.id AND pc.category_id = sqlc.narg('category_id')::uuid))
+  AND (sqlc.narg('rack_id')::uuid IS NULL OR p.rack_id = sqlc.narg('rack_id')::uuid)
   AND (sqlc.narg('after_code')::text IS NULL OR p.code > sqlc.narg('after_code')::text)
 ORDER BY p.code
 LIMIT sqlc.arg('page_size')::int;
@@ -51,7 +56,7 @@ INSERT INTO ms_products (
     id, code, name, manufacturer, product_type, drug_class,
     requires_prescription, tracks_batch, barcode, tax_rule_id,
     reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-    active_ingredient, dosage_form, rack, is_sold,
+    active_ingredient, dosage_form, rack_id, is_sold,
     registration_number, indication, notes,
     created_by, updated_by
 ) VALUES (
@@ -62,12 +67,14 @@ INSERT INTO ms_products (
     $20, $21, $22,
     $23, $24
 )
+-- The columns are listed in the order of the table (rack_id was added last by
+-- a migration), so sqlc returns the model struct.
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, rack, is_sold,
+          active_ingredient, dosage_form, is_sold,
           registration_number, indication, notes, created_at, created_by,
-          updated_at, updated_by;
+          updated_at, updated_by, rack_id;
 
 -- name: UpdateProduct :one
 -- parent fields (created_at) never change; updated_at is set here so every
@@ -89,7 +96,7 @@ SET code = $2,
     buy_period_days = $15,
     active_ingredient = $16,
     dosage_form = $17,
-    rack = $18,
+    rack_id = $18,
     is_sold = $19,
     registration_number = $20,
     indication = $21,
@@ -97,9 +104,11 @@ SET code = $2,
     updated_by = $23,
     updated_at = now()
 WHERE id = $1
+-- The columns are listed in the order of the table (rack_id was added last by
+-- a migration), so sqlc returns the model struct.
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, rack, is_sold,
+          active_ingredient, dosage_form, is_sold,
           registration_number, indication, notes, created_at, created_by,
-          updated_at, updated_by;
+          updated_at, updated_by, rack_id;

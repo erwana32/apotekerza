@@ -118,16 +118,18 @@ type Product struct {
 	ActiveIngredient     *string
 	DosageForm           *string
 	Categories           []CategoryRef
-	Rack                 *string
-	IsSold               bool
-	RegistrationNumber   *string
-	Indication           *string
-	Notes                *string
-	Units                []ProductUnit
-	CreatedAt            time.Time
-	CreatedBy            *UserRef
-	UpdatedAt            time.Time
-	UpdatedBy            *UserRef
+	// Rack is the product's rack (id and current name), or nil for none. Writes
+	// carry a rackId; the id and name are resolved from the rack master.
+	Rack               *RackRef
+	IsSold             bool
+	RegistrationNumber *string
+	Indication         *string
+	Notes              *string
+	Units              []ProductUnit
+	CreatedAt          time.Time
+	CreatedBy          *UserRef
+	UpdatedAt          time.Time
+	UpdatedBy          *UserRef
 }
 
 // NormalizeProductCode trims and uppercases a SKU. The service writes the

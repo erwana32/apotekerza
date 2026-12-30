@@ -7,6 +7,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Indonesian | English / identifier | Meaning |
 |---|---|---|
 | Apotek / Cabang | `company` (table `ms_companies`, column `company_id`, optional `parent_id`) | One pharmacy (one licence, one APJ). A branch (cabang) is a child company |
+| Gudang | `warehouse` (table `ms_warehouses`; `head_name` = kepala gudang, `is_default`) | A storage warehouse of a company. Exactly one default per company, seeded as "Gudang Utama" (decided 2026-12-02). Stock per warehouse is a separate, undecided question |
 | Perusahaan induk / badan usaha | parent `company` | Legal entity that owns several pharmacies; the parent of their company rows |
 | APJ (Apoteker Penanggung Jawab) | `pharmacist_in_charge` | Pharmacist legally responsible for the pharmacy (company) |
 | SIA (Surat Izin Apotek) | `licence_number` | Operating licence of the pharmacy (company) |
@@ -52,7 +53,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Sedang dipesan | `on_order_quantity` | Quantity ordered on SPs that is not received yet |
 | Keranjang (defecta) | `defecta_cart` | Per-user list of products chosen to buy, with supplier and quantity, before saving as a plan |
 | Rencana pembelian | `purchase_plan` | Draft created when the cart is saved; later converted into SP(s) |
-| Rak | `rack` | Shelf location of a product, informational only in version 1 |
+| Rak | `rack` (table `ms_racks`, product column `rack_id`) | Shelf where a product is stored. A name and an active flag only, with **no relation to a warehouse** (decided 2026-12-03); a product has zero or one rack and pickers show the name as typed. Informational only in version 1 |
 | Kode produk (SKU) | `code` | Product code, unique across the installation and normalised by trim and uppercase. Generated as `<PREFIX>-<BODY>` — `OB`/`AK`/`UM` by product type plus the first three letters of up to four letter tokens and all digit tokens of the name; collisions get `-2`, `-3`, … (decided 2026-12-02, full rule in `docs/modules/masterdata.md`) |
 | Nama pabrik | `manufacturer` | Manufacturer name on the product |
 | Referensi harga pokok | `reference_cost_amount` | Default cost per smallest unit on the product master; helps set the selling price and is never used for profit (profit uses `batch_unit_cost`) |

@@ -42,6 +42,8 @@ type ListProductsInput struct {
 	IsSold      *bool
 	// CategoryID keeps only the products that have this category.
 	CategoryID *uuid.UUID
+	// RackID keeps only the products that have this rack.
+	RackID *uuid.UUID
 }
 
 // ProductPage is one page of products plus the cursor for the next page.
@@ -82,6 +84,7 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 		DrugClass:   drugClassText(in.DrugClass),
 		IsSold:      in.IsSold,
 		CategoryID:  in.CategoryID,
+		RackID:      in.RackID,
 		AfterCode:   afterCode,
 		PageSize:    int32(in.Limit + 1),
 	})

@@ -15,6 +15,7 @@ const hasPermission = vi.hoisted(() =>
 );
 
 const useProductCategoryOptions = vi.hoisted(() => vi.fn());
+const useRackOptions = vi.hoisted(() => vi.fn());
 const apiGet = vi.hoisted(() => vi.fn());
 const apiPut = vi.hoisted(() => vi.fn());
 
@@ -24,6 +25,7 @@ vi.mock("../hooks/useProducts", async (importOriginal) => {
   return { ...actual, useProductList };
 });
 vi.mock("@/features/masterdata/productCategories/hooks/useProductCategories", () => ({ useProductCategoryOptions }));
+vi.mock("@/features/masterdata/racks/hooks/useRacks", () => ({ useRackOptions }));
 
 vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => ({ hasPermission }) }));
 
@@ -54,7 +56,7 @@ const products = [
     hetAmount: "600.00",
     minStock: "20.0000",
     buyPeriodDays: 30,
-    rack: "A1",
+    rack: { id: "r1", name: "Rak A1" },
     isSold: true,
     categories: [
       { id: "c-flu", name: "Flu & Batuk" },
@@ -108,6 +110,16 @@ beforeEach(() => {
       { id: "c-flu", name: "Flu & Batuk", isActive: true },
       { id: "c-bebas", name: "Obat Bebas", isActive: true },
       { id: "c-lama", name: "Kategori Lama", isActive: false },
+    ],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+  useRackOptions.mockReturnValue({
+    items: [
+      { id: "r1", name: "Rak A1", isActive: true },
+      { id: "r2", name: "Rak B2", isActive: false },
     ],
     isLoading: false,
     isError: false,
@@ -517,7 +529,7 @@ describe("ProductListPage", () => {
       "300.00",
       "600.00",
       "500.00",
-      "A1",
+      "Rak A1",
       "20.0000",
       "Dijual",
       "Obat bebas",

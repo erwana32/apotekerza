@@ -47,6 +47,11 @@ export type MasterDialogProps<T extends MasterEntry> = {
   /** Show the entry as values, with only "Tutup" (no write permission). */
   readOnly?: boolean;
   /**
+   * Gudang's optional extra field (kepala gudang): shown as an input under the
+   * name when provided. Rak and the other small masters leave it unset.
+   */
+  extraField?: { label: string; hint: string };
+  /**
    * Saves the form: a create without `entry`, an update with it. It rejects with
    * the ApiError of the call, which the dialog maps to a message. The caller
    * wraps the generated client in `unwrap` (apps/web/AGENTS.md).
@@ -78,6 +83,7 @@ export function MasterDialog<T extends MasterEntry>({
   historyEntity,
   entry,
   readOnly = false,
+  extraField,
   save,
   onSaved,
 }: MasterDialogProps<T>) {
@@ -96,9 +102,13 @@ export function MasterDialog<T extends MasterEntry>({
   // Each time the dialog opens it starts from the entry (or empty), so nothing typed before is kept.
   useEffect(() => {
     if (open) {
-      reset({ name: entry?.name ?? "", isActive: entry?.isActive ?? true });
+      reset({
+        name: entry?.name ?? "",
+        isActive: entry?.isActive ?? true,
+        ...(extraField && { headName: (entry as MasterFormValues)?.headName ?? "" }),
+      });
     }
-  }, [open, entry, reset]);
+  }, [open, entry, extraField, reset]);
 
   const submit = handleSubmit(async (values) => {
     try {
@@ -122,6 +132,11 @@ export function MasterDialog<T extends MasterEntry>({
             <DataItem label="Nama" className="sm:col-span-2">
               {entry.name}
             </DataItem>
+            {extraField && (
+              <DataItem label={extraField.label}>
+                {(entry as MasterFormValues).headName ?? "—"}
+              </DataItem>
+            )}
             <DataItem label="Status">
               <Badge tone={entry.isActive ? "success" : "neutral"}>{entry.isActive ? "Aktif" : "Nonaktif"}</Badge>
             </DataItem>
@@ -170,6 +185,28 @@ export function MasterDialog<T extends MasterEntry>({
             <FieldHint id="master-name-hint">{`Pastikan ${hintNoun} ini belum terdaftar.`}</FieldHint>
           )}
         </div>
+
+        {extraField && (
+          <div>
+            <Label htmlFor="master-head-name" required={false}>
+              {extraField.label}
+            </Label>
+            <Input
+              id="master-head-name"
+              className="mt-1"
+              autoComplete="off"
+              maxLength={81}
+              invalid={Boolean(errors.headName?.message)}
+              aria-describedby={errors.headName?.message ? "master-head-name-error" : "master-head-name-hint"}
+              {...register("headName")}
+            />
+            {errors.headName?.message ? (
+              <FieldError id="master-head-name-error">{errors.headName.message}</FieldError>
+            ) : (
+              <FieldHint id="master-head-name-hint">{extraField.hint}</FieldHint>
+            )}
+          </div>
+        )}
 
         {editing && (
           <Switch

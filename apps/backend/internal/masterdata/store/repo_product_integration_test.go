@@ -14,6 +14,7 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/masterdata/store"
 	"github.com/erwana32/apotekerza/internal/masterdata/store/gen"
+	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
 )
 
@@ -90,7 +91,13 @@ func TestProduct_InsertGetUpdateRoundTrip(t *testing.T) {
 	params.BuyPeriodDays = 14
 	params.ActiveIngredient = ptr("Paracetamol")
 	params.DosageForm = ptr("Tablet 500 mg")
-	params.Rack = ptr("R1")
+	rack, err := queries.InsertRack(ctx, gen.InsertRackParams{
+		ID: newID(t), CompanyID: ids.DefaultCompanyID, Name: "R1", IsActive: true,
+	})
+	if err != nil {
+		t.Fatalf("insert rack: %v", err)
+	}
+	params.RackID = &rack.ID
 	params.RegistrationNumber = ptr("DKL0000000000A1")
 	params.Indication = ptr("Demam")
 	params.Notes = ptr("Catatan uji")
@@ -131,6 +138,10 @@ func TestProduct_InsertGetUpdateRoundTrip(t *testing.T) {
 	}
 
 	// Deactivation sets is_sold false; the row stays readable (never deleted).
+	var rackID *uuid.UUID
+	if stored.Rack != nil {
+		rackID = &stored.Rack.ID
+	}
 	update := gen.UpdateProductParams{
 		ID: created.ID, Code: stored.Code, Name: stored.Name,
 		Manufacturer: stored.Manufacturer, ProductType: string(stored.ProductType),
@@ -139,7 +150,7 @@ func TestProduct_InsertGetUpdateRoundTrip(t *testing.T) {
 		ReferenceCostAmount: stored.ReferenceCost.Decimal, HetAmount: ptr(stored.HET.Decimal),
 		MinStock: ptr(stored.MinStock.Decimal), MaxStock: ptr(stored.MaxStock.Decimal),
 		BuyPeriodDays: int32(stored.BuyPeriodDays), ActiveIngredient: stored.ActiveIngredient,
-		DosageForm: stored.DosageForm, Rack: stored.Rack,
+		DosageForm: stored.DosageForm, RackID: rackID,
 		IsSold: false, RegistrationNumber: stored.RegistrationNumber,
 		Indication: stored.Indication, Notes: stored.Notes,
 	}

@@ -55,6 +55,10 @@ func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid
 		if err != nil {
 			return err
 		}
+		proposed.Rack, err = resolveProductRack(ctx, queries, actor.CompanyID, in.RackID, rackID(before.Rack))
+		if err != nil {
+			return err
+		}
 		if domain.SmallestUnitChanged(before.Units, proposed.Units) {
 			hasMovements, err := queries.ProductHasStockMovements(ctx, productID)
 			if err != nil {
@@ -79,6 +83,7 @@ func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid
 		updated = stored
 		updated.Units = proposed.Units
 		updated.Categories = proposed.Categories
+		updated.Rack = proposed.Rack
 		updated.CreatedBy = before.CreatedBy
 		updated.UpdatedBy = actor.ref()
 		return s.recordAudit(ctx, tx, AuditEvent{

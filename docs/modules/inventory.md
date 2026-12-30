@@ -45,3 +45,5 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 ## Deferred
 
 Racks as stock locations, multi-warehouse transfers, consignment, FIFO as a per-product costing policy.
+
+- **Open question (Prompt 1.8, 2026-12-05, not decided here): Stock location.** Should every stock movement carry a `warehouse_id` (resolved to the company's default warehouse today)? Decision needed from the developer BEFORE the first inventory migration (Phase 2), because the ledger is append-only and a column added later cannot be filled for old rows. `masterdata` now has `ms_warehouses` and `ms_racks`, but no inventory table or stock operation uses them in Phase 1.
