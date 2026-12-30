@@ -7,13 +7,15 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4173",
+    // "localhost", not 127.0.0.1: the dev stack's Caddy serves that host only, and the
+    // /api proxy keeps the Host header (deploy/Caddyfile.local).
+    baseURL: "http://localhost:4173",
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm exec vite --host 127.0.0.1 --port 4173",
-    url: "http://127.0.0.1:4173",
+    command: "pnpm exec vite --host localhost --port 4173 --strictPort",
+    url: "http://localhost:4173",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
