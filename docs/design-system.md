@@ -179,6 +179,7 @@ A change to a pattern, the shell, or a shared component updates this document in
 
 ## Change log
 
+- **2026-12-30, prescription warning on products.** `PrescriptionWarning` (a `brand.pink-dark` triangle, the developer's choice of colour, with "Obat ini memerlukan resep") shows under the switch on the product form and as an icon beside the drug class in the product list. It shows for a controlled class or when the switch is on. No new token.
 - **2026-12-30, sorting and price ranges on the product list.** `SortableHeaderCell` is new in `shared/ui/Table`; the Filter dialog of Produk has "Harga jual" and "Harga pokok" from–to fields, shown as chips. No colour or token changed, so `docs/branding.md` is untouched.
 - **2026-12-30, the version moved to the sidebar footer (the developer's request).** `SidebarVersion` replaces the "Tentang" entry and dialog of the account menu. No colour or token changed, so `docs/branding.md` is untouched.
 - **2026-12-30, "Tentang" in the account menu (Prompt 1.9).** A new menu entry opens `AboutDialog` with the web and server versions (`docs/conventions/versioning.md`). No colour or token changed, so `docs/branding.md` is untouched.

@@ -52,7 +52,7 @@ Reference: the HTML review prototype of 2026-12-01 (kept outside the repository)
 | Kategori | rows of `ms_products_categories` | Zero or more categories chosen from the category master, at most 3; an inactive category already assigned stays on the product and is still shown |
 | Rak penyimpanan | `rack_id` (uuid FK to `ms_racks`, nullable) | Zero or one rack chosen from the rack master; informational only. Only an active rack may be newly assigned; a product keeps an inactive rack already assigned. Replaces the free-text `rack` (decided 2026-12-02, revised 2026-12-03) |
 | Status penjualan | `is_sold` | Default true |
-| Memerlukan resep | `requires_prescription` | Always true when `drug_class` is `prescription`, `oot`, `psychotropic`, `narcotic`, or `precursor`; optional for the other classes |
+| Memerlukan resep | `requires_prescription` | May be on or off for any class (decided by the developer on 2026-12-30, `Needs APJ confirmation`; before that the controlled classes forced it on, a rule removed by migration `20261230230000_masterdata_allow_prescription_off.sql`). The form turns it on when a controlled class (`prescription`, `oot`, `psychotropic`, `narcotic`, `precursor`) is chosen, and it can be turned off again; the warning "Obat ini memerlukan resep" shows on the form and in the list for a controlled class or when the switch is on |
 | Golongan obat | `drug_class` | Decides the SP type. `Needs APJ confirmation` |
 | NIE (nomor izin edar) | `registration_number` | Optional text |
 | Indikasi, Catatan lainnya | `indication`, `notes` | Optional text |

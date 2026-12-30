@@ -336,16 +336,34 @@ describe("ProductForm prices and purchase rules", () => {
     );
   });
 
-  it("forces Wajib resep on and disables it for a controlled drug class", async () => {
+  it("turns the prescription switch on for a controlled class and lets it be turned off", async () => {
     const user = userEvent.setup();
     renderForm(priced);
+    const required = screen.getByLabelText("Memerlukan resep");
+    expect(screen.queryByText("Obat ini memerlukan resep")).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText("Golongan obat"), "narcotic");
-
-    const required = screen.getByLabelText("Memerlukan resep");
     expect(required).toBeChecked();
-    expect(required).toBeDisabled();
-    expect(screen.getByText(/Golongan obat ini mewajibkan resep/)).toBeInTheDocument();
+    expect(required).toBeEnabled();
+
+    await user.click(screen.getByText("Memerlukan resep"));
+    expect(required).not.toBeChecked();
+    // The class alone keeps the warning.
+    expect(screen.getByText("Obat ini memerlukan resep")).toBeInTheDocument();
+  });
+
+  it("keeps a saved \"off\" on a controlled class when the form opens", () => {
+    renderForm({ ...priced, drugClass: "narcotic", requiresPrescription: false }, vi.fn(), "edit");
+
+    expect(screen.getByLabelText("Memerlukan resep")).not.toBeChecked();
+    expect(screen.getByText("Obat ini memerlukan resep")).toBeInTheDocument();
+  });
+
+  it("warns when the switch is on for a free-sale class", async () => {
+    const user = userEvent.setup();
+    renderForm(priced);
+    await user.click(screen.getByText("Memerlukan resep"));
+    expect(screen.getByText("Obat ini memerlukan resep")).toBeInTheDocument();
   });
 
   it("requires a drug class for Obat", async () => {

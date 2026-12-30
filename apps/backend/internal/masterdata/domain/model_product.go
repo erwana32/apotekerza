@@ -55,9 +55,9 @@ func (c DrugClass) IsValid() bool {
 	}
 }
 
-// RequiresPrescription reports whether the class always needs a prescription.
-// These are the controlled classes; the rest may still need one, decided per
-// product.
+// RequiresPrescription reports whether the class normally needs a
+// prescription. It is what a warning is based on, not a rule: the product's own
+// switch may be off for any class (decided 2026-12-30, Needs APJ confirmation).
 func (c DrugClass) RequiresPrescription() bool {
 	switch c {
 	case DrugClassPrescription, DrugClassOOT, DrugClassPsychotropic,
@@ -168,9 +168,6 @@ func ValidateProduct(p Product) error {
 	}
 	if err := ValidateProductTypeAndClass(p.ProductType, p.DrugClass); err != nil {
 		return err
-	}
-	if p.DrugClass != nil && p.DrugClass.RequiresPrescription() && !p.RequiresPrescription {
-		return ErrValidation("requiresPrescription", "is required for a controlled drug class")
 	}
 	if p.HET != nil {
 		if p.ProductType != ProductTypeDrug && p.ProductType != ProductTypeMedicalDevice {
