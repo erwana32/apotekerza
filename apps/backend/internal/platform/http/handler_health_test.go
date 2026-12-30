@@ -154,6 +154,13 @@ func (healthOnlyServer) UpdateCompany(context.Context, gen.UpdateCompanyRequestO
 	return nil, nil
 }
 
+func (healthOnlyServer) GetGeneralSettings(context.Context, gen.GetGeneralSettingsRequestObject) (gen.GetGeneralSettingsResponseObject, error) {
+	return nil, nil
+}
+func (healthOnlyServer) UpdateGeneralSettings(context.Context, gen.UpdateGeneralSettingsRequestObject) (gen.UpdateGeneralSettingsResponseObject, error) {
+	return nil, nil
+}
+
 func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	response, err := NewStrictHandler().GetHealth(context.Background(), gen.GetHealthRequestObject{})
 	if err != nil {

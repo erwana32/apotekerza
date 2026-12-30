@@ -19,6 +19,8 @@ export type FormToolbarProps = {
   submitLabel?: string;
   /** Where "Batal" goes. Without it there is no cancel button. */
   cancelTo?: string;
+  /** "Batal" of a page that goes nowhere: it undoes the changes. Ignored when `cancelTo` is given. */
+  onCancel?: () => void;
   /** Limits the width of the content row, for a narrow form (for example `max-w-2xl`). */
   className?: string;
 };
@@ -42,6 +44,7 @@ export function FormToolbar({
   pending = false,
   submitLabel = "Simpan",
   cancelTo,
+  onCancel,
   className,
 }: FormToolbarProps) {
   const { slot, tabsSlot, setToolbarActive, setTabsActive, setPhoneBar } = useContext(PageActionsSlotContext);
@@ -90,6 +93,11 @@ export function FormToolbar({
       {cancelTo && (
         <Button asChild variant="secondary">
           <Link to={cancelTo}>Batal</Link>
+        </Button>
+      )}
+      {!cancelTo && onCancel && (
+        <Button type="button" variant="secondary" onClick={onCancel}>
+          Batal
         </Button>
       )}
       {/* In the title row the button is outside the <form> in the page, so it asks the form to submit. */}

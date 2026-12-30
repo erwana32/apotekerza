@@ -4,15 +4,21 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ## [Unreleased]
 
+### Added
+
+- A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
+
 ### Changed
 
-- "Memerlukan resep" can be switched off for any drug class; the change is in the product's history. A warning marks products that need a prescription, on the form and in the list.
+- "Memerlukan resep" can be switched off for any drug class; the change is in the product's history. A warning marks products that need a prescription, on the form and in the list (#44).
 
 ### Migrations
 
-The last migration is `20261230230000_masterdata_allow_prescription_off.sql`.
+The last migration is `20261231091000_masterdata_grant_setting_permissions.sql`.
 
 - `20261230230000_masterdata_allow_prescription_off.sql`
+- `20261231090000_masterdata_add_settings.sql`
+- `20261231091000_masterdata_grant_setting_permissions.sql`
 
 ## [0.1.0] - 2026-12-30
 

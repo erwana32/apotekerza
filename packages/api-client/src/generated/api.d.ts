@@ -428,6 +428,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ms/general-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the general settings
+         * @description The values that apply to the company of the session (ADR-0011).
+         */
+        get: operations["GetGeneralSettings"];
+        /**
+         * Save the general settings
+         * @description All values are replaced. A value outside its limits is VALIDATION_FAILED. Stock past its expiry date is refused whatever these say.
+         */
+        put: operations["UpdateGeneralSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ms/racks": {
         parameters: {
             query?: never;
@@ -617,6 +641,22 @@ export interface components {
          * @example 12.5000
          */
         Quantity: string;
+        GeneralSettings: {
+            /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
+            blockReceiptNearExpiry: boolean;
+            receiptMinExpiryMonths: number;
+            /** @description Refuse to sell stock that expires within saleMinExpiryMonths; off means warn only */
+            blockSaleNearExpiry: boolean;
+            saleMinExpiryMonths: number;
+        };
+        UpdateGeneralSettingsRequest: {
+            /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
+            blockReceiptNearExpiry: boolean;
+            receiptMinExpiryMonths: number;
+            /** @description Refuse to sell stock that expires within saleMinExpiryMonths; off means warn only */
+            blockSaleNearExpiry: boolean;
+            saleMinExpiryMonths: number;
+        };
         HealthResponse: {
             /** @enum {string} */
             status: "ok";
@@ -1975,6 +2015,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Warehouse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetGeneralSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The general settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneralSettings"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateGeneralSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGeneralSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved general settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GeneralSettings"];
                 };
             };
             default: components["responses"]["Error"];

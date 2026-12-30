@@ -41,7 +41,7 @@ describe("masterdata routes", () => {
     );
   });
 
-  it("puts six read-guarded entries in the Master Data menu", () => {
+  it("puts the masters in Master Data and the company and settings in Pengaturan", () => {
     const menu = buildMenu(masterdataRoutes);
     const group = menu.find((item) => item.label === "Master Data");
 
@@ -53,7 +53,6 @@ describe("masterdata routes", () => {
       PATHS.masterdata.racks.list,
       PATHS.masterdata.contacts.list,
       PATHS.masterdata.taxRules.list,
-      PATHS.masterdata.companies.list,
     ]);
     expect(group?.items.map((item) => item.label)).toEqual([
       "Produk",
@@ -63,8 +62,10 @@ describe("masterdata routes", () => {
       "Rak",
       "Kontak",
       "Aturan pajak",
-      "Perusahaan",
     ]);
+    const settings = menu.find((item) => item.label === "Pengaturan");
+    expect(settings?.items.map((item) => item.label)).toEqual(["Perusahaan", "Umum"]);
+    expect(settings?.items.every((item) => item.permission?.endsWith(".read"))).toBe(true);
     expect(group?.items.every((item) => item.permission?.endsWith(".read"))).toBe(true);
   });
 
@@ -72,7 +73,7 @@ describe("masterdata routes", () => {
     const hasPermission = (permission: string) => READ_PERMISSIONS.includes(permission);
     const menu = filterMenu(buildMenu(masterdataRoutes), hasPermission);
 
-    expect(menu.find((item) => item.label === "Master Data")?.items).toHaveLength(8);
+    expect(menu.find((item) => item.label === "Master Data")?.items).toHaveLength(7);
     expect(filterMenu(buildMenu(masterdataRoutes), () => false)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { moneyFinal, moneyFromApi, moneyFromTyped } from "./moneyText";
+import { decimalFromApi, decimalFromTyped, INTEGER_SPEC, moneyFinal, moneyFromApi, moneyFromTyped } from "./moneyText";
 
 describe("moneyFromTyped", () => {
   it("groups thousands while typing and keeps the API value plain", () => {
@@ -41,5 +41,12 @@ describe("moneyFromApi and moneyFinal", () => {
     expect(moneyFinal("5000", false)).toEqual({ display: "5.000,00", value: "5000.00" });
     expect(moneyFinal("", false)).toEqual({ display: "0,00", value: "0.00" });
     expect(moneyFinal("", true)).toEqual({ display: "", value: "" });
+  });
+});
+
+describe("a whole count", () => {
+  it("ignores a comma and shows an API number as it is", () => {
+    expect(decimalFromTyped("9,5", INTEGER_SPEC)).toEqual({ display: "95", value: "95" });
+    expect(decimalFromApi("90", INTEGER_SPEC)).toEqual({ display: "90", value: "90" });
   });
 });
