@@ -254,7 +254,7 @@ export interface paths {
         put?: never;
         /**
          * Create a product with its units
-         * @description Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors, each referring to an active unit of the unit master (unitId) used once per product (UNIT_NOT_FOUND, UNIT_INACTIVE, UNIT_NAME_DUPLICATE). categoryIds holds at most 3 active categories (PRODUCT_CATEGORY_NOT_FOUND, PRODUCT_CATEGORY_INACTIVE, PRODUCT_CATEGORY_LIMIT_EXCEEDED). A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
+         * @description Creates the product and its unit set in one transaction. The SKU is trimmed and uppercased and must be unique across the installation. The units must contain exactly one smallest unit (conversion factor 1) with whole, strictly increasing factors, each referring to an active unit of the unit master (unitId) used once per product (UNIT_NOT_FOUND, UNIT_INACTIVE, UNIT_NAME_DUPLICATE). categoryIds holds at most 3 active categories (PRODUCT_CATEGORY_NOT_FOUND, PRODUCT_CATEGORY_INACTIVE, PRODUCT_CATEGORY_LIMIT_EXCEEDED). rackId must be an active rack of the company (RACK_NOT_FOUND, RACK_INACTIVE); absent means no rack. A controlled drug class forces requiresPrescription. Every unit's selling price must not exceed HET times its conversion factor.
          */
         post: operations["CreateProduct"];
         delete?: never;
@@ -274,7 +274,7 @@ export interface paths {
         get: operations["GetProduct"];
         /**
          * Update a product and replace its unit set
-         * @description Full replace of the editable fields, the unit set, and the category set (an absent categoryIds clears it). A category or unit that is inactive is accepted only when the product already has it. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED).
+         * @description Full replace of the editable fields, the unit set, and the category set (an absent categoryIds clears it). A category or unit that is inactive is accepted only when the product already has it. Deactivating a product sets isSold false; a product is never deleted. The smallest unit cannot change or be removed once the product has stock movements (SMALLEST_UNIT_LOCKED). An absent rackId clears the rack; a new rackId must be active (RACK_NOT_FOUND, RACK_INACTIVE).
          */
         put: operations["UpdateProduct"];
         post?: never;
@@ -373,6 +373,102 @@ export interface paths {
          * @description Full replace of the name and the active flag (UNIT_NAME_TAKEN, 409 for a duplicate name; UNIT_NOT_FOUND, 404). Renaming keeps every link to products. A unit is deactivated, never deleted; deactivating it does not remove it from products that already have it.
          */
         put: operations["UpdateUnit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/warehouses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List warehouses
+         * @description One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter. isDefault is returned but cannot be set through the API.
+         */
+        get: operations["ListWarehouses"];
+        put?: never;
+        /**
+         * Create a warehouse
+         * @description The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (WAREHOUSE_NAME_TAKEN, 409). headName is optional, 0 to 80 characters; empty or absent means none. isDefault is read-only; the default is seeded per company and changed only in application code or a migration.
+         */
+        post: operations["CreateWarehouse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/warehouses/{warehouseId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one warehouse
+         * @description A missing warehouse, or one of another company, is WAREHOUSE_NOT_FOUND (404).
+         */
+        get: operations["GetWarehouse"];
+        /**
+         * Update a warehouse
+         * @description Full replace of the name, headName, and active flag (WAREHOUSE_NAME_TAKEN, 409; WAREHOUSE_NOT_FOUND, 404). isDefault is read-only and is not accepted. Deactivating the default warehouse is rejected with DEFAULT_WAREHOUSE_REQUIRED (422); change the default only in application code or a migration. A warehouse is deactivated, never deleted.
+         */
+        put: operations["UpdateWarehouse"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/racks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List racks
+         * @description One page ordered by name, case-insensitively. search matches the name. A filter that is absent means no filter. A rack has no relation to a warehouse.
+         */
+        get: operations["ListRacks"];
+        put?: never;
+        /**
+         * Create a rack
+         * @description The name is trimmed, 1 to 60 characters, and unique per company case-insensitively (RACK_NAME_TAKEN, 409). A rack has no warehouse field.
+         */
+        post: operations["CreateRack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ms/racks/{rackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read one rack
+         * @description A missing rack, or one of another company, is RACK_NOT_FOUND (404).
+         */
+        get: operations["GetRack"];
+        /**
+         * Update a rack
+         * @description Full replace of the name and the active flag (RACK_NAME_TAKEN, 409 for a duplicate name; RACK_NOT_FOUND, 404). Renaming keeps every product assignment. A rack is deactivated, never deleted; deactivating it does not remove it from products that already have it.
+         */
+        put: operations["UpdateRack"];
         post?: never;
         delete?: never;
         options?: never;
@@ -697,7 +793,8 @@ export interface components {
             dosageForm?: string;
             /** @description The product's categories, ordered by name; may be empty */
             categories: components["schemas"]["ProductCategoryRef"][];
-            rack?: string;
+            /** @description The product's rack (id and name); absent when it has none */
+            rack?: components["schemas"]["RackRef"];
             isSold: boolean;
             /** @description NIE (nomor izin edar) */
             registrationNumber?: string;
@@ -734,7 +831,11 @@ export interface components {
             dosageForm?: string;
             /** @description Categories from the category master; at most 3, active, absent means none */
             categoryIds?: string[];
-            rack?: string;
+            /**
+             * Format: uuid
+             * @description An active rack of the company (RACK_NOT_FOUND, RACK_INACTIVE); absent means none
+             */
+            rackId?: string;
             isSold: boolean;
             registrationNumber?: string;
             indication?: string;
@@ -764,7 +865,11 @@ export interface components {
             dosageForm?: string;
             /** @description Categories from the category master; at most 3, active, absent means none */
             categoryIds?: string[];
-            rack?: string;
+            /**
+             * Format: uuid
+             * @description An active rack of the company (RACK_NOT_FOUND, RACK_INACTIVE); absent means none
+             */
+            rackId?: string;
             isSold: boolean;
             registrationNumber?: string;
             indication?: string;
@@ -830,6 +935,71 @@ export interface components {
         };
         UnitList: {
             items: components["schemas"]["Unit"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        Warehouse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Kepala gudang; absent when not set */
+            headName?: string;
+            isActive: boolean;
+            /** @description Read-only. Seeded per company and changed only in application code or a migration, never through this API. */
+            isDefault: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        CreateWarehouseRequest: {
+            /** @description Trimmed by the server; unique per company, case-insensitively */
+            name: string;
+            /** @description Kepala gudang; trimmed by the server; empty or absent means none */
+            headName?: string;
+        };
+        /** @description Full replace of the name, headName, and active flag. isDefault is read-only and is not accepted. */
+        UpdateWarehouseRequest: {
+            name: string;
+            /** @description Empty or absent clears the head */
+            headName?: string;
+            isActive: boolean;
+        };
+        WarehouseList: {
+            items: components["schemas"]["Warehouse"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
+        Rack: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            isActive: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            /** Format: date-time */
+            updatedAt: string;
+            updatedBy?: components["schemas"]["UserRef"];
+        };
+        RackRef: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CreateRackRequest: {
+            /** @description Trimmed by the server; unique per company, case-insensitively */
+            name: string;
+        };
+        /** @description Full replace of the name and the active flag. */
+        UpdateRackRequest: {
+            name: string;
+            isActive: boolean;
+        };
+        RackList: {
+            items: components["schemas"]["Rack"][];
             /** @description Opaque cursor for the next page; absent on the last page */
             nextCursor?: string;
         };
@@ -975,6 +1145,8 @@ export interface components {
         ProductId: string;
         ProductCategoryId: string;
         UnitId: string;
+        WarehouseId: string;
+        RackId: string;
         ContactId: string;
         TaxRuleId: string;
         CompanyId: string;
@@ -1389,6 +1561,8 @@ export interface operations {
                 isSold?: boolean;
                 /** @description Only products that have this category */
                 categoryId?: string;
+                /** @description Only products that have this rack */
+                rackId?: string;
             };
             header?: never;
             path?: never;
@@ -1684,6 +1858,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Unit"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListWarehouses: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of warehouses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarehouseList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created warehouse */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Warehouse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouseId: components["parameters"]["WarehouseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The warehouse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Warehouse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateWarehouse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                warehouseId: components["parameters"]["WarehouseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWarehouseRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated warehouse */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Warehouse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListRacks: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                search?: string;
+                isActive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of racks */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RackList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateRack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRackRequest"];
+            };
+        };
+        responses: {
+            /** @description Created rack */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rack"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetRack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rackId: components["parameters"]["RackId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rack */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rack"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    UpdateRack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rackId: components["parameters"]["RackId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRackRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated rack */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rack"];
                 };
             };
             default: components["responses"]["Error"];

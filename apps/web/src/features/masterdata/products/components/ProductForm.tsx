@@ -4,7 +4,7 @@ import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { PATHS } from "@/paths";
-import type { DrugClass, ProductCategory, TaxRule, Unit } from "@/shared/api/types";
+import type { DrugClass, ProductCategory, Rack, TaxRule, Unit } from "@/shared/api/types";
 import { isApiError } from "@/shared/apiClient";
 import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { FormToolbar } from "@/shared/components/FormToolbar";
@@ -56,6 +56,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   minStock: "Stok minimum tidak valid. Periksa isian ini.",
   maxStock: "Stok maksimal tidak valid. Periksa isian ini.",
   buyPeriodDays: "Periode beli tidak valid. Periksa isian ini.",
+  rackId: "Rak tidak valid. Pilih rak lain.",
 };
 
 export type ProductFormProps = {
@@ -70,6 +71,9 @@ export type ProductFormProps = {
    */
   categoryOptions: MasterOption[];
   unitOptions: MasterOption[];
+  /** Every entry of the rack master, inactive ones included: the product keeps
+   *  a rack it already has even if it was deactivated since. */
+  rackOptions?: MasterOption[];
   /** The "+" next to a select; each call is present only when the user may write that master. */
   quickAdd?: ProductFormQuickAdd;
   defaultValues: ProductFormValues;
@@ -93,6 +97,7 @@ export function ProductForm({
   taxRules,
   categoryOptions,
   unitOptions,
+  rackOptions = [],
   quickAdd,
   defaultValues,
   onSubmit,
@@ -106,8 +111,9 @@ export function ProductForm({
   // The entry saved by a quick-add is selectable at once, before the master list is refreshed.
   const [addedCategories, setAddedCategories] = useState<MasterOption[]>([]);
   const [addedUnits, setAddedUnits] = useState<MasterOption[]>([]);
+  const [addedRacks, setAddedRacks] = useState<MasterOption[]>([]);
   // Which quick-add dialog is open; a unit one remembers the row that asked for it.
-  const [quickAddDialog, setQuickAddDialog] = useState<{ kind: "category" } | { kind: "unit"; row: number } | null>(
+  const [quickAddDialog, setQuickAddDialog] = useState<{ kind: "category" } | { kind: "unit"; row: number } | { kind: "rack" } | null>(
     null,
   );
   const formRef = useRef<HTMLFormElement>(null);
@@ -166,6 +172,7 @@ export function ProductForm({
   const categoryIds = watch("categoryIds");
   const allCategories = useMemo(() => mergeOptions(categoryOptions, addedCategories), [categoryOptions, addedCategories]);
   const allUnits = useMemo(() => mergeOptions(unitOptions, addedUnits), [unitOptions, addedUnits]);
+  const allRacks = useMemo(() => mergeOptions(rackOptions, addedRacks), [rackOptions, addedRacks]);
   const nameOfUnit = (unitId: string) => allUnits.find((option) => option.id === unitId)?.name ?? "";
   const unitNames = units.map((unit) => nameOfUnit(unit.unitId));
   const smallestName =
@@ -297,6 +304,11 @@ export function ProductForm({
     // so the row is set to the new unit by the effect below, after that render, never here.
     pendingUnit.current = { row, id: saved.id };
     setAddedUnits((current) => [...current, { id: saved.id, name: saved.name, isActive: saved.isActive }]);
+  };
+
+  const onRackSaved = (saved: Rack) => {
+    setAddedRacks((current) => [...current, { id: saved.id, name: saved.name, isActive: saved.isActive }]);
+    setValue("rackId", saved.id, { shouldDirty: true, shouldValidate: true });
   };
 
   // The quick-add dialogs sit beside the form, not inside it: a dialog draws into the body, but React
@@ -787,10 +799,39 @@ export function ProductForm({
                   {...register("registrationNumber")}
                 />
               </div>
-              <div>
-                <Label htmlFor="product-rack">Rak</Label>
-                <Input id="product-rack" className="mt-1" disabled={readOnly} {...register("rack")} />
-                <FieldHint>Penanda lokasi, bukan lokasi stok.</FieldHint>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <Label htmlFor="product-rack">Rak</Label>
+                  <Select
+                    id="product-rack"
+                    className="mt-1"
+                    disabled={readOnly}
+                    aria-invalid={Boolean(errors.rackId) || undefined}
+                    aria-describedby={
+                      errors.rackId ? "product-rack-error" : undefined
+                    }
+                    {...register("rackId")}
+                  >
+                    <option value="">Tidak ada rak</option>
+                    {allRacks.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.isActive ? option.name : `${option.name} (nonaktif)`}
+                      </option>
+                    ))}
+                  </Select>
+                  {errors.rackId ? (
+                    <FieldError id="product-rack-error">{errors.rackId.message}</FieldError>
+                  ) : (
+                    <FieldHint>Penanda lokasi, bukan lokasi stok.</FieldHint>
+                  )}
+                </div>
+                {quickAdd?.rack ? (
+                  <QuickAddButton
+                    noun="rak"
+                    disabled={readOnly}
+                    onClick={() => setQuickAddDialog({ kind: "rack" })}
+                  />
+                ) : undefined}
               </div>
               <div className="sm:col-span-2 xl:col-span-3">
                 <Label htmlFor="product-indication">Indikasi</Label>
@@ -853,6 +894,18 @@ export function ProductForm({
         historyEntity="unit"
         save={(values) => quickAdd.unit!(values)}
         onSaved={(saved) => quickAddDialog?.kind === "unit" && onUnitSaved(saved, quickAddDialog.row)}
+      />
+    )}
+    {quickAdd?.rack && (
+      <MasterDialog<Rack>
+        open={quickAddDialog?.kind === "rack"}
+        onClose={() => setQuickAddDialog(null)}
+        noun="rak"
+        hintNoun="rak"
+        nameTakenCode="RACK_NAME_TAKEN"
+        historyEntity="rack"
+        save={(values) => quickAdd.rack!(values)}
+        onSaved={onRackSaved}
       />
     )}
     </>

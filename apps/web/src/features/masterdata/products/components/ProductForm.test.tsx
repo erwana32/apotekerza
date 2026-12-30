@@ -34,6 +34,11 @@ const CATEGORY_OPTIONS: MasterOption[] = [
   { id: "c-lama", name: "Kategori Lama", isActive: false },
 ];
 
+const RACK_OPTIONS: MasterOption[] = [
+  { id: "r-utama", name: "Rak Utama", isActive: true },
+  { id: "r-samping", name: "Rak Samping", isActive: false },
+];
+
 const TAX_RULES = [{ id: "t1", name: "PPN 11%", ratePercent: "11.00", isActive: true, createdAt: "", updatedAt: "" }];
 
 function renderForm(
@@ -48,6 +53,7 @@ function renderForm(
       taxRules={TAX_RULES}
       categoryOptions={CATEGORY_OPTIONS}
       unitOptions={UNIT_OPTIONS}
+      rackOptions={RACK_OPTIONS}
       defaultValues={{ ...defaultProductFormValues, ...overrides }}
       onSubmit={onSubmit}
       {...extra}

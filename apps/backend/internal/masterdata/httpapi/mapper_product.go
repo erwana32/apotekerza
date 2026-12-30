@@ -23,7 +23,6 @@ func toAPIProduct(p domain.Product) gen.Product {
 		BuyPeriodDays:        p.BuyPeriodDays,
 		ActiveIngredient:     p.ActiveIngredient,
 		DosageForm:           p.DosageForm,
-		Rack:                 p.Rack,
 		IsSold:               p.IsSold,
 		RegistrationNumber:   p.RegistrationNumber,
 		Indication:           p.Indication,
@@ -34,6 +33,12 @@ func toAPIProduct(p domain.Product) gen.Product {
 		CreatedBy:            toAPIUserRef(p.CreatedBy),
 		UpdatedAt:            p.UpdatedAt,
 		UpdatedBy:            toAPIUserRef(p.UpdatedBy),
+	}
+	if p.Rack != nil {
+		result.Rack = &gen.RackRef{
+			Id:   openapi_types.UUID(p.Rack.ID),
+			Name: p.Rack.Name,
+		}
 	}
 	if p.DrugClass != nil {
 		class := gen.DrugClass(*p.DrugClass)

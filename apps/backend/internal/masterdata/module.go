@@ -21,6 +21,9 @@ type (
 	Product       = domain.Product
 	ProductUnit   = domain.ProductUnit
 	CategoryRef   = domain.CategoryRef
+	Warehouse     = domain.Warehouse
+	Rack          = domain.Rack
+	RackRef       = domain.RackRef
 	Contact       = domain.Contact
 	TaxRule       = domain.TaxRule
 	Company       = domain.Company
@@ -44,8 +47,8 @@ func New(service *app.Service) *Module {
 	return &Module{service: service}
 }
 
-// GetProduct returns one product with its units (names read from the unit master)
-// and its categories (ids and names).
+// GetProduct returns one product with its units (names read from the unit master),
+// its categories (ids and names), and its rack (id and name, or absent).
 func (m *Module) GetProduct(ctx context.Context, productID uuid.UUID) (Product, error) {
 	return m.service.GetProduct(ctx, productID)
 }
@@ -74,6 +77,18 @@ func (m *Module) GetCompany(ctx context.Context, companyID uuid.UUID) (Company, 
 // GetTaxRule returns one VAT rule.
 func (m *Module) GetTaxRule(ctx context.Context, taxRuleID uuid.UUID) (TaxRule, error) {
 	return m.service.GetTaxRule(ctx, taxRuleID)
+}
+
+// GetWarehouse returns one warehouse of the company. The company scopes the
+// lookup, so a warehouse of another company is not found.
+func (m *Module) GetWarehouse(ctx context.Context, companyID, warehouseID uuid.UUID) (Warehouse, error) {
+	return m.service.GetWarehouse(ctx, companyID, warehouseID)
+}
+
+// GetRack returns one rack of the company. The company scopes the lookup, so a
+// rack of another company is not found.
+func (m *Module) GetRack(ctx context.Context, companyID, rackID uuid.UUID) (Rack, error) {
+	return m.service.GetRack(ctx, companyID, rackID)
 }
 
 // Service returns the underlying service for this module's own HTTP layer. It

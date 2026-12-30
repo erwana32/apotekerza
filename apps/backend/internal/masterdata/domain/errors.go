@@ -151,6 +151,31 @@ var ErrPriceExceedsHET = newError("PRICE_EXCEEDS_HET", http.StatusUnprocessableE
 // already has stock movements would change.
 var ErrSmallestUnitLocked = newError("SMALLEST_UNIT_LOCKED", http.StatusConflict, "the smallest unit cannot change once the product has stock movements", nil)
 
+// ErrWarehouseNotFound is returned when the warehouse does not exist or belongs
+// to another company.
+var ErrWarehouseNotFound = newError("WAREHOUSE_NOT_FOUND", http.StatusNotFound, "warehouse not found", nil)
+
+// ErrWarehouseNameTaken is returned when another warehouse of the company uses
+// the name (case-insensitively).
+var ErrWarehouseNameTaken = newError("WAREHOUSE_NAME_TAKEN", http.StatusConflict, "warehouse name already exists", nil)
+
+// ErrDefaultWarehouseRequired is returned when a code path deactivates or clears
+// the company's default warehouse. The default is changed only in application
+// code or a migration, in one transaction.
+var ErrDefaultWarehouseRequired = newError("DEFAULT_WAREHOUSE_REQUIRED", http.StatusUnprocessableEntity, "the default warehouse must stay active", nil)
+
+// ErrRackNotFound is returned when the rack does not exist or belongs to another
+// company.
+var ErrRackNotFound = newError("RACK_NOT_FOUND", http.StatusNotFound, "rack not found", nil)
+
+// ErrRackNameTaken is returned when another rack of the company uses the name
+// (case-insensitively).
+var ErrRackNameTaken = newError("RACK_NAME_TAKEN", http.StatusConflict, "rack name already exists", nil)
+
+// ErrRackInactive is returned when an inactive rack would be newly assigned to
+// a product.
+var ErrRackInactive = newError("RACK_INACTIVE", http.StatusUnprocessableEntity, "an inactive rack cannot be assigned to a product", nil)
+
 // ErrInternal wraps an unexpected failure. The handler maps it to
 // INTERNAL_ERROR without exposing the cause.
 var ErrInternal = newError("INTERNAL_ERROR", http.StatusInternalServerError, "internal error", nil)

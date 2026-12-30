@@ -84,7 +84,7 @@ export const productFormSchema = z
     categoryIds: z
       .array(z.string())
       .max(MAX_CATEGORIES, `Satu produk paling banyak punya ${MAX_CATEGORIES} kategori.`),
-    rack: z.string(),
+    rackId: z.string(),
     isSold: z.boolean(),
     registrationNumber: z.string(),
     indication: z.string(),
@@ -189,7 +189,7 @@ export const defaultProductFormValues: ProductFormValues = {
   activeIngredient: "",
   dosageForm: "",
   categoryIds: [],
-  rack: "",
+  rackId: "",
   isSold: true,
   registrationNumber: "",
   indication: "",
@@ -217,7 +217,7 @@ export function toProductRequest(values: ProductFormValues): CreateProductReques
     activeIngredient: values.activeIngredient || undefined,
     dosageForm: values.dosageForm || undefined,
     categoryIds: values.categoryIds,
-    rack: values.rack || undefined,
+    rackId: values.rackId || undefined,
     isSold: values.isSold,
     registrationNumber: values.registrationNumber || undefined,
     indication: values.indication || undefined,

@@ -74,10 +74,12 @@ export type MasterCopy = {
 export type MasterListPageProps<T extends MasterEntry> = {
   copy: MasterCopy;
   useList: (params: MasterListParams) => MasterListQuery<T>;
-  useCreate: () => { mutateAsync: (body: { name: string }) => Promise<T> };
+  useCreate: () => { mutateAsync: (body: { name: string; headName?: string }) => Promise<T> };
   useUpdate: () => {
-    mutateAsync: (variables: { id: string; body: { name: string; isActive: boolean } }) => Promise<T>;
+    mutateAsync: (variables: { id: string; body: { name: string; headName?: string; isActive: boolean } }) => Promise<T>;
   };
+  /** Gudang's optional kepala gudang field, shown in the shared master dialog. */
+  extraField?: { label: string; hint: string };
 };
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -96,6 +98,7 @@ export function MasterListPage<T extends MasterEntry>({
   useList,
   useCreate,
   useUpdate,
+  extraField,
 }: MasterListPageProps<T>) {
   const { hasPermission } = useAuth();
   const canWrite = hasPermission(copy.writePermission);
@@ -137,10 +140,18 @@ export function MasterListPage<T extends MasterEntry>({
     );
   };
 
-  const save = (values: MasterFormValues, entry: T | undefined): Promise<T> =>
-    entry
-      ? update.mutateAsync({ id: entry.id, body: { name: values.name, isActive: values.isActive } })
-      : create.mutateAsync({ name: values.name });
+  const save = (values: MasterFormValues, entry: T | undefined): Promise<T> => {
+    const updateBody: { name: string; headName?: string; isActive: boolean } = {
+      name: values.name,
+      isActive: values.isActive,
+    };
+    if (values.headName) updateBody.headName = values.headName;
+    const createBody: { name: string; headName?: string } = { name: values.name };
+    if (values.headName) createBody.headName = values.headName;
+    return entry
+      ? update.mutateAsync({ id: entry.id, body: updateBody })
+      : create.mutateAsync(createBody);
+  };
 
   const createButton = (variant: "primary" | "secondary") => (
     <PermissionGate permission={copy.writePermission}>
@@ -256,6 +267,7 @@ export function MasterListPage<T extends MasterEntry>({
         hintNoun={copy.hintNoun}
         nameTakenCode={copy.nameTakenCode}
         historyEntity={copy.historyEntity}
+        extraField={extraField}
         entry={dialog && dialog.mode !== "create" ? dialog.entry : undefined}
         readOnly={dialog?.mode === "view"}
         save={save}

@@ -428,3 +428,252 @@ func unitInputsOf(product domain.Product) []app.ProductUnitInput {
 	}
 	return inputs
 }
+
+// withRack returns a valid product input that carries the given rack.
+func withRack(t *testing.T, code string, rackID uuid.UUID) app.ProductInput {
+	t.Helper()
+	in := productInput(t, code)
+	in.RackID = &rackID
+	return in
+}
+
+func TestCreateProduct_StoresTheRackFromTheMaster(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	rack := mustRack(t, service, actor, "Rak A1")
+
+	created, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0001", rack.ID))
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if created.Rack == nil || created.Rack.ID != rack.ID || created.Rack.Name != "Rak A1" {
+		t.Fatalf("rack = %+v, want the id and the name of the master", created.Rack)
+	}
+
+	stored, err := service.GetProduct(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if stored.Rack == nil || stored.Rack.Name != "Rak A1" {
+		t.Fatalf("stored rack = %+v, want Rak A1", stored.Rack)
+	}
+
+	// The history shows the rack by name.
+	events := auditEvents(t, pool, domain.EntityProduct, created.ID)
+	entry, ok := events[0].Changes["rackName"].(map[string]any)
+	if !ok {
+		t.Fatalf("create changes = %v, want rackName", events[0].Changes)
+	}
+	if entry["to"] != "Rak A1" {
+		t.Fatalf("rackName to = %v, want Rak A1", entry["to"])
+	}
+}
+
+func TestCreateProduct_RackRules(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	other := otherCompanyActor(t, pool)
+
+	inactive := mustRack(t, service, actor, "Rak Lama")
+	if _, err := service.UpdateRack(ctx, actor, inactive.ID, app.MasterInput{
+		Name: inactive.Name, IsActive: false,
+	}); err != nil {
+		t.Fatalf("deactivate rack: %v", err)
+	}
+	foreign := mustRack(t, service, other, "Rak Milik Lain")
+
+	tests := []struct {
+		name     string
+		rackID   uuid.UUID
+		wantCode string
+	}{
+		{"an unknown rack", newID(t), "RACK_NOT_FOUND"},
+		{"a rack of another company", foreign.ID, "RACK_NOT_FOUND"},
+		{"an inactive rack is not newly assigned", inactive.ID, "RACK_INACTIVE"},
+	}
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			in := productInput(t, "OBT-010"+string(rune('0'+i)))
+			in.RackID = &tt.rackID
+			_, err := service.CreateProduct(ctx, actor, in)
+			wantCode(t, err, tt.wantCode)
+		})
+	}
+	// A rejected request stored nothing: no product, so no half-saved links.
+	if got := productCount(t, service); got != 0 {
+		t.Fatalf("products = %d, want 0 after rejected requests", got)
+	}
+}
+
+func TestUpdateProduct_ReplacesAndClearsTheRack(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	first := mustRack(t, service, actor, "Rak A1")
+	second := mustRack(t, service, actor, "Rak B2")
+
+	created, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0001", first.ID))
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	in := withRack(t, "OBT-0001", second.ID)
+	in.Units = unitInputsOf(created)
+	updated, err := service.UpdateProduct(ctx, actor, created.ID, in)
+	if err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	if updated.Rack == nil || updated.Rack.ID != second.ID {
+		t.Fatalf("rack = %+v, want the new rack", updated.Rack)
+	}
+	stored, _ := service.GetProduct(ctx, created.ID)
+	if stored.Rack == nil || stored.Rack.Name != "Rak B2" {
+		t.Fatalf("stored rack = %+v, want Rak B2", stored.Rack)
+	}
+
+	events := auditEvents(t, pool, domain.EntityProduct, created.ID)
+	entry, ok := events[len(events)-1].Changes["rackName"].(map[string]any)
+	if !ok {
+		t.Fatalf("update changes = %v, want rackName", events[len(events)-1].Changes)
+	}
+	if entry["from"] != "Rak A1" || entry["to"] != "Rak B2" {
+		t.Fatalf("rackName change = %v, want Rak A1 -> Rak B2", entry)
+	}
+
+	// No rack at all clears it.
+	clear := productInput(t, "OBT-0001")
+	clear.Units = unitInputsOf(created)
+	cleared, err := service.UpdateProduct(ctx, actor, created.ID, clear)
+	if err != nil || cleared.Rack != nil {
+		t.Fatalf("clear = %+v, %v", cleared.Rack, err)
+	}
+	stored, _ = service.GetProduct(ctx, created.ID)
+	if stored.Rack != nil {
+		t.Fatalf("stored rack = %+v, want none", stored.Rack)
+	}
+}
+
+func TestUpdateProduct_AnInactiveRackStaysButCannotBeNewlyAssigned(t *testing.T) {
+	ctx := context.Background()
+	service, _, actor := newService(t)
+	held := mustRack(t, service, actor, "Rak Lama")
+	fresh := mustRack(t, service, actor, "Rak Baru")
+	other := mustRack(t, service, actor, "Rak Lain")
+
+	created, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0001", held.ID))
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := service.UpdateRack(ctx, actor, held.ID, app.MasterInput{
+		Name: held.Name, IsActive: false,
+	}); err != nil {
+		t.Fatalf("deactivate rack: %v", err)
+	}
+	if _, err := service.UpdateRack(ctx, actor, other.ID, app.MasterInput{
+		Name: other.Name, IsActive: false,
+	}); err != nil {
+		t.Fatalf("deactivate other rack: %v", err)
+	}
+
+	// The product still shows the inactive rack, and saving it unchanged works.
+	stored, _ := service.GetProduct(ctx, created.ID)
+	if stored.Rack == nil || stored.Rack.Name != "Rak Lama" {
+		t.Fatalf("stored rack = %+v, want Rak Lama", stored.Rack)
+	}
+	keep := withRack(t, "OBT-0001", held.ID)
+	keep.Units = unitInputsOf(created)
+	if _, err := service.UpdateProduct(ctx, actor, created.ID, keep); err != nil {
+		t.Fatalf("keeping an inactive rack the product already has: %v", err)
+	}
+
+	// Another inactive rack cannot be added.
+	add := withRack(t, "OBT-0001", other.ID)
+	add.Units = unitInputsOf(created)
+	_, err = service.UpdateProduct(ctx, actor, created.ID, add)
+	wantCode(t, err, "RACK_INACTIVE")
+
+	// Once removed, the inactive rack is no longer held, so it cannot return.
+	drop := withRack(t, "OBT-0001", fresh.ID)
+	drop.Units = unitInputsOf(created)
+	if _, err := service.UpdateProduct(ctx, actor, created.ID, drop); err != nil {
+		t.Fatalf("remove the inactive rack: %v", err)
+	}
+	back := withRack(t, "OBT-0001", held.ID)
+	back.Units = unitInputsOf(created)
+	_, err = service.UpdateProduct(ctx, actor, created.ID, back)
+	wantCode(t, err, "RACK_INACTIVE")
+}
+
+func TestUpdateProduct_RenamingARackKeepsTheLinkAndShowsTheNewName(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	rack := mustRack(t, service, actor, "Rak A1")
+
+	created, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0001", rack.ID))
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := service.UpdateRack(ctx, actor, rack.ID, app.MasterInput{
+		Name: "Rak A2", IsActive: true,
+	}); err != nil {
+		t.Fatalf("rename rack: %v", err)
+	}
+
+	// The link survives and every read shows the new name.
+	stored, _ := service.GetProduct(ctx, created.ID)
+	if stored.Rack == nil || stored.Rack.Name != "Rak A2" {
+		t.Fatalf("rack after rename = %+v, want Rak A2", stored.Rack)
+	}
+
+	// A later change of the product records the product's own change, not the
+	// rename of the master: the rack keeps the same id and name in the product.
+	in := withRack(t, "OBT-0001", rack.ID)
+	in.Units = unitInputsOf(created)
+	in.Name = "Paracetamol 500 mg Plus"
+	if _, err := service.UpdateProduct(ctx, actor, created.ID, in); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	events := auditEvents(t, pool, domain.EntityProduct, created.ID)
+	last := events[len(events)-1].Changes
+	if _, ok := last["rackName"]; ok {
+		t.Fatalf("update changes = %v, want no rack change", last)
+	}
+	if _, ok := last["name"]; !ok {
+		t.Fatalf("update changes = %v, want the name", last)
+	}
+}
+
+func TestListProducts_FiltersByRack(t *testing.T) {
+	ctx := context.Background()
+	service, _, actor := newService(t)
+	first := mustRack(t, service, actor, "Rak A1")
+	second := mustRack(t, service, actor, "Rak B2")
+
+	withFirst, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0001", first.ID))
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := service.CreateProduct(ctx, actor, withRack(t, "OBT-0002", second.ID)); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0003")); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	page, err := service.ListProducts(ctx, app.ListProductsInput{Limit: 10, RackID: &first.ID})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != withFirst.ID {
+		t.Fatalf("rack filter = %+v, %v; want only %s", page.Items, err, withFirst.ID)
+	}
+	if page.Items[0].Rack == nil || page.Items[0].Rack.Name != "Rak A1" {
+		t.Fatalf("filtered product rack = %+v, want Rak A1", page.Items[0].Rack)
+	}
+
+	page, err = service.ListProducts(ctx, app.ListProductsInput{Limit: 10, RackID: &second.ID})
+	if err != nil || len(page.Items) != 1 {
+		t.Fatalf("second rack filter = %d products, %v; want 1", len(page.Items), err)
+	}
+
+	all, err := service.ListProducts(ctx, app.ListProductsInput{Limit: 10})
+	if err != nil || len(all.Items) != 3 {
+		t.Fatalf("unfiltered = %d products, %v; want 3", len(all.Items), err)
+	}
+}

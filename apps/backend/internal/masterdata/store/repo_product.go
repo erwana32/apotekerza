@@ -53,7 +53,7 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (domain.Prod
 	if err != nil {
 		return domain.Product{}, fmt.Errorf("store: get product by id: %w", err)
 	}
-	return productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName), nil
+	return productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName), nil
 }
 
 // ListProducts returns one page of products ordered by code. The caller passes
@@ -66,7 +66,7 @@ func (q *Queries) ListProducts(ctx context.Context, params gen.ListProductsParam
 	}
 	products := make([]domain.Product, 0, len(rows))
 	for _, row := range rows {
-		products = append(products, productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName))
+		products = append(products, productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName))
 	}
 	return products, nil
 }
@@ -84,7 +84,7 @@ func (q *Queries) InsertProduct(ctx context.Context, params gen.InsertProductPar
 	if err != nil {
 		return domain.Product{}, fmt.Errorf("store: insert product: %w", err)
 	}
-	return productFromRow(row, nil, nil), nil
+	return productFromRow(row, nil, nil, nil), nil
 }
 
 // UpdateProduct writes every editable column and returns the stored row. A
@@ -103,7 +103,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, params gen.UpdateProductPar
 	if err != nil {
 		return domain.Product{}, fmt.Errorf("store: update product: %w", err)
 	}
-	return productFromRow(row, nil, nil), nil
+	return productFromRow(row, nil, nil, nil), nil
 }
 
 // ProductHasStockMovements reports whether the product already has stock
@@ -120,7 +120,14 @@ func (q *Queries) ProductHasStockMovements(ctx context.Context, productID uuid.U
 // productFromRow converts a stored row to the domain type. Numeric columns are
 // exact decimals; a NULL amount stays nil. The actor display names are empty on
 // a write: the service fills them from the session that performed the change.
-func productFromRow(row gen.MsProduct, createdByName, updatedByName *string) domain.Product {
+func productFromRow(row gen.MsProduct, createdByName, updatedByName, rackName *string) domain.Product {
+	var rack *domain.RackRef
+	if row.RackID != nil {
+		rack = &domain.RackRef{ID: *row.RackID}
+		if rackName != nil {
+			rack.Name = *rackName
+		}
+	}
 	return domain.Product{
 		ID:                   row.ID,
 		Code:                 row.Code,
@@ -139,7 +146,7 @@ func productFromRow(row gen.MsProduct, createdByName, updatedByName *string) dom
 		BuyPeriodDays:        int(row.BuyPeriodDays),
 		ActiveIngredient:     row.ActiveIngredient,
 		DosageForm:           row.DosageForm,
-		Rack:                 row.Rack,
+		Rack:                 rack,
 		IsSold:               row.IsSold,
 		RegistrationNumber:   row.RegistrationNumber,
 		Indication:           row.Indication,

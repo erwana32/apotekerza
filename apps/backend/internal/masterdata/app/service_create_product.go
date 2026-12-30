@@ -50,6 +50,10 @@ func (s *Service) CreateProduct(ctx context.Context, actor Actor, in ProductInpu
 			return err
 		}
 		product.Categories = categories
+		product.Rack, err = resolveProductRack(ctx, queries, actor.CompanyID, in.RackID, nil)
+		if err != nil {
+			return err
+		}
 
 		created, err := queries.InsertProduct(ctx, insertProductParams(product, actor.userID()))
 		if err != nil {

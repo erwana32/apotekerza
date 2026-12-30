@@ -44,11 +44,13 @@ type ProductInput struct {
 	BuyPeriodDays        int
 	ActiveIngredient     *string
 	DosageForm           *string
-	Rack                 *string
-	IsSold               bool
-	RegistrationNumber   *string
-	Indication           *string
-	Notes                *string
+	// RackID is the rack to assign; nil clears it. The id and name are resolved
+	// from the rack master inside the transaction.
+	RackID             *uuid.UUID
+	IsSold             bool
+	RegistrationNumber *string
+	Indication         *string
+	Notes              *string
 	// CategoryIDs is the full set of categories of the product (at most 3); an
 	// absent set clears them.
 	CategoryIDs []uuid.UUID
@@ -65,7 +67,6 @@ func (in ProductInput) normalized() ProductInput {
 	in.Barcode = optionalText(in.Barcode)
 	in.ActiveIngredient = optionalText(in.ActiveIngredient)
 	in.DosageForm = optionalText(in.DosageForm)
-	in.Rack = optionalText(in.Rack)
 	in.RegistrationNumber = optionalText(in.RegistrationNumber)
 	in.Indication = optionalText(in.Indication)
 	in.Notes = optionalText(in.Notes)
@@ -114,7 +115,6 @@ func (in ProductInput) toDomain(productID uuid.UUID) domain.Product {
 		BuyPeriodDays:        in.BuyPeriodDays,
 		ActiveIngredient:     in.ActiveIngredient,
 		DosageForm:           in.DosageForm,
-		Rack:                 in.Rack,
 		IsSold:               in.IsSold,
 		RegistrationNumber:   in.RegistrationNumber,
 		Indication:           in.Indication,
@@ -188,7 +188,7 @@ func insertProductParams(p domain.Product, by *uuid.UUID) gen.InsertProductParam
 		BuyPeriodDays:        int32(p.BuyPeriodDays),
 		ActiveIngredient:     p.ActiveIngredient,
 		DosageForm:           p.DosageForm,
-		Rack:                 p.Rack,
+		RackID:               rackID(p.Rack),
 		IsSold:               p.IsSold,
 		RegistrationNumber:   p.RegistrationNumber,
 		Indication:           p.Indication,
@@ -220,7 +220,7 @@ func updateProductParams(p domain.Product, by *uuid.UUID) gen.UpdateProductParam
 		BuyPeriodDays:        insert.BuyPeriodDays,
 		ActiveIngredient:     insert.ActiveIngredient,
 		DosageForm:           insert.DosageForm,
-		Rack:                 insert.Rack,
+		RackID:               insert.RackID,
 		IsSold:               insert.IsSold,
 		RegistrationNumber:   insert.RegistrationNumber,
 		Indication:           insert.Indication,
@@ -276,7 +276,7 @@ func productAuditChanges(before, after domain.Product) map[string]any {
 	diffOptional(changes, "activeIngredient", before.ActiveIngredient, after.ActiveIngredient)
 	diffOptional(changes, "dosageForm", before.DosageForm, after.DosageForm)
 	change(changes, "categories", categoryNames(before.Categories), categoryNames(after.Categories))
-	diffOptional(changes, "rack", before.Rack, after.Rack)
+	diffOptional(changes, "rackName", domain.RackName(before.Rack), domain.RackName(after.Rack))
 	change(changes, "isSold", before.IsSold, after.IsSold)
 	diffOptional(changes, "registrationNumber", before.RegistrationNumber, after.RegistrationNumber)
 	diffOptional(changes, "indication", before.Indication, after.Indication)
@@ -360,6 +360,14 @@ func drugClassText(class *domain.DrugClass) *string {
 	}
 	value := string(*class)
 	return &value
+}
+
+// rackID exposes the id of an optional product rack for the write params.
+func rackID(ref *domain.RackRef) *uuid.UUID {
+	if ref == nil {
+		return nil
+	}
+	return &ref.ID
 }
 
 // moneyDecimal exposes the exact decimal of an optional amount.

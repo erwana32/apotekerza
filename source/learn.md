@@ -332,7 +332,9 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt"'
  public | ms_products_categories | table | apotekerza
  public | ms_tax_rules           | table | apotekerza
  public | ms_units               | table | apotekerza
-(15 rows)
+ public | ms_racks               | table | apotekerza
+ public | ms_warehouses          | table | apotekerza
+(17 rows)
 ```
 
 Things to notice (they come straight from `docs/conventions/naming.md`):
@@ -368,10 +370,11 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select 
  20261201125000 | t
  20261203090000 | t
  20261203100000 | t
-(12 rows)
+ 20261205100000 | t
+(13 rows)
 ```
 
-The migrations from `20261201...` belong to Phase 1.4: the four `masterdata_create_*` tables, `identity_add_created_by_updated_by` (who created and last changed a user or group), and `identity_grant_masterdata_permissions` (gives the eight masterdata permissions to Administrator; they are `ms.*` now). The two from `20261203...` belong to Prompt 1.7. `20261203090000_platform_rename_table_prefixes` renames the `identity_...` and `masterdata_...` tables to `id_...` and `ms_...`, with their constraints, indexes, the audit-log trigger, and the stored permission names (`identity.user.read` becomes `id.user.read`, `masterdata.product.read` becomes `ms.product.read`). `20261203100000_masterdata_add_product_categories_and_units` creates the two masters and the link table, seeds the 20 starter units for every company, **copies the free-text categories and unit names that products already had into the masters** (two spellings of one name become one entry, with the first spelling kept), links every product, gives every product unit a `unit_id`, drops the old `category` and `unit_name` columns, and grants the four new permissions to Administrator. Both are one-way: their `Down` refuses to run, so take a backup (`docs/runbooks`) before you upgrade an installation that has real data. `make dev-up` applies them through the `migrate` service; you never run goose by hand.
+The migrations from `20261201...` belong to Phase 1.4: the four `masterdata_create_*` tables, `identity_add_created_by_updated_by` (who created and last changed a user or group), and `identity_grant_masterdata_permissions` (gives the eight masterdata permissions to Administrator; they are `ms.*` now). The two from `20261203...` belong to Prompt 1.7. `20261203090000_platform_rename_table_prefixes` renames the `identity_...` and `masterdata_...` tables to `id_...` and `ms_...`, with their constraints, indexes, the audit-log trigger, and the stored permission names (`identity.user.read` becomes `id.user.read`, `masterdata.product.read` becomes `ms.product.read`). `20261203100000_masterdata_add_product_categories_and_units` creates the two masters and the link table, seeds the 20 starter units for every company, **copies the free-text categories and unit names that products already had into the masters** (two spellings of one name become one entry, with the first spelling kept), links every product, gives every product unit a `unit_id`, drops the old `category` and `unit_name` columns, and grants the four new permissions to Administrator. Both are one-way: their `Down` refuses to run, so take a backup (`docs/runbooks`) before you upgrade an installation that has real data. `make dev-up` applies them through the `migrate` service; you never run goose by hand.`20261205100000_masterdata_add_warehouses_and_racks.sql` (Prompt 1.8) adds `ms_warehouses` (name, kepala gudang, active, default flag) and `ms_racks` (name, active only, no warehouse column), plus `rack_id` on `ms_products` (replacing the old free-text `rack` column). It seeds one default "Gudang Utama" per company and copies existing free-text rack names into the rack master. Like the others, its `Down` refuses to run.
 
 See the one pharmacy that the first masterdata migration seeded (the fixed id is the default company):
 
@@ -559,6 +562,47 @@ What to notice:
 - A product's `categories` come back as `[{id, name}]` ordered by name (an empty list when there are none), and each unit row carries `unitId` and `unitName`.
 - The permissions are `ms.category.read|write` and `ms.unit.read|write`. The product form needs both read permissions to fill its selects; a user who holds only `ms.product.read` can still open a product, because the detail shows what the product itself carries.
 
+### Warehouses and racks over the API (Prompt 1.8)
+
+**Not yet run.** These calls are written from `api/openapi.yaml` and `docs/modules/masterdata.md` and have been exercised by the integration tests, but not typed into a terminal for this guide. Sign in again first (see above), then:
+
+```sh
+# 1. List warehouses (a page of at most 100, with a cursor).
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/warehouses?limit=5'
+
+# 2. Create a warehouse (name and optional kepala gudang).
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"Gudang Utama","headName":"Budi Santoso","isActive":true}' \
+    http://localhost/api/v1/ms/warehouses
+
+# 3. List racks.
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/racks?limit=5'
+
+# 4. Create a rack (a name and nothing else; no warehouse column).
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' \
+    -d '{"name":"Rak A1","isActive":true}' \
+    http://localhost/api/v1/ms/racks
+
+# 5. Assign a rack to a product (rackId is the id from the rack master).
+$ curl -s -b cookies.txt -H 'Content-Type: application/json' -d '{
+    "code":"obt-0001","name":"Paracetamol 500 mg","productType":"drug",
+    "rackId":"<rack id from step 4>"
+}' http://localhost/api/v1/ms/products
+
+# 6. Filter products by rack.
+$ curl -s -b cookies.txt 'http://localhost/api/v1/ms/products?rackId=<rack id>'
+```
+
+What to notice:
+
+- A warehouse name is trimmed, 1 to 60 characters, and unique per company case-insensitively: create a duplicate name and you get `WAREHOUSE_NAME_TAKEN` (409); for a rack it is `RACK_NAME_TAKEN`.
+- An unknown rack id, or one of another company, is `RACK_NOT_FOUND` (404); an inactive rack cannot be newly assigned (`RACK_INACTIVE`, 422).
+- Clearing the rack is allowed: send `rackId` as absent or `null` in an update.
+- The product form needs `ms.rack.read` to fill the rack select; a quick-add "+" to create a new rack additionally needs `ms.rack.write`.
+- A product's `rack` comes back as `{id, name}` (absent when it has none), and `GET /api/v1/ms/products?rackId=<id>` filters products that have that rack.
+- The permissions are `ms.warehouse.read|write` and `ms.rack.read|write`. The rack filter on the product list is shown only to a user with `ms.rack.read`.
+- The default warehouse cannot be deactivated: trying to set `isActive: false` on it returns `DEFAULT_WAREHOUSE_REQUIRED` (422). There is no "Jadikan gudang utama" action and no default badge in the UI — changing the default is an application-code or migration operation.
+
 ### The same flow in the browser
 
 The tasks above have screens now. Open `http://localhost/login` and sign in with the Administrator you just created:
@@ -582,11 +626,13 @@ Open `http://localhost/login` in Chrome and sign in as the Administrator. The si
 | **Produk** | `/masterdata/products` | Master product list: server search by name, SKU, barcode, manufacturer, or active ingredient; filters Jenis, Golongan obat, Status (Dijual / Tidak dijual), and Kategori (only for a user who may read categories); the everyday columns on screen (the SKU is the small line under the name) and the rest under the table settings icon inside the search box (remembered in your browser; **Kembalikan bawaan** resets it); the header stays while you scroll; a pager at the bottom (10 to 200 rows per page); CSV export of loaded rows (always every column) and print. Each row has **Ubah** and a **⋮** menu with **Riwayat** and **Nonaktifkan**/**Aktifkan**. It is not the Product List of Phase 3. |
 | **Kategori produk** | `/masterdata/product-categories` | List of categories with server search and a Status filter, a pager, CSV export, and print. **Kategori produk baru**, **Ubah**, and **Lihat** open one dialog (no page of their own); see "Categories, units, and the product form" below. |
 | **Satuan** | `/masterdata/units` | The same screen for the unit master; the 20 starter units are already in the list. |
+| **Gudang** | `/masterdata/warehouses` | List of warehouses with server search and a Status filter, a pager, CSV export, and print. **Gudang baru**, **Ubah**, and **Lihat** open one dialog (no page of their own) with **Nama**, **Kepala gudang**, and an **Aktif** switch. Gudang has no default action and no default badge — the default warehouse is seeded per company and is read-only in the API. |
+| **Rak** | `/masterdata/racks` | List of racks with server search and a Status filter, a pager, CSV export, and print. **Rak baru**, **Ubah**, and **Lihat** open one dialog with **Nama** and an **Aktif** switch only; a rack has no relation to a warehouse. |
 | **Kontak** | `/masterdata/contacts` | List with server search and Pemasok/Pelanggan filters; PBF filters the rows already loaded. The form requires at least one role and allows PBF only for a supplier. |
 | **Aturan pajak** | `/masterdata/tax-rules` | List of tax rules with a decimal-string rate (0–100); empty list explains how to create the first rule. |
 | **Perusahaan / Apotek** | `/masterdata/companies` | Redirects to the detail of the company id from the session. The detail shows SIA, APJ, SIPA, STRA, address, phone, and email; the edit form changes them. No branch creation. |
 
-On **Produk baru** (`/masterdata/products/new`) and **Ubah**, the identity is always on screen: **Jenis**, **Nama**, **SKU** (with its generator), **Golongan obat**, **Kategori**, and the **Dijual** switch. Three tabs follow: **Satuan & harga** (every unit with its factor and its own selling price on one row, the reference cost, HET, and a **Lihat margin** switch that reveals cost, profit, margin and markup), **Pembelian & stok** (Pajak, **Lacak per batch**, minimum and maximum stock, purchase period), and **Detail** (Pabrik, Barcode, Zat aktif, Bentuk dan kekuatan, NIE, Rak, **Memerlukan resep**, Indikasi, Catatan lainnya). A complete minimal product needs no tab switch. Fields marked with a red * are required. The title and the tabs stay on screen while you scroll; **Batal**, **Simpan**, and **Belum disimpan** stay in the title row. A failed save opens the first tab with a problem and each tab shows how many fields need fixing. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a typed SKU is not overwritten. Deferred features (price tiers, online price, commission) are not drawn. On edit, the smallest unit becomes read-only after `SMALLEST_UNIT_LOCKED`. From 1280 px the edit and detail screens keep **Riwayat** in a panel beside the form (about two thirds and one third); below that it sits under the form. A new product uses the full width. The edit panel shows the latest 5 changes with **Lihat semua** for the whole trail; detail shows everything. The panel needs `id.audit.read`.
+On **Produk baru** (`/masterdata/products/new`) and **Ubah**, the identity is always on screen: **Jenis**, **Nama**, **SKU** (with its generator), **Golongan obat**, **Kategori**, and the **Dijual** switch. Three tabs follow: **Satuan & harga** (every unit with its factor and its own selling price on one row, the reference cost, HET, and a **Lihat margin** switch that reveals cost, profit, margin and markup), **Pembelian & stok** (Pajak, **Lacak per batch**, minimum and maximum stock, purchase period), and **Detail** (Pabrik, Barcode, Zat aktif, Bentuk dan kekuatan, NIE, Rak (pilihan dari master rak), **Memerlukan resep**, Indikasi, Catatan lainnya). A complete minimal product needs no tab switch. Fields marked with a red * are required. The title and the tabs stay on screen while you scroll; **Batal**, **Simpan**, and **Belum disimpan** stay in the title row. A failed save opens the first tab with a problem and each tab shows how many fields need fixing. The SKU is generated from the product type and name (`OB-`, `AK-`, `UM-` prefixes) using the rule in `docs/modules/masterdata.md`; a typed SKU is not overwritten. Deferred features (price tiers, online price, commission) are not drawn. On edit, the smallest unit becomes read-only after `SMALLEST_UNIT_LOCKED`. From 1280 px the edit and detail screens keep **Riwayat** in a panel beside the form (about two thirds and one third); below that it sits under the form. A new product uses the full width. The edit panel shows the latest 5 changes with **Lihat semua** for the whole trail; detail shows everything. The panel needs `id.audit.read`.
 
 Sign in as the `kasir.satu` user from the API steps above: a user without any `ms.*.read` permission should see no **Master Data** group, and a direct URL such as `/masterdata/products` should show "Tidak punya akses" (the route guard). Permission-filtered menus and write buttons follow `ms.<resource>.read|write`.
 
@@ -605,6 +651,17 @@ Sign in as the `kasir.satu` user from the API steps above: a user without any `m
 9. **The regrouped form (2026-12-04).** Open a product to **Ubah**: Jenis, Nama, SKU, Golongan obat, Kategori and Dijual are on screen before the tabs, and each unit has its price on the same row. Switch **Lihat margin** on to see cost, profit and the two percentages; they change the price and are never saved. In **Pembelian & stok** and **Detail** the remaining fields are together. I looked at this screen against the real API at 1440, 960 and 390 px; the values were yours and nothing was saved.
 10. **History beside the form.** On the same edit screen, from 1280 px, **Riwayat terakhir** stays at the right while the form scrolls; **Lihat semua** opens the whole trail in a dialog. Below 1280 px the panel follows the form. On **Produk baru** there is no panel and the form fills the width.
 11. **The row menu (yours to walk through).** On the product list, **⋮** opens **Riwayat** (the whole trail in a dialog) and **Nonaktifkan** or **Aktifkan**. Deactivation first asks for confirmation, then re-reads the product and saves it as **Tidak dijual** — the product is never deleted. The menu has no **Hapus**. Without `id.audit.read` Riwayat is absent; without `ms.product.write` the deactivation action is absent; without either there is no **⋮**. Close the dialog with Esc or **Batal**; nothing is saved until you press **Nonaktifkan**.
+
+### Warehouses and racks in the browser (Prompt 1.8)
+
+**Not yet walked through in a browser.** Everything below is what the screens implement, checked by tests and by a build served at `http://localhost`; nobody has yet confirmed it by eye, so treat a difference as a finding and report it. After upgrading, sign in again (permissions are read at login).
+
+1. **Open Master Data > Gudang.** The list shows seeded warehouses (at least "Gudang Utama" per company). It says "Belum ada gudang." on a fresh installation and offers **Gudang baru**. Press it: a dialog opens with **Nama**, **Kepala gudang** (optional), and an **Aktif** switch. Type a name and press **Simpan**. The dialog closes and "Gudang … disimpan." shows once above the list.
+2. **Type the same warehouse name again.** The dialog stays open and "Nama gudang sudah terdaftar. Pakai nama lain." appears under the name field.
+3. **Open Master Data > Rak.** The list shows racks (some may have been copied from the old free-text rack names by the migration). It says "Belum ada rak." on a fresh installation and offers **Rak baru**. Press it: a dialog opens with **Nama** and an **Aktif** switch — no warehouse field. Type a name and press **Simpan**.
+4. **Open a product > Ubah.** In **Detail**, **Rak** is now a select of the rack master, not a text box. Pick a rack from the list; only active racks plus the product's current one are offered. The **+** next to it creates a rack without leaving the form and selects it; the product is not saved by that.
+5. **Open the product list.** **Filter** has a **Rak** field (only if you may read racks), and the table settings can turn on a **Rak** column; **Ekspor CSV** has it always.
+6. **Sign in as a user who has only `ms.product.read`.** A product still opens and shows its rack as a value; **Ubah** and the **+** buttons are not there. A user who has `ms.product.write` but not `ms.rack.read` sees an error with **Coba lagi** on the create and edit screens, because the rack select cannot be filled.
 
 ### The shell after the design migration (Prompt 1.6, step 1)
 

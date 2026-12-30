@@ -26,6 +26,8 @@ export type ProductListParams = {
   isSold?: boolean;
   /** Only the products that have this category. */
   categoryId?: string;
+  /** Only the products that have this rack. */
+  rackId?: string;
 };
 
 /** Every cache key of the product resource lives here (apps/web/AGENTS.md). */
@@ -67,6 +69,7 @@ export function useProductList(params: ProductListParams) {
               drugClass: params.drugClass,
               isSold: params.isSold,
               categoryId: params.categoryId,
+              rackId: params.rackId,
               cursor: pageParam,
             },
           },

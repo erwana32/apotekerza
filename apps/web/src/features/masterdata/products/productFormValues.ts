@@ -23,7 +23,7 @@ export function productToFormValues(product: Product): ProductFormValues {
     activeIngredient: product.activeIngredient ?? "",
     dosageForm: product.dosageForm ?? "",
     categoryIds: product.categories.map((category) => category.id),
-    rack: product.rack ?? "",
+    rackId: product.rack?.id ?? "",
     isSold: product.isSold,
     registrationNumber: product.registrationNumber ?? "",
     indication: product.indication ?? "",

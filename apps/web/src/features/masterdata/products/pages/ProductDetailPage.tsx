@@ -96,6 +96,7 @@ export function ProductDetailPage() {
           taxRules={taxes.data?.items ?? []}
           categoryOptions={mastersFromProduct(product).categories}
           unitOptions={mastersFromProduct(product).units}
+          rackOptions={product.rack ? [{ id: product.rack.id, name: product.rack.name, isActive: true }] : []}
           defaultValues={productToFormValues(product)}
         />
       </RecordLayout>

@@ -80,7 +80,6 @@ func productInput(body productBody) (app.ProductInput, error) {
 		BuyPeriodDays:        0,
 		ActiveIngredient:     body.ActiveIngredient,
 		DosageForm:           body.DosageForm,
-		Rack:                 body.Rack,
 		IsSold:               body.IsSold,
 		RegistrationNumber:   body.RegistrationNumber,
 		Indication:           body.Indication,
@@ -92,6 +91,10 @@ func productInput(body productBody) (app.ProductInput, error) {
 		for _, id := range *body.CategoryIds {
 			in.CategoryIDs = append(in.CategoryIDs, uuid.UUID(id))
 		}
+	}
+	if body.RackId != nil {
+		rackID := uuid.UUID(*body.RackId)
+		in.RackID = &rackID
 	}
 	if body.BuyPeriodDays != nil {
 		in.BuyPeriodDays = *body.BuyPeriodDays

@@ -1,6 +1,8 @@
-import { Database } from "lucide-react";
+import { Database, Layers, Warehouse } from "lucide-react";
 
 import { CompanyDetailPage } from "@/features/masterdata/companies/pages/CompanyDetailPage";
+import { WarehouseListPage } from "@/features/masterdata/warehouses/pages/WarehouseListPage";
+import { RackListPage } from "@/features/masterdata/racks/pages/RackListPage";
 import { ProductCategoryListPage } from "@/features/masterdata/productCategories/pages/ProductCategoryListPage";
 import { UnitListPage } from "@/features/masterdata/units/pages/UnitListPage";
 import { ProductCreatePage } from "@/features/masterdata/products/pages/ProductCreatePage";
@@ -68,6 +70,20 @@ export const masterdataRoutes: AppRoute[] = [
     permission: "ms.unit.read",
     element: <UnitListPage />,
     menu: { group: "Master Data", label: "Satuan", groupIcon: Database },
+  },
+  {
+    path: PATHS.masterdata.warehouses.list,
+    title: "Gudang",
+    permission: "ms.warehouse.read",
+    element: <WarehouseListPage />,
+    menu: { group: "Master Data", label: "Gudang", groupIcon: Warehouse },
+  },
+  {
+    path: PATHS.masterdata.racks.list,
+    title: "Rak",
+    permission: "ms.rack.read",
+    element: <RackListPage />,
+    menu: { group: "Master Data", label: "Rak", groupIcon: Layers },
   },
   {
     path: PATHS.masterdata.contacts.list,

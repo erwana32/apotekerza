@@ -40,6 +40,15 @@ export const PATHS = {
     units: {
       list: "/masterdata/units",
     },
+    // A small master has the list route only: create and edit are a dialog
+    // (docs/design-system.md, "Small masters"). Gudang has one extra field
+    // (kepala gudang); Rak has none.
+    warehouses: {
+      list: "/masterdata/warehouses",
+    },
+    racks: {
+      list: "/masterdata/racks",
+    },
     contacts: {
       list: "/masterdata/contacts",
       create: "/masterdata/contacts/new",

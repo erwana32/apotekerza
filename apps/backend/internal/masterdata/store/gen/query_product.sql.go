@@ -14,12 +14,14 @@ import (
 
 const getProductByID = `-- name: GetProductByID :one
 
-SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
+SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by, p.rack_id,
        created_by_user.display_name AS created_by_name,
-       updated_by_user.display_name AS updated_by_name
+       updated_by_user.display_name AS updated_by_name,
+       r.name AS rack_name
 FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
+LEFT JOIN ms_racks r ON r.id = p.rack_id
 WHERE p.id = $1
 `
 
@@ -27,6 +29,7 @@ type GetProductByIDRow struct {
 	MsProduct     MsProduct
 	CreatedByName *string
 	UpdatedByName *string
+	RackName      *string
 }
 
 // Queries for the product master. The SKU (code) is stored normalized (trimmed
@@ -55,7 +58,6 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 		&i.MsProduct.BuyPeriodDays,
 		&i.MsProduct.ActiveIngredient,
 		&i.MsProduct.DosageForm,
-		&i.MsProduct.Rack,
 		&i.MsProduct.IsSold,
 		&i.MsProduct.RegistrationNumber,
 		&i.MsProduct.Indication,
@@ -64,8 +66,10 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductB
 		&i.MsProduct.CreatedBy,
 		&i.MsProduct.UpdatedAt,
 		&i.MsProduct.UpdatedBy,
+		&i.MsProduct.RackID,
 		&i.CreatedByName,
 		&i.UpdatedByName,
+		&i.RackName,
 	)
 	return i, err
 }
@@ -75,7 +79,7 @@ INSERT INTO ms_products (
     id, code, name, manufacturer, product_type, drug_class,
     requires_prescription, tracks_batch, barcode, tax_rule_id,
     reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-    active_ingredient, dosage_form, rack, is_sold,
+    active_ingredient, dosage_form, rack_id, is_sold,
     registration_number, indication, notes,
     created_by, updated_by
 ) VALUES (
@@ -89,9 +93,9 @@ INSERT INTO ms_products (
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, rack, is_sold,
+          active_ingredient, dosage_form, is_sold,
           registration_number, indication, notes, created_at, created_by,
-          updated_at, updated_by
+          updated_at, updated_by, rack_id
 `
 
 type InsertProductParams struct {
@@ -112,7 +116,7 @@ type InsertProductParams struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Rack                 *string
+	RackID               *uuid.UUID
 	IsSold               bool
 	RegistrationNumber   *string
 	Indication           *string
@@ -121,6 +125,8 @@ type InsertProductParams struct {
 	UpdatedBy            *uuid.UUID
 }
 
+// The columns are listed in the order of the table (rack_id was added last by
+// a migration), so sqlc returns the model struct.
 func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (MsProduct, error) {
 	row := q.db.QueryRow(ctx, insertProduct,
 		arg.ID,
@@ -140,7 +146,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		arg.BuyPeriodDays,
 		arg.ActiveIngredient,
 		arg.DosageForm,
-		arg.Rack,
+		arg.RackID,
 		arg.IsSold,
 		arg.RegistrationNumber,
 		arg.Indication,
@@ -167,7 +173,6 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		&i.BuyPeriodDays,
 		&i.ActiveIngredient,
 		&i.DosageForm,
-		&i.Rack,
 		&i.IsSold,
 		&i.RegistrationNumber,
 		&i.Indication,
@@ -176,17 +181,20 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.RackID,
 	)
 	return i, err
 }
 
 const listProducts = `-- name: ListProducts :many
-SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.rack, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by,
+SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by, p.rack_id,
        created_by_user.display_name AS created_by_name,
-       updated_by_user.display_name AS updated_by_name
+       updated_by_user.display_name AS updated_by_name,
+       r.name AS rack_name
 FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
+LEFT JOIN ms_racks r ON r.id = p.rack_id
 WHERE ($1::text IS NULL
         OR p.name ILIKE '%' || $1::text || '%'
         OR p.code ILIKE '%' || $1::text || '%'
@@ -199,9 +207,10 @@ WHERE ($1::text IS NULL
   AND ($5::uuid IS NULL
         OR EXISTS (SELECT 1 FROM ms_products_categories pc
                    WHERE pc.product_id = p.id AND pc.category_id = $5::uuid))
-  AND ($6::text IS NULL OR p.code > $6::text)
+  AND ($6::uuid IS NULL OR p.rack_id = $6::uuid)
+  AND ($7::text IS NULL OR p.code > $7::text)
 ORDER BY p.code
-LIMIT $7::int
+LIMIT $8::int
 `
 
 type ListProductsParams struct {
@@ -210,6 +219,7 @@ type ListProductsParams struct {
 	DrugClass   *string
 	IsSold      *bool
 	CategoryID  *uuid.UUID
+	RackID      *uuid.UUID
 	AfterCode   *string
 	PageSize    int32
 }
@@ -218,6 +228,7 @@ type ListProductsRow struct {
 	MsProduct     MsProduct
 	CreatedByName *string
 	UpdatedByName *string
+	RackName      *string
 }
 
 // Keyset pagination on the unique code: pass the last code of the previous page
@@ -231,6 +242,7 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 		arg.DrugClass,
 		arg.IsSold,
 		arg.CategoryID,
+		arg.RackID,
 		arg.AfterCode,
 		arg.PageSize,
 	)
@@ -259,7 +271,6 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 			&i.MsProduct.BuyPeriodDays,
 			&i.MsProduct.ActiveIngredient,
 			&i.MsProduct.DosageForm,
-			&i.MsProduct.Rack,
 			&i.MsProduct.IsSold,
 			&i.MsProduct.RegistrationNumber,
 			&i.MsProduct.Indication,
@@ -268,8 +279,10 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 			&i.MsProduct.CreatedBy,
 			&i.MsProduct.UpdatedAt,
 			&i.MsProduct.UpdatedBy,
+			&i.MsProduct.RackID,
 			&i.CreatedByName,
 			&i.UpdatedByName,
+			&i.RackName,
 		); err != nil {
 			return nil, err
 		}
@@ -313,7 +326,7 @@ SET code = $2,
     buy_period_days = $15,
     active_ingredient = $16,
     dosage_form = $17,
-    rack = $18,
+    rack_id = $18,
     is_sold = $19,
     registration_number = $20,
     indication = $21,
@@ -324,9 +337,9 @@ WHERE id = $1
 RETURNING id, code, name, manufacturer, product_type, drug_class,
           requires_prescription, tracks_batch, barcode, tax_rule_id,
           reference_cost_amount, het_amount, min_stock, max_stock, buy_period_days,
-          active_ingredient, dosage_form, rack, is_sold,
+          active_ingredient, dosage_form, is_sold,
           registration_number, indication, notes, created_at, created_by,
-          updated_at, updated_by
+          updated_at, updated_by, rack_id
 `
 
 type UpdateProductParams struct {
@@ -347,7 +360,7 @@ type UpdateProductParams struct {
 	BuyPeriodDays        int32
 	ActiveIngredient     *string
 	DosageForm           *string
-	Rack                 *string
+	RackID               *uuid.UUID
 	IsSold               bool
 	RegistrationNumber   *string
 	Indication           *string
@@ -357,6 +370,8 @@ type UpdateProductParams struct {
 
 // parent fields (created_at) never change; updated_at is set here so every
 // writer records the same server time.
+// The columns are listed in the order of the table (rack_id was added last by
+// a migration), so sqlc returns the model struct.
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (MsProduct, error) {
 	row := q.db.QueryRow(ctx, updateProduct,
 		arg.ID,
@@ -376,7 +391,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		arg.BuyPeriodDays,
 		arg.ActiveIngredient,
 		arg.DosageForm,
-		arg.Rack,
+		arg.RackID,
 		arg.IsSold,
 		arg.RegistrationNumber,
 		arg.Indication,
@@ -402,7 +417,6 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		&i.BuyPeriodDays,
 		&i.ActiveIngredient,
 		&i.DosageForm,
-		&i.Rack,
 		&i.IsSold,
 		&i.RegistrationNumber,
 		&i.Indication,
@@ -411,6 +425,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (M
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.RackID,
 	)
 	return i, err
 }
