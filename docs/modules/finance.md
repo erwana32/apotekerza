@@ -4,7 +4,7 @@ Chart of accounts, double-entry journals, general ledger, accounts payable, cash
 
 - **Status:** Planned
 - **Depends on:** `masterdata`
-- **Table prefix:** `finance_` (one schema, ADR-0001)
+- **Table prefix:** `account_` (one schema, ADR-0001; permissions start with `account.`, `docs/conventions/naming.md`, section 2)
 
 ## Responsibilities
 
@@ -29,7 +29,7 @@ Chart of accounts, double-entry journals, general ledger, accounts payable, cash
 
 ## Permissions
 
-`finance.journal.read|post`, `finance.account.read|write`, `finance.payable.read|write`, `finance.report.read`.
+`account.journal.read|post`, `account.account.read|write`, `account.payable.read|write`, `account.report.read`.
 
 ## Error codes
 

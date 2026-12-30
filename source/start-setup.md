@@ -340,18 +340,18 @@ Rules: follow AGENTS.md; no secrets; do not create or move a tag; the version of
 
 ## Phase 2: Walking skeleton (first vertical slice, thin across modules)
 
-**Goal:** login -> create product -> receive goods with batch and expiry -> sell at POS with FEFO -> automatic balanced journal. Everything is minimal on purpose; it proves every layer works together. Documents already follow ADR-0010 (draft / confirmed / posted / cancelled, immutable once confirmed or posted, server-assigned numbers, list and form views). **Before the first inventory migration, the developer must answer the open question "stock location" in `docs/modules/inventory.md` (written by Prompt 1.8): whether stock movements carry a warehouse; the append-only ledger cannot be back-filled later.**
+**Goal:** login -> create product -> receive goods with batch and expiry -> sell at POS with FEFO -> automatic balanced journal. Everything is minimal on purpose; it proves every layer works together. Documents already follow ADR-0010 (draft / confirmed / posted / cancelled, immutable once confirmed or posted, server-assigned numbers, list and form views). **Stock location is decided (2026-12-30): every stock movement carries a `warehouse_id` (`docs/modules/inventory.md`, ADR-0004), filled with the company's default warehouse.**
 
 **Prompt 2.1: finance minimal**
 
 ```text
-Implement the minimum of module finance per docs/modules/finance.md and skill post-journal: tables finance_*, a seeded minimal chart of accounts (cash, inventory, accounts payable, VAT output, sales revenue, cost of goods sold), journal entries and lines (append-only via trigger), PostJournal (rejects unbalanced with JOURNAL_UNBALANCED; propose whether to also add a deferred constraint trigger that rejects an unbalanced journal even when another module writes the tables directly, ADR-0004, and wait for my decision) and ReverseJournal exposed in module.go. Integration tests: balance check, append-only, reversal. No reports yet.
+Implement the minimum of module finance per docs/modules/finance.md and skill post-journal: tables account_*, a seeded minimal chart of accounts (cash, inventory, accounts payable, VAT output, sales revenue, cost of goods sold), journal entries and lines (append-only via trigger), PostJournal (rejects unbalanced with JOURNAL_UNBALANCED; propose whether to also add a deferred constraint trigger that rejects an unbalanced journal even when another module writes the tables directly, ADR-0004, and wait for my decision) and ReverseJournal exposed in module.go. Integration tests: balance check, append-only, reversal. No reports yet.
 ```
 
 **Prompt 2.2: inventory minimal**
 
 ```text
-Implement the minimum of module inventory per docs/modules/inventory.md, ADR-0005, and skill stock-movement: tables inventory_*, batches (batch number, expiry date; implicit batch when tracks_batch is false), append-only stock_movements (trigger), Receive and ReserveAndIssue (FEFO, split across batches, skip expired, INSUFFICIENT_STOCK; the convention is that other modules call these instead of writing the tables directly, ADR-0004), cost per batch, each movement posts its journal through finance in the same transaction. Table-driven unit tests for FEFO allocation and an integration test proving concurrent issues cannot oversell a batch.
+Implement the minimum of module inventory per docs/modules/inventory.md, ADR-0005, and skill stock-movement: tables stock_*, batches (batch number, expiry date; implicit batch when tracks_batch is false), append-only stock_movements (trigger), Receive and ReserveAndIssue (FEFO, split across batches, skip expired, INSUFFICIENT_STOCK; the convention is that other modules call these instead of writing the tables directly, ADR-0004), cost per batch, each movement posts its journal through finance in the same transaction. Table-driven unit tests for FEFO allocation and an integration test proving concurrent issues cannot oversell a batch.
 ```
 
 **Prompt 2.3: purchase goods receipt (minimal)**
@@ -387,7 +387,7 @@ Add the simple version of document history (ADR-0010): every document page shows
 **Prompt 3.1: stock card and Product List**
 
 ```text
-Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the inventory_* stock tables with ms_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Before building, decide how a full-result CSV export works (the shared export from 1.3b covers only loaded rows): propose a spec-first pattern, for example a GET operation with the same filters that streams text/csv, and wait for my OK; reuse it for every later report. Update docs/modules/inventory.md.
+Add the stock card per product and per batch (movement history with running balance) and the Product List: build the ProductListPage as a read query that joins the stock_* stock tables with ms_products (cross-module reads are allowed, ADR-0001). Both support filters, CSV export, and browser print. Before building, decide how a full-result CSV export works (the shared export from 1.3b covers only loaded rows): propose a spec-first pattern, for example a GET operation with the same filters that streams text/csv, and wait for my OK; reuse it for every later report. Update docs/modules/inventory.md.
 ```
 
 **Prompt 3.2: expiry report and stock figures**
@@ -399,7 +399,7 @@ Add the Expiry report (expired and near-expiry, configurable threshold) with the
 **Prompt 3.3: stock take and opening balance**
 
 ```text
-Add stock take (physical count produces adjustment movements and a journal through finance, permission inventory.stocktake.write) and the opening-balance goods receipt (its own journal, no shortcut around the ledger). Corrections are reversing movements only. Tests include a stock take that changes batch quantities and keeps the book append-only.
+Add stock take (physical count produces adjustment movements and a journal through finance, permission stock.stocktake.write) and the opening-balance goods receipt (its own journal, no shortcut around the ledger). Corrections are reversing movements only. Tests include a stock take that changes batch quantities and keeps the book append-only.
 ```
 
 **Prompt 3.4: FEFO setting and override**
@@ -443,7 +443,7 @@ Build the purchase order (SP) per docs/modules/purchase.md: order_type regular, 
 **Prompt 5.2: Defecta, cart, and purchase plan**
 
 ```text
-Build the Defecta in module purchase exactly as described in docs/modules/purchase.md (section "Defecta, cart, and purchase plan"). Show per product: min_stock, max_stock, stock (joined from the inventory_* tables), last supplier, quantity on order, quantity in the cart, and a Buy button. Buy opens a choice of supplier and quantity and adds the row to the cart; saving the cart creates draft purchase plans automatically (one per supplier). Add the conversion of a plan into SP(s), split by supplier and order_type. Read stock and min/max with joins on the inventory_* and ms_products tables (cross-module reads are allowed, ADR-0001). The assumptions listed in that section are not approved yet: propose the design for each (which rows show, suggested quantity, last supplier, on order, cart scope, plan to SP split) and wait for my decision before building. CSV export and print for the list. Update docs/modules/purchase.md and docs/glossary.md.
+Build the Defecta in module purchase exactly as described in docs/modules/purchase.md (section "Defecta, cart, and purchase plan"). Show per product: min_stock, max_stock, stock (joined from the stock_* tables), last supplier, quantity on order, quantity in the cart, and a Buy button. Buy opens a choice of supplier and quantity and adds the row to the cart; saving the cart creates draft purchase plans automatically (one per supplier). Add the conversion of a plan into SP(s), split by supplier and order_type. Read stock and min/max with joins on the stock_* and ms_products tables (cross-module reads are allowed, ADR-0001). The assumptions listed in that section are not approved yet: propose the design for each (which rows show, suggested quantity, last supplier, on order, cart scope, plan to SP split) and wait for my decision before building. CSV export and print for the list. Update docs/modules/purchase.md and docs/glossary.md.
 ```
 
 **Prompt 5.3: supplier invoices, returns, payments**

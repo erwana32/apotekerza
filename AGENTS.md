@@ -44,7 +44,7 @@ Stack: Go, PostgreSQL, React (TypeScript) + Tailwind, OpenAPI, Docker Compose, C
 
 ## Hard rules
 
-1. **Module boundaries (ADR-0001).** In Go, a module calls another module only through that module's `module.go`, and never imports another module's `domain/`, `app/`, `httpapi/`, or `store/`. In SQL there is **one schema** and tables are prefixed by module (`stock_batches`); queries may read, join, and write tables of other modules, and foreign keys may point to any table. Prefer posting through `finance.PostJournal` and the inventory functions so their checks run (convention, not enforced).
+1. **Module boundaries (ADR-0001).** In Go, a module calls another module only through that module's `module.go`, and never imports another module's `domain/`, `app/`, `httpapi/`, or `store/`. In SQL there is **one schema** and tables are prefixed by their module's short code (`stock_batches` belongs to `inventory`; codes in `docs/conventions/naming.md`, section 2); queries may read, join, and write tables of other modules, and foreign keys may point to any table. Prefer posting through `finance.PostJournal` and the inventory functions so their checks run (convention, not enforced).
 2. **The ledger and the stock book are append-only.** Corrections and voids are reversing journals or reversing stock movements. Never `UPDATE` or `DELETE` journal or stock movement rows; database triggers enforce it whichever module writes (ADR-0004, ADR-0001).
 3. **Money is never `float`.** Database `numeric`, Go `decimal`. Item quantities are `numeric` too.
 4. **Spec-first.** Change `api/openapi.yaml` first, run `make gen`, then write handlers and the client.

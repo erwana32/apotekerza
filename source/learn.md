@@ -884,7 +884,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Answer the stock location question in `docs/modules/inventory.md`, then open `source/start-setup.md` and start Phase 2.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Next, open `source/start-setup.md` and start Phase 2.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

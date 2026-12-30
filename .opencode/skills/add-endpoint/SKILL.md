@@ -18,7 +18,7 @@ Do not edit the spec yet. Follow teaching mode in `AGENTS.md`. Present: path and
    - Path `/api/v1/<module>/<resource-plural-kebab>`; non-CRUD actions are noun sub-resources.
    - `operationId` `VerbNoun`, unique across the spec.
    - Schemas PascalCase, properties `camelCase`. Money and quantities are decimal **strings**.
-   - `x-permission: <module>.<resource>.<action>` on the operation.
+   - `x-permission: <code>.<resource>.<action>` (module code, `docs/conventions/naming.md`) on the operation.
    - Operations that create a transaction document take `clientRequestId`.
    - Error responses use the shared `Error` shape with an UPPER_SNAKE `code`.
 3. Run `make gen`. Never edit the generated files.

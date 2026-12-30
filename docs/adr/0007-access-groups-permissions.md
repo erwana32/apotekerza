@@ -9,7 +9,7 @@ Version 1 needs login and role-based access, not federation. Roles must be confi
 
 ## Decision
 
-Authentication is built into the `identity` module (passwords hashed with argon2id, cookie sessions with `HttpOnly`, `Secure`, `SameSite`) behind an interface so it can be replaced later. Authorisation uses permissions named `<module>.<resource>.<action>`. The Administrator creates **access groups** (sets of permissions); a user can belong to several groups and their permissions are the union. Version 1 ships one built-in group, "Administrator", with all permissions. The backend checks permissions on every endpoint (from `x-permission` in the spec); the frontend hides menus and buttons accordingly but is never the enforcement. Sensitive data has dedicated permissions (`inventory.cost.read`, `pharmacy.patient.read`, `pos.sale.override_batch`). Access to patient data, stock corrections, and Administrator actions is recorded in an audit trail. Access groups are global, as in Odoo. Per-company role assignment (a user's allowed companies) is deferred with multi-pharmacy.
+Authentication is built into the `identity` module (passwords hashed with argon2id, cookie sessions with `HttpOnly`, `Secure`, `SameSite`) behind an interface so it can be replaced later. Authorisation uses permissions named `<module>.<resource>.<action>`. The Administrator creates **access groups** (sets of permissions); a user can belong to several groups and their permissions are the union. Version 1 ships one built-in group, "Administrator", with all permissions. The backend checks permissions on every endpoint (from `x-permission` in the spec); the frontend hides menus and buttons accordingly but is never the enforcement. Sensitive data has dedicated permissions (`stock.cost.read`, `pharmacy.patient.read`, `pos.sale.override_batch`). Access to patient data, stock corrections, and Administrator actions is recorded in an audit trail. Access groups are global, as in Odoo. Per-company role assignment (a user's allowed companies) is deferred with multi-pharmacy.
 
 ## Consequences
 
@@ -23,4 +23,5 @@ Authentication is built into the `identity` module (passwords hashed with argon2
 
 ## Change log
 
+- 2026-12-30: the cost permission is written with its module code, `stock.cost.read`.
 - 2026-11-27: access groups are global (no company scope) and per-store role scoping became per-company, after ADR-0001 moved to `company_id` only.
