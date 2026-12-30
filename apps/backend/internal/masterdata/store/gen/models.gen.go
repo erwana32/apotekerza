@@ -171,6 +171,20 @@ type MsRack struct {
 	UpdatedBy *uuid.UUID
 }
 
+type MsSetting struct {
+	ID               uuid.UUID
+	CompanyID        uuid.UUID
+	SettingGroup     string
+	SettingName      string
+	SettingValue     string
+	SettingValueType string
+	Platform         string
+	CreatedAt        time.Time
+	CreatedBy        *uuid.UUID
+	UpdatedAt        time.Time
+	UpdatedBy        *uuid.UUID
+}
+
 type MsTaxRule struct {
 	ID          uuid.UUID
 	Name        string

@@ -281,3 +281,7 @@ The handler takes `created_by`/`updated_by` from the signed-in session, never fr
 ## Deferred
 
 Multi-company management UI (company picker, branch tree, consolidated reports), price tiers (membership, minimum quantity), bundles, product type `service`, barcode per unit and several barcodes per product, bulk product change and bulk add by CSV import, online catalogue, sales commission.
+
+### Settings (ADR-0011)
+
+Decided by the developer on 2026-12-30. Table `ms_settings`: one row per saved value of a company (`setting_group`, `setting_name`, `setting_value` as text, `setting_value_type` written from the definition, `platform` of `all`, `web`, `android`, or `ios`), unique per company, group, name, and platform (`ms_settings_company_id_group_name_platform_key`). Names, types, defaults, and limits are defined in `domain/model_setting.go`; a missing row means the default. The first setting is `general` / `near_expiry_days` (1 to 3650, default 90): from how many days before the expiry date stock counts as near expiry; nothing reads it yet (the POS of Phase 2 will). The API, its permissions (`ms.setting.read`, `ms.setting.write`, granted to Administrator by a migration in the same step), and the page "Pengaturan > Umum" are the next steps.

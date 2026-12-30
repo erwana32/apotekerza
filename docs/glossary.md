@@ -76,6 +76,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Penerimaan barang | `goods_receipt` | Receipt of goods; batch and expiry are mandatory |
 | Faktur PBF | `supplier_invoice` | Invoice from the supplier |
 | Hutang dagang | `accounts_payable` | Amount owed to suppliers |
+| Pengaturan | `setting` | A value a company chooses that changes how the system works or prints (ADR-0011) |
 | Retur | `return` | Return of goods to the supplier or from a customer |
 
 ## Sales and pharmacy service
