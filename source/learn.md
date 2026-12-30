@@ -291,7 +291,7 @@ X-Request-Id: ...
 {"status":"ok","version":"dev"}
 ```
 
-`version` is the release tag of the running server, or `dev` while no tag exists. The same value is in the app: account menu, then **Tentang** (not yet looked at in a browser). `/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
+`version` is the release tag of the running server, or `dev` while no tag exists. The same value is in the app, at the bottom of the sidebar (`Versi …`; not yet looked at in a browser). `/api/v1/health` is part of the API contract (`api/openapi.yaml`). It is public, goes through Caddy, and every response carries an `X-Request-Id` that also appears in the backend logs.
 
 ```sh
 $ make dc CMD='exec backend wget -qO- http://localhost:8080/healthz'

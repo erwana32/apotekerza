@@ -14,6 +14,8 @@ const auth = vi.hoisted(() => ({
   logout: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false },
 }));
 
+// The footer reads the server version; it has its own test (SidebarVersion.test.tsx).
+vi.mock("./SidebarVersion", () => ({ SidebarVersion: () => <footer>Versi dev</footer> }));
 vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("@/features/identity/me/hooks/useChangeOwnPassword", () => ({
   useChangeOwnPassword: () => ({ mutateAsync: vi.fn() }),
