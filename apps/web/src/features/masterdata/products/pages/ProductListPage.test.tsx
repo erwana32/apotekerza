@@ -563,3 +563,61 @@ describe("ProductListPage", () => {
     expect(screen.getByText(/Belum ada produk/)).toBeInTheDocument();
   });
 });
+
+describe("ProductListPage sort and price filters", () => {
+  const lastParams = () => useProductList.mock.calls.at(-1)?.[0];
+
+  beforeEach(() => {
+    useProductList.mockReturnValue({
+      data: { pages: [{ items: products }] },
+      isLoading: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      refetch: vi.fn(),
+    });
+  });
+
+  it("sorts ascending, then descending, then goes back to the SKU order", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const header = () => screen.getByRole("columnheader", { name: "Harga jual utama" });
+    const button = () => within(header()).getByRole("button");
+    expect(lastParams()).toMatchObject({ sort: undefined, order: undefined });
+
+    await user.click(button());
+    expect(lastParams()).toMatchObject({ sort: "sellingPrice", order: "asc" });
+    expect(header()).toHaveAttribute("aria-sort", "ascending");
+    await user.click(button());
+    expect(lastParams()).toMatchObject({ sort: "sellingPrice", order: "desc" });
+    expect(header()).toHaveAttribute("aria-sort", "descending");
+    await user.click(button());
+    expect(lastParams()).toMatchObject({ sort: undefined, order: undefined });
+    expect(header()).not.toHaveAttribute("aria-sort");
+  });
+
+  it("filters by a price range and shows it as a chip that can be removed", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.type(screen.getByRole("textbox", { name: "Harga jual dari" }), "500");
+    expect(lastParams()).toMatchObject({ minSellingPrice: "500", maxSellingPrice: undefined });
+    await user.click(screen.getByRole("button", { name: "Selesai" }));
+
+    await user.click(screen.getByRole("button", { name: /Hapus filter Harga jual: mulai/ }));
+    expect(lastParams()).toMatchObject({ minSellingPrice: undefined });
+  });
+
+  it("does not send a minimum above the maximum, and says why", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.type(screen.getByRole("textbox", { name: "Harga pokok sampai" }), "100");
+    await user.type(screen.getByRole("textbox", { name: "Harga pokok dari" }), "900");
+
+    expect(screen.getByText("Batas bawah lebih besar dari batas atas.")).toBeInTheDocument();
+    expect(lastParams()?.minReferenceCost).toBeUndefined();
+    expect(lastParams()?.maxReferenceCost).toBeUndefined();
+  });
+});

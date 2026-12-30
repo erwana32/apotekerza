@@ -20,7 +20,7 @@ Phase 0 (platform) and Phase 1 (identity and master data). The numbers are pull 
 - Product categories and units as masters; a product can have several categories (#29).
 - A row menu on the product list: history, and deactivate or activate (#30).
 - Warehouses and racks as masters, a rack choice on the product, and a rack filter on the product list (#31, #32).
-- The product list API sorts by SKU, name, selling price, or reference cost, and filters by a price range (not yet on screen).
+- The product list sorts by name, selling price, or reference cost, and filters by a range of either price.
 - One version for the whole system, from a git tag: the health probe and the sidebar footer show it, `make release-check` guards a release, and production builds only from a final tag (#34).
 
 ### Changed
