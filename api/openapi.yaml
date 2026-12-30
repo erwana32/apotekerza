@@ -1132,11 +1132,15 @@ components:
 
     HealthResponse:
       type: object
-      required: [status]
+      required: [status, version]
       properties:
         status:
           type: string
           enum: [ok]
+        version:
+          type: string
+          description: The release tag of the running server, or "dev". No commit hash and no machine details.
+          example: v0.1.0
 
     LoginRequest:
       type: object

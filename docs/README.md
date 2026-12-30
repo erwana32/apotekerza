@@ -53,7 +53,7 @@ A phase (or a numbered prompt such as 1.4) is not done until its documents are b
 5. `AGENTS.md` or a nested `AGENTS.md` only when a rule changed.
 6. From Prompt 1.9 on: `CHANGELOG.md`, one line per change under `## [Unreleased]` (`docs/conventions/versioning.md`, section 4). Tags and release numbers are the developer's, never the agent's.
 
-`make check-docs-diff` fails when the Progress table marks a prompt as done but `source/learn.md` did not change in the same diff.
+`make check-docs-diff` fails when the Progress table marks a prompt as done but `source/learn.md` or `CHANGELOG.md` did not change in the same diff.
 
 A script can detect a missing document but cannot write it. If a check fails, fix the document, never the check.
 

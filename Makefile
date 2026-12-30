@@ -1,4 +1,4 @@
-.PHONY: help gen gen-check lint test test-integration test-e2e check-naming check-docs check-docs-diff check-design check dev-up dev-down dc stg-up stg-down prod-up prod-down
+.PHONY: help gen gen-check lint test test-integration test-e2e check-naming check-docs check-docs-diff check-design check version version-exact release-check dev-up dev-down dc stg-up stg-down prod-up prod-down
 
 BACKEND_DIR := apps/backend
 WEB_DIR := apps/web
@@ -13,6 +13,11 @@ DC_dev  := docker compose -f $(COMPOSE)
 DC_stg  := docker compose -p apotekerza-stg --env-file $(STG_ENV) -f $(COMPOSE)
 DC_prod := docker compose -p apotekerza-prod --env-file $(PROD_ENV) -f $(COMPOSE) -f $(COMPOSE_PROD)
 ENV ?= dev
+
+# The version of every image built here comes from git, never from a hand-edited
+# value (docs/conventions/versioning.md). The compose files pass it as a build argument.
+override APP_VERSION := $(shell bash scripts/version.sh)
+export APP_VERSION
 
 help: ## List commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -53,6 +58,15 @@ check-docs-diff: ## Like check-docs, and fail if changed code has no document ch
 
 check: check-naming check-docs check-design gen-check lint test ## Gate before merging
 
+version: ## Print the version a build would get (a git tag, or dev)
+	@bash scripts/version.sh
+
+version-exact: ## Fail unless the tree is clean and HEAD is exactly a release tag
+	@bash scripts/version.sh exact
+
+release-check: ## Gate before tagging, on main: make release-check VERSION=X.Y.Z (never tags or pushes)
+	@bash scripts/check-release.sh "$(VERSION)"
+
 dev-up: ## Start the local dev environment
 	@docker compose -f $(COMPOSE) up -d --build
 
@@ -62,6 +76,7 @@ dev-down: ## Stop the local dev environment (data volumes are kept)
 dc: ## docker compose for any environment: make dc [ENV=dev|stg|prod] CMD="logs -f backend"
 	$(if $(strip $(CMD)),,$(error Usage: make dc [ENV=dev|stg|prod] CMD="ps"   e.g. CMD="logs -f backend"))
 	$(if $(DC_$(ENV)),,$(error Unknown ENV '$(ENV)': use dev, stg, or prod))
+	$(if $(and $(filter prod,$(ENV)),$(filter up build run create,$(CMD))),@bash scripts/version.sh prod >/dev/null)
 	$(if $(filter stg,$(ENV)),@test -f $(STG_ENV) || { echo "Missing $(STG_ENV): copy deploy/.env.stg.example and fill it in."; exit 1; })
 	$(if $(filter prod,$(ENV)),@test -f $(PROD_ENV) || { echo "Missing $(PROD_ENV): copy deploy/.env.prod.example and fill it in."; exit 1; })
 	@$(DC_$(ENV)) $(CMD)

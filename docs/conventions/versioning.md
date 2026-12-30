@@ -1,8 +1,8 @@
 # Versioning and releases
 
-One version number for the whole system, set by a git tag. This document is the rule; the release steps are in the release runbook (created by Prompt 1.9 in `source/start-setup.md`).
+One version number for the whole system, set by a git tag. This document is the rule; the release steps are in the release runbook (`docs/runbooks/release.md`.
 
-- **Status:** Decided, not yet implemented. Decided by the developer on 2026-12-02: one app-wide version by git tag; tagging starts after Phase 1 is finished (first tag `v0.1.0`); nothing is tagged before that.
+- **Status:** Implemented (Prompt 1.9); no tag exists yet. Decided by the developer on 2026-12-02: one app-wide version by git tag; tagging starts after Phase 1 is finished (first tag `v0.1.0`); nothing is tagged before that.
 - **Also decided on 2026-12-02:** `GET /api/v1/health` is public and returns the tag string as `version` (nothing else about the build); "Tentang" is an entry in the account menu of the top bar. Reconsider the first if the server is ever exposed beyond the pharmacy network.
 - **Scope:** backend, web app, `api-client`, the API contract, and the database schema ship and are numbered together. Documents are not versioned (git history and ADRs are their history).
 
@@ -20,6 +20,8 @@ One version number for the whole system, set by a git tag. This document is the 
 | After a tag | `v0.1.0-7-g3f2a9c1` | 7 commits after `v0.1.0`; a development or staging build |
 | Uncommitted changes | `...-dirty` | A local build; never deployed |
 | No tag reachable | `dev` | Before the first tag, or a build outside git |
+
+`scripts/version.sh` runs `git describe` without `--always`, so a build with no reachable tag is `dev` and never a bare commit hash. The health probe and "Tentang" leave out the `-g<hash>` part of a build after a tag (`v0.1.0-7`).
 
 ## 2. How to choose the next number
 

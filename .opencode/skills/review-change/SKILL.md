@@ -43,6 +43,10 @@ Read-only. Use `git diff`, `git log`, `git show`. Do not edit files.
 - `pnpm exec tsc -b` run (`make check` does not)? Screen looked at at desktop, about 960 px, and phone width?
 - Numbers, money, and dates through `shared/format`; error text through `shared/errorMessages`; the home screen is named Dashboard?
 
+**Release (docs/conventions/versioning.md)**
+- Does the change have its line under `## [Unreleased]` in `CHANGELOG.md`, with breaking changes and migrations named?
+- Was no tag created and no `package.json` version touched?
+
 **Money and numbers**
 - Any `float` for money or quantity? Decimal strings in the API?
 - Rounding only at documented points?

@@ -3,11 +3,17 @@ WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./
 RUN go mod download
 COPY apps/backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server \
+# From `make version` on the host: .git is not in the build context.
+ARG APP_VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath \
+      -ldflags "-X github.com/erwana32/apotekerza/internal/platform/version.Version=${APP_VERSION}" \
+      -o /out/server ./cmd/server \
  && CGO_ENABLED=0 go build -trimpath -o /out/migrate ./cmd/migrate \
  && CGO_ENABLED=0 go build -trimpath -o /out/createadmin ./cmd/createadmin
 
 FROM alpine:3.22
+ARG APP_VERSION=dev
+LABEL org.opencontainers.image.version="${APP_VERSION}"
 RUN apk add --no-cache ca-certificates
 WORKDIR /app
 COPY --from=build /out/server /out/migrate /out/createadmin ./

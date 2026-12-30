@@ -13,7 +13,12 @@ COPY apps/web apps/web
 # source/logo.svg and source/logo-mark.png. Copy only those two files: the rest
 # of source/ stays out of the build context (.dockerignore).
 COPY source/logo.svg source/logo-mark.png source/
+# From `make version` on the host; Vite reads it (apps/web/vite.config.ts).
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
 RUN pnpm --filter @apotekerza/web run build
 
 FROM caddy:2-alpine
+ARG APP_VERSION=dev
+LABEL org.opencontainers.image.version="${APP_VERSION}"
 COPY --from=build /app/apps/web/dist /usr/share/caddy

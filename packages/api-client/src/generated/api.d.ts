@@ -620,6 +620,11 @@ export interface components {
         HealthResponse: {
             /** @enum {string} */
             status: "ok";
+            /**
+             * @description The release tag of the running server, or "dev". No commit hash and no machine details.
+             * @example v0.1.0
+             */
+            version: string;
         };
         LoginRequest: {
             username: string;

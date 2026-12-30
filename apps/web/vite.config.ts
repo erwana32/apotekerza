@@ -18,6 +18,8 @@ const API_TARGET = process.env.VITE_API_PROXY_TARGET ?? "http://localhost";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The build version (docs/conventions/versioning.md), read by src/shared/appVersion.ts.
+  define: { __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || "dev") },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

@@ -63,7 +63,7 @@ For an index on several columns, list the columns in index order, joined by `_` 
 - Schemas PascalCase (`Product`, `CreateProductRequest`, `ProductList`). JSON properties `camelCase`.
 - Error codes: `UPPER_SNAKE` (`INSUFFICIENT_STOCK`).
 - Permission extension on every operation: `x-permission: <code>.<resource>.<action>`.
-- Exception: `GET /api/v1/health` is a cross-cutting infrastructure operation with `x-permission: platform.health.read` and `x-public: true`. `platform` is not a business module; `x-public` marks it for unauthenticated access when the auth middleware is implemented.
+- Exception: `GET /api/v1/health` is a cross-cutting infrastructure operation with `x-permission: platform.health.read` and `x-public: true`. `platform` is not a business module; `x-public` marks it for unauthenticated access when the auth middleware is implemented. It returns `status` and `version` (the release tag of the running server, or `dev`; `docs/conventions/versioning.md`, section 3).
 
 ## 4. Frontend (React): `apps/web/src/features/<module>/<resource>/`
 

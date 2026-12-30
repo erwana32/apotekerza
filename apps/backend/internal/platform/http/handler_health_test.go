@@ -163,6 +163,9 @@ func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	if !ok {
 		t.Fatalf("GetHealth() response = %T, want GetHealth200JSONResponse", response)
 	}
+	if health.Version != "dev" {
+		t.Fatalf("version = %q, want dev", health.Version)
+	}
 	if health.Status != "ok" {
 		t.Fatalf("status = %q, want ok", health.Status)
 	}
@@ -179,7 +182,7 @@ func TestGetHealth_GeneratedRouteReturnsJSON(t *testing.T) {
 	if rec.Code != nethttp.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if got := strings.TrimSpace(rec.Body.String()); got != `{"status":"ok"}` {
-		t.Fatalf("body = %q, want %q", got, `{"status":"ok"}`)
+	if got := strings.TrimSpace(rec.Body.String()); got != `{"status":"ok","version":"dev"}` {
+		t.Fatalf("body = %q, want %q", got, `{"status":"ok","version":"dev"}`)
 	}
 }
