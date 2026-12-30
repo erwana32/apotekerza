@@ -10,9 +10,10 @@ Stock changes only through the `inventory` module's public interface, as append-
 ## Rules (see `docs/modules/inventory.md`, ADR-0005)
 
 - Quantity is stored in the **smallest unit**. Convert tiered units (box → strip → tablet) before calling.
-- Every movement has: product, batch, signed `quantity`, `batch_unit_cost`, reason, and a source document reference. Movements are never updated or deleted; a correction is a reversing movement.
+- Every movement has: company, warehouse (`warehouse_id`, the company's default until a screen chooses it; ADR-0004), product, batch, signed `quantity`, `batch_unit_cost`, reason, and a source document reference. Movements are never updated or deleted; a correction is a reversing movement.
 - **Receiving:** batch number and expiry date are mandatory for products with `tracks_batch = true` (`BATCH_REQUIRED`, `EXPIRY_REQUIRED`). Products without batch tracking use the implicit batch. Allocate extra purchase costs to batches at receipt.
-- **Issuing (selling/dispensing):** allocate **FEFO** automatically: earliest `expiry_date` first, skipping expired batches (`BATCH_EXPIRED`), and split across batches when one batch is not enough. Manual batch choice is allowed only with the `pos.sale.override_batch` permission and a recorded reason.
+- Tables are `stock_*` and permissions `stock.*`; the Go module is `inventory`. Every stock query filters on `company_id`.
+- **Issuing (selling/dispensing):** allocate **FEFO** automatically, within the warehouse being sold from: earliest `expiry_date` first, skipping expired batches (`BATCH_EXPIRED`), and split across batches when one batch is not enough. Manual batch choice is allowed only with the `pos.sale.override_batch` permission and a recorded reason.
 - **Insufficient stock** is rejected with `INSUFFICIENT_STOCK`; stock never goes negative by default.
 - **Cost:** COGS uses the cost of the batch(es) actually issued. Do not average across batches.
 - Each movement is posted together with its journal (skill `post-journal`) in the same transaction.

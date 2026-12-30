@@ -345,7 +345,7 @@ Rules: follow AGENTS.md; no secrets; do not create or move a tag; the version of
 **Prompt 2.1: finance minimal**
 
 ```text
-Implement the minimum of module finance per docs/modules/finance.md and skill post-journal: tables finance_*, a seeded minimal chart of accounts (cash, inventory, accounts payable, VAT output, sales revenue, cost of goods sold), journal entries and lines (append-only via trigger), PostJournal (rejects unbalanced with JOURNAL_UNBALANCED; propose whether to also add a deferred constraint trigger that rejects an unbalanced journal even when another module writes the tables directly, ADR-0004, and wait for my decision) and ReverseJournal exposed in module.go. Integration tests: balance check, append-only, reversal. No reports yet.
+Implement the minimum of module finance per docs/modules/finance.md and skill post-journal: tables account_*, a seeded minimal chart of accounts (cash, inventory, accounts payable, VAT output, sales revenue, cost of goods sold), journal entries and lines (append-only via trigger), PostJournal (rejects unbalanced with JOURNAL_UNBALANCED; propose whether to also add a deferred constraint trigger that rejects an unbalanced journal even when another module writes the tables directly, ADR-0004, and wait for my decision) and ReverseJournal exposed in module.go. Integration tests: balance check, append-only, reversal. No reports yet.
 ```
 
 **Prompt 2.2: inventory minimal**
@@ -443,7 +443,7 @@ Build the purchase order (SP) per docs/modules/purchase.md: order_type regular, 
 **Prompt 5.2: Defecta, cart, and purchase plan**
 
 ```text
-Build the Defecta in module purchase exactly as described in docs/modules/purchase.md (section "Defecta, cart, and purchase plan"). Show per product: min_stock, max_stock, stock (joined from the inventory_* tables), last supplier, quantity on order, quantity in the cart, and a Buy button. Buy opens a choice of supplier and quantity and adds the row to the cart; saving the cart creates draft purchase plans automatically (one per supplier). Add the conversion of a plan into SP(s), split by supplier and order_type. Read stock and min/max with joins on the inventory_* and ms_products tables (cross-module reads are allowed, ADR-0001). The assumptions listed in that section are not approved yet: propose the design for each (which rows show, suggested quantity, last supplier, on order, cart scope, plan to SP split) and wait for my decision before building. CSV export and print for the list. Update docs/modules/purchase.md and docs/glossary.md.
+Build the Defecta in module purchase exactly as described in docs/modules/purchase.md (section "Defecta, cart, and purchase plan"). Show per product: min_stock, max_stock, stock (joined from the stock_* tables), last supplier, quantity on order, quantity in the cart, and a Buy button. Buy opens a choice of supplier and quantity and adds the row to the cart; saving the cart creates draft purchase plans automatically (one per supplier). Add the conversion of a plan into SP(s), split by supplier and order_type. Read stock and min/max with joins on the stock_* and ms_products tables (cross-module reads are allowed, ADR-0001). The assumptions listed in that section are not approved yet: propose the design for each (which rows show, suggested quantity, last supplier, on order, cart scope, plan to SP split) and wait for my decision before building. CSV export and print for the list. Update docs/modules/purchase.md and docs/glossary.md.
 ```
 
 **Prompt 5.3: supplier invoices, returns, payments**
