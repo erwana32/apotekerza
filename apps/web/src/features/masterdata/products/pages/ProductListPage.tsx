@@ -43,12 +43,15 @@ import {
   TableCell,
   TableHead,
   TableHeaderCell,
+  SortableHeaderCell,
   TableRow, NumberCell
 } from "@/shared/ui/Table";
 
+import { PriceRangeFilter } from "../components/PriceRangeFilter";
 import { ProductCategoryFilter, type CategoryChoice } from "../components/ProductCategoryFilter";
 import { ProductRackFilter } from "../components/ProductRackFilter";
 import { useProductList, useSetProductSold, type ProductListParams } from "../hooks/useProducts";
+import { isInvertedRange, NO_RANGE, priceRangeLabel, type PriceRange } from "../priceRange";
 import { categoriesLabel } from "../productMasters";
 import { DRUG_CLASS_LABELS, DRUG_CLASS_OPTIONS, PRODUCT_TYPE_OPTIONS } from "../productLabels";
 import { allUnitsLabel, mainSellingPrice, smallestUnit } from "../productUnits";
@@ -81,6 +84,13 @@ const COLUMNS: ColumnDef[] = [
   { id: "actions", label: "Aksi", defaultVisible: true, locked: true },
 ];
 
+/** The columns the server can sort by. */
+const SORTABLE: Record<string, NonNullable<ProductListParams["sort"]>> = {
+  name: "name",
+  mainPrice: "sellingPrice",
+  referenceCost: "referenceCost",
+};
+
 /** Columns whose figures are right-aligned. */
 const NUMERIC_COLUMNS = new Set(["no", "referenceCost", "het", "mainPrice", "minStock", "actions"]);
 
@@ -97,19 +107,36 @@ export function ProductListPage() {
   // The id goes to the server; the name is kept for the chip, so the categories need not be loaded again.
   const [category, setCategory] = useState<CategoryChoice | null>(null);
   const [rack, setRack] = useState<{ id: string; name: string } | null>(null);
-  const hasFilter = Boolean(search || productType || drugClass || status || category || rack);
+  const [sellingPrice, setSellingPrice] = useState<PriceRange>(NO_RANGE);
+  const [referenceCost, setReferenceCost] = useState<PriceRange>(NO_RANGE);
+  // Null is the default order, by SKU.
+  const [sort, setSort] = useState<{ column: string; order: "asc" | "desc" } | null>(null);
+  const sellingChip = priceRangeLabel("Harga jual", sellingPrice);
+  const costChip = priceRangeLabel("Harga pokok", referenceCost);
+  const hasFilter = Boolean(
+    search || productType || drugClass || status || category || rack || sellingChip || costChip,
+  );
   const resetFilterFields = () => {
     setProductType("");
     setDrugClass("");
     setStatus("");
     setCategory(null);
     setRack(null);
+    setSellingPrice(NO_RANGE);
+    setReferenceCost(NO_RANGE);
   };
   const resetFilters = () => {
     setSearch("");
     resetFilterFields();
   };
   const debouncedSearch = useDebouncedValue(search);
+  // Typing a price fetches once the user pauses, like the search box.
+  const selling = useDebouncedValue(sellingPrice);
+  const cost = useDebouncedValue(referenceCost);
+  const columns = useColumnVisibility("apotekerza.list.products.columns", COLUMNS);
+  const show = columns.isVisible;
+  // Hiding the sorted column goes back to the default order: an order that cannot be seen would puzzle.
+  const activeSort = sort && show(sort.column) ? sort : null;
   const params: ProductListParams = {
     search: debouncedSearch,
     productType: productType ? (productType as ProductListParams["productType"]) : undefined,
@@ -117,9 +144,24 @@ export function ProductListPage() {
     isSold: status === "" ? undefined : status === "true",
     categoryId: category?.id,
     rackId: rack?.id,
+    sort: activeSort ? SORTABLE[activeSort.column] : undefined,
+    order: activeSort?.order,
+    ...(isInvertedRange(selling)
+      ? {}
+      : { minSellingPrice: selling.min || undefined, maxSellingPrice: selling.max || undefined }),
+    ...(isInvertedRange(cost)
+      ? {}
+      : { minReferenceCost: cost.min || undefined, maxReferenceCost: cost.max || undefined }),
   };
-  const columns = useColumnVisibility("apotekerza.list.products.columns", COLUMNS);
-  const show = columns.isVisible;
+  // Ascending, then descending, then back to the default order.
+  const toggleSort = (column: string) =>
+    setSort(
+      activeSort?.column !== column
+        ? { column, order: "asc" }
+        : activeSort.order === "asc"
+          ? { column, order: "desc" }
+          : null,
+    );
   const query = useProductList(params);
   const products = query.data?.pages.flatMap((page) => page.items) ?? [];
   const { hasPermission } = useAuth();
@@ -130,10 +172,11 @@ export function ProductListPage() {
   const [notice, setNotice] = useState("");
   const pager = usePagedRows({
     rows: products,
-    hasMore: Boolean(query.hasNextPage),
+    // While the previous rows stand in, their "more pages" says nothing about the new list.
+    hasMore: !query.isPlaceholderData && Boolean(query.hasNextPage),
     isFetchingMore: query.isFetchingNextPage,
     fetchMore: () => void query.fetchNextPage(),
-    resetKey: JSON.stringify([debouncedSearch, productType, drugClass, status, category?.id, rack?.id]),
+    resetKey: JSON.stringify(params),
   });
 
   // Only actions the user may take; with neither permission there is no "⋮" at all.
@@ -264,6 +307,16 @@ export function ProductListPage() {
               label: `Kategori: ${category.name}`,
               onRemove: () => setCategory(null),
             },
+            sellingChip && {
+              key: "selling-price",
+              label: sellingChip,
+              onRemove: () => setSellingPrice(NO_RANGE),
+            },
+            costChip && {
+              key: "reference-cost",
+              label: costChip,
+              onRemove: () => setReferenceCost(NO_RANGE),
+            },
             rack && {
               key: "rack",
               label: `Rak: ${rack.name}`,
@@ -325,6 +378,8 @@ export function ProductListPage() {
                   <option value="false">Tidak dijual</option>
                 </Select>
               </div>
+              <PriceRangeFilter id="selling-price" label="Harga jual" value={sellingPrice} onChange={setSellingPrice} />
+              <PriceRangeFilter id="reference-cost" label="Harga pokok" value={referenceCost} onChange={setReferenceCost} />
             </>
           ),
         }}
@@ -337,7 +392,13 @@ export function ProductListPage() {
       ) : query.isError ? (
         <ListError error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <Card className="flex min-h-0 flex-col overflow-hidden">
+        <Card
+          aria-busy={query.isPlaceholderData}
+          className={cn(
+            "flex min-h-0 flex-col overflow-hidden transition-opacity delay-200",
+            query.isPlaceholderData && "opacity-60",
+          )}
+        >
           <CardContent className="flex min-h-0 flex-col p-0">
             {products.length === 0 ? (
               <ListEmpty
@@ -354,17 +415,26 @@ export function ProductListPage() {
               <Table stickyHeader scrollX fill>
                 <TableHead>
                   <TableRow>
-                    {COLUMNS.filter((column) => show(column.id)).map((column) => (
-                      <TableHeaderCell
-                        key={column.id}
-                        className={cn(
-                          NUMERIC_COLUMNS.has(column.id) && "text-right",
-                          column.id === "no" && "w-14 min-w-14",
-                        )}
-                      >
-                        {column.label}
-                      </TableHeaderCell>
-                    ))}
+                    {COLUMNS.filter((column) => show(column.id)).map((column) => {
+                      const className = cn(
+                        NUMERIC_COLUMNS.has(column.id) && "text-right",
+                        column.id === "no" && "w-14 min-w-14",
+                      );
+                      return SORTABLE[column.id] ? (
+                        <SortableHeaderCell
+                          key={column.id}
+                          className={className}
+                          direction={activeSort?.column === column.id ? activeSort.order : undefined}
+                          onSort={() => toggleSort(column.id)}
+                        >
+                          {column.label}
+                        </SortableHeaderCell>
+                      ) : (
+                        <TableHeaderCell key={column.id} className={className}>
+                          {column.label}
+                        </TableHeaderCell>
+                      );
+                    })}
                   </TableRow>
                 </TableHead>
                 <TableBody>

@@ -2,13 +2,17 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/masterdata/domain"
 	"github.com/erwana32/apotekerza/internal/masterdata/store"
 	"github.com/erwana32/apotekerza/internal/masterdata/store/gen"
+	"github.com/erwana32/apotekerza/internal/platform/money"
 	"github.com/erwana32/apotekerza/internal/platform/pagination"
 )
 
@@ -44,6 +48,14 @@ type ListProductsInput struct {
 	CategoryID *uuid.UUID
 	// RackID keeps only the products that have this rack.
 	RackID *uuid.UUID
+	// Sort is empty for the default (by SKU); Descending reverses it.
+	Sort       ProductSort
+	Descending bool
+	// The price ranges are inclusive. The selling price is the smallest unit's.
+	MinSellingPrice  *money.Money
+	MaxSellingPrice  *money.Money
+	MinReferenceCost *money.Money
+	MaxReferenceCost *money.Money
 }
 
 // ProductPage is one page of products plus the cursor for the next page.
@@ -52,8 +64,72 @@ type ProductPage struct {
 	NextCursor *string
 }
 
-// ListProducts returns one page ordered by SKU, keyset-paginated on the code, so
-// a page stays correct while products are inserted. The units of every product
+// ProductSort is the column a product list is ordered by.
+type ProductSort string
+
+// The sort columns of api/openapi.yaml.
+const (
+	SortByCode          ProductSort = "code"
+	SortByName          ProductSort = "name"
+	SortBySellingPrice  ProductSort = "sellingPrice"
+	SortByReferenceCost ProductSort = "referenceCost"
+)
+
+func (s ProductSort) isValid() bool {
+	switch s {
+	case SortByCode, SortByName, SortBySellingPrice, SortByReferenceCost:
+		return true
+	}
+	return false
+}
+
+// productKeyset is the cursor of the product list: the order that produced it and
+// the sort values and SKU of the last row. It is JSON before base64.
+type productKeyset struct {
+	Sort       ProductSort     `json:"s"`
+	Descending bool            `json:"d"`
+	Text       string          `json:"t"`
+	Number     decimal.Decimal `json:"n"`
+	Code       string          `json:"c"`
+}
+
+func encodeProductCursor(key productKeyset) (string, error) {
+	raw, err := json.Marshal(key)
+	if err != nil {
+		return "", fmt.Errorf("masterdata: encode product cursor: %w", err)
+	}
+	return pagination.EncodeCursor(string(raw)), nil
+}
+
+// decodeProductCursor rejects a cursor of another order: its values would not
+// mean a position in this one.
+func decodeProductCursor(cursor string, sort ProductSort, descending bool) (productKeyset, error) {
+	invalid := domain.ErrValidation("cursor", "is not valid")
+	decoded, err := pagination.DecodeCursor(cursor)
+	if err != nil {
+		return productKeyset{}, invalid
+	}
+	var key productKeyset
+	if err := json.Unmarshal([]byte(decoded), &key); err != nil {
+		return productKeyset{}, invalid
+	}
+	if key.Code == "" || key.Sort != sort || key.Descending != descending {
+		return productKeyset{}, invalid
+	}
+	return key, nil
+}
+
+// checkRange rejects a minimum above its maximum.
+func checkRange(field string, minimum, maximum *money.Money) error {
+	if minimum != nil && maximum != nil && minimum.GreaterThan(maximum.Decimal) {
+		return domain.ErrValidation(field, "is above the maximum")
+	}
+	return nil
+}
+
+// ListProducts returns one page in the requested order (by SKU by default, ties
+// always broken by SKU), keyset-paginated, so a page stays correct while
+// products are inserted. The units of every product
 // on the page are loaded in one extra query, not one query per product.
 func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (ProductPage, error) {
 	if in.ProductType != nil && !in.ProductType.IsValid() {
@@ -63,13 +139,28 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 		return ProductPage{}, domain.ErrValidation("drugClass", "is not a known drug class")
 	}
 
-	var afterCode *string
+	sort := in.Sort
+	if sort == "" {
+		sort = SortByCode
+	}
+	if !sort.isValid() {
+		return ProductPage{}, domain.ErrValidation("sort", "is not a sortable column")
+	}
+	if err := checkRange("minSellingPrice", in.MinSellingPrice, in.MaxSellingPrice); err != nil {
+		return ProductPage{}, err
+	}
+	if err := checkRange("minReferenceCost", in.MinReferenceCost, in.MaxReferenceCost); err != nil {
+		return ProductPage{}, err
+	}
+
+	var afterCode, afterText *string
+	var afterNumber *decimal.Decimal
 	if in.Cursor != "" {
-		decoded, err := pagination.DecodeCursor(in.Cursor)
+		key, err := decodeProductCursor(in.Cursor, sort, in.Descending)
 		if err != nil {
-			return ProductPage{}, domain.ErrValidation("cursor", "is not valid")
+			return ProductPage{}, err
 		}
-		afterCode = &decoded
+		afterCode, afterText, afterNumber = &key.Code, &key.Text, &key.Number
 	}
 	var search *string
 	if strings.TrimSpace(in.Search) != "" {
@@ -79,14 +170,22 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 
 	queries := store.New(s.pool)
 	rows, err := queries.ListProducts(ctx, gen.ListProductsParams{
-		Search:      search,
-		ProductType: productTypeText(in.ProductType),
-		DrugClass:   drugClassText(in.DrugClass),
-		IsSold:      in.IsSold,
-		CategoryID:  in.CategoryID,
-		RackID:      in.RackID,
-		AfterCode:   afterCode,
-		PageSize:    int32(in.Limit + 1),
+		Search:           search,
+		ProductType:      productTypeText(in.ProductType),
+		DrugClass:        drugClassText(in.DrugClass),
+		IsSold:           in.IsSold,
+		CategoryID:       in.CategoryID,
+		RackID:           in.RackID,
+		MinSellingPrice:  moneyDecimal(in.MinSellingPrice),
+		MaxSellingPrice:  moneyDecimal(in.MaxSellingPrice),
+		MinReferenceCost: moneyDecimal(in.MinReferenceCost),
+		MaxReferenceCost: moneyDecimal(in.MaxReferenceCost),
+		Sort:             string(sort),
+		Descending:       in.Descending,
+		AfterText:        afterText,
+		AfterNumber:      afterNumber,
+		AfterCode:        afterCode,
+		PageSize:         int32(in.Limit + 1),
 	})
 	if err != nil {
 		return ProductPage{}, asDomainError(err)
@@ -95,7 +194,14 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 	page := ProductPage{}
 	if len(rows) > in.Limit {
 		rows = rows[:in.Limit]
-		cursor := pagination.EncodeCursor(rows[len(rows)-1].Code)
+		last := rows[len(rows)-1]
+		cursor, err := encodeProductCursor(productKeyset{
+			Sort: sort, Descending: in.Descending,
+			Text: last.SortText, Number: last.SortNumber, Code: last.Code,
+		})
+		if err != nil {
+			return ProductPage{}, err
+		}
 		page.NextCursor = &cursor
 	}
 	if len(rows) == 0 {
@@ -121,9 +227,10 @@ func (s *Service) ListProducts(ctx context.Context, in ListProductsInput) (Produ
 
 	page.Items = make([]domain.Product, 0, len(rows))
 	for _, row := range rows {
-		row.Units = unitsByProduct[row.ID]
-		row.Categories = categoriesByProduct[row.ID]
-		page.Items = append(page.Items, row)
+		product := row.Product
+		product.Units = unitsByProduct[row.ID]
+		product.Categories = categoriesByProduct[row.ID]
+		page.Items = append(page.Items, product)
 	}
 	return page, nil
 }

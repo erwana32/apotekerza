@@ -248,7 +248,7 @@ export interface paths {
         };
         /**
          * List products
-         * @description One page ordered by SKU. search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter.
+         * @description One page, ordered by SKU unless sort says otherwise (ties are broken by SKU). search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter. A cursor belongs to the sort and order that produced it; using it with another one is VALIDATION_FAILED, as is a range whose minimum is above its maximum.
          */
         get: operations["ListProducts"];
         put?: never;
@@ -1568,6 +1568,15 @@ export interface operations {
                 categoryId?: string;
                 /** @description Only products that have this rack */
                 rackId?: string;
+                /** @description sellingPrice is the price of the smallest unit (conversion factor 1); referenceCost is the reference cost */
+                sort?: "code" | "name" | "sellingPrice" | "referenceCost";
+                order?: "asc" | "desc";
+                /** @description Smallest-unit selling price, inclusive */
+                minSellingPrice?: components["schemas"]["Money"];
+                /** @description Smallest-unit selling price, inclusive */
+                maxSellingPrice?: components["schemas"]["Money"];
+                minReferenceCost?: components["schemas"]["Money"];
+                maxReferenceCost?: components["schemas"]["Money"];
             };
             header?: never;
             path?: never;

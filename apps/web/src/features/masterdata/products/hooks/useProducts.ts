@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
   CreateProductRequest,
@@ -28,6 +28,14 @@ export type ProductListParams = {
   categoryId?: string;
   /** Only the products that have this rack. */
   rackId?: string;
+  /** Absent means by SKU. */
+  sort?: "name" | "sellingPrice" | "referenceCost";
+  order?: "asc" | "desc";
+  /** Inclusive price ranges as API decimal strings; the selling price is the smallest unit's. */
+  minSellingPrice?: string;
+  maxSellingPrice?: string;
+  minReferenceCost?: string;
+  maxReferenceCost?: string;
 };
 
 /** Every cache key of the product resource lives here (apps/web/AGENTS.md). */
@@ -70,12 +78,20 @@ export function useProductList(params: ProductListParams) {
               isSold: params.isSold,
               categoryId: params.categoryId,
               rackId: params.rackId,
+              sort: params.sort,
+              order: params.order,
+              minSellingPrice: params.minSellingPrice,
+              maxSellingPrice: params.maxSellingPrice,
+              minReferenceCost: params.minReferenceCost,
+              maxReferenceCost: params.maxReferenceCost,
               cursor: pageParam,
             },
           },
         }),
       ),
     initialPageParam: undefined as string | undefined,
+    // A new sort, filter, or search keeps the rows on screen until the answer arrives, instead of a spinner.
+    placeholderData: keepPreviousData,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
   });
 }

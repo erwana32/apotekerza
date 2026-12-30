@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import type {
   TableHTMLAttributes,
   TdHTMLAttributes,
@@ -75,6 +76,43 @@ export function TableHeaderCell({
 
 export function TableCell({ className, ...props }: TdHTMLAttributes<HTMLTableCellElement>) {
   return <td className={cn("h-10 px-3 py-1.5 align-middle text-ink", className)} {...props} />;
+}
+
+/** The order of the column a list is sorted by; `undefined` when it is another column. */
+export type SortDirection = "asc" | "desc" | undefined;
+
+/**
+ * SortableHeaderCell is a column heading that sorts the list on the server. The
+ * whole heading is a button; the arrow (not colour alone) and `aria-sort` say
+ * which way it is sorted. The caller decides what the next click does.
+ */
+export function SortableHeaderCell({
+  direction,
+  onSort,
+  className,
+  children,
+  ...props
+}: ThHTMLAttributes<HTMLTableCellElement> & { direction: SortDirection; onSort: () => void }) {
+  const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown;
+  return (
+    <TableHeaderCell
+      aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : undefined}
+      className={className}
+      {...props}
+    >
+      <button
+        type="button"
+        onClick={onSort}
+        className={cn(
+          "inline-flex items-center gap-1 rounded-md font-semibold hover:bg-brand-pink-tint hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-blue-dark",
+          direction && "text-ink",
+        )}
+      >
+        {children}
+        <Icon className="size-3 shrink-0 print:hidden" aria-hidden="true" />
+      </button>
+    </TableHeaderCell>
+  );
 }
 
 /**

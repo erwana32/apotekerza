@@ -331,7 +331,7 @@ paths:
     get:
       operationId: ListProducts
       summary: List products
-      description: One page ordered by SKU. search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter.
+      description: One page, ordered by SKU unless sort says otherwise (ties are broken by SKU). search matches the name, SKU, barcode, manufacturer, or active ingredient. A filter that is absent means no filter. A cursor belongs to the sort and order that produced it; using it with another one is VALIDATION_FAILED, as is a range whose minimum is above its maximum.
       x-permission: ms.product.read
       parameters:
         - $ref: '#/components/parameters/Limit'
@@ -371,6 +371,43 @@ paths:
           schema:
             type: string
             format: uuid
+        - name: sort
+          in: query
+          required: false
+          description: sellingPrice is the price of the smallest unit (conversion factor 1); referenceCost is the reference cost
+          schema:
+            type: string
+            enum: [code, name, sellingPrice, referenceCost]
+            default: code
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - name: minSellingPrice
+          in: query
+          required: false
+          description: Smallest-unit selling price, inclusive
+          schema:
+            $ref: '#/components/schemas/Money'
+        - name: maxSellingPrice
+          in: query
+          required: false
+          description: Smallest-unit selling price, inclusive
+          schema:
+            $ref: '#/components/schemas/Money'
+        - name: minReferenceCost
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Money'
+        - name: maxReferenceCost
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Money'
       responses:
         '200':
           description: One page of products
