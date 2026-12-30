@@ -188,6 +188,8 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (M
 
 const listProducts = `-- name: ListProducts :many
 SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by, p.rack_id,
+       k.key_text,
+       k.key_number,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name,
        r.name AS rack_name
@@ -195,55 +197,107 @@ FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 LEFT JOIN ms_racks r ON r.id = p.rack_id
-WHERE ($1::text IS NULL
-        OR p.name ILIKE '%' || $1::text || '%'
-        OR p.code ILIKE '%' || $1::text || '%'
-        OR p.barcode ILIKE '%' || $1::text || '%'
-        OR p.manufacturer ILIKE '%' || $1::text || '%'
-        OR p.active_ingredient ILIKE '%' || $1::text || '%')
-  AND ($2::text IS NULL OR p.product_type = $2::text)
-  AND ($3::text IS NULL OR p.drug_class = $3::text)
-  AND ($4::boolean IS NULL OR p.is_sold = $4::boolean)
-  AND ($5::uuid IS NULL
+LEFT JOIN ms_product_units su ON su.product_id = p.id AND su.conversion_factor = 1
+CROSS JOIN LATERAL (
+    SELECT (CASE $1::text
+                WHEN 'name' THEN lower(p.name)
+                WHEN 'sellingPrice' THEN ''
+                WHEN 'referenceCost' THEN ''
+                ELSE p.code
+            END)::text AS key_text,
+           (CASE $1::text
+                WHEN 'sellingPrice' THEN COALESCE(su.selling_price_amount, 0)
+                WHEN 'referenceCost' THEN p.reference_cost_amount
+                ELSE 0
+            END)::numeric AS key_number
+) k
+WHERE ($2::text IS NULL
+        OR p.name ILIKE '%' || $2::text || '%'
+        OR p.code ILIKE '%' || $2::text || '%'
+        OR p.barcode ILIKE '%' || $2::text || '%'
+        OR p.manufacturer ILIKE '%' || $2::text || '%'
+        OR p.active_ingredient ILIKE '%' || $2::text || '%')
+  AND ($3::text IS NULL OR p.product_type = $3::text)
+  AND ($4::text IS NULL OR p.drug_class = $4::text)
+  AND ($5::boolean IS NULL OR p.is_sold = $5::boolean)
+  AND ($6::uuid IS NULL
         OR EXISTS (SELECT 1 FROM ms_products_categories pc
-                   WHERE pc.product_id = p.id AND pc.category_id = $5::uuid))
-  AND ($6::uuid IS NULL OR p.rack_id = $6::uuid)
-  AND ($7::text IS NULL OR p.code > $7::text)
-ORDER BY p.code
-LIMIT $8::int
+                   WHERE pc.product_id = p.id AND pc.category_id = $6::uuid))
+  AND ($7::uuid IS NULL OR p.rack_id = $7::uuid)
+  AND ($8::numeric IS NULL OR su.selling_price_amount >= $8::numeric)
+  AND ($9::numeric IS NULL OR su.selling_price_amount <= $9::numeric)
+  AND ($10::numeric IS NULL OR p.reference_cost_amount >= $10::numeric)
+  AND ($11::numeric IS NULL OR p.reference_cost_amount <= $11::numeric)
+  AND ($12::text IS NULL
+        OR CASE WHEN $13::boolean
+             THEN (k.key_text, k.key_number, p.code)
+                  < ($14::text, $15::numeric, $12::text)
+             ELSE (k.key_text, k.key_number, p.code)
+                  > ($14::text, $15::numeric, $12::text)
+           END)
+ORDER BY
+    CASE WHEN NOT $13::boolean THEN k.key_text END ASC,
+    CASE WHEN NOT $13::boolean THEN k.key_number END ASC,
+    CASE WHEN NOT $13::boolean THEN p.code END ASC,
+    CASE WHEN $13::boolean THEN k.key_text END DESC,
+    CASE WHEN $13::boolean THEN k.key_number END DESC,
+    CASE WHEN $13::boolean THEN p.code END DESC
+LIMIT $16::int
 `
 
 type ListProductsParams struct {
-	Search      *string
-	ProductType *string
-	DrugClass   *string
-	IsSold      *bool
-	CategoryID  *uuid.UUID
-	RackID      *uuid.UUID
-	AfterCode   *string
-	PageSize    int32
+	Sort             string
+	Search           *string
+	ProductType      *string
+	DrugClass        *string
+	IsSold           *bool
+	CategoryID       *uuid.UUID
+	RackID           *uuid.UUID
+	MinSellingPrice  *decimal.Decimal
+	MaxSellingPrice  *decimal.Decimal
+	MinReferenceCost *decimal.Decimal
+	MaxReferenceCost *decimal.Decimal
+	AfterCode        *string
+	Descending       bool
+	AfterText        *string
+	AfterNumber      *decimal.Decimal
+	PageSize         int32
 }
 
 type ListProductsRow struct {
 	MsProduct     MsProduct
+	KeyText       string
+	KeyNumber     decimal.Decimal
 	CreatedByName *string
 	UpdatedByName *string
 	RackName      *string
 }
 
-// Keyset pagination on the unique code: pass the last code of the previous page
-// as after_code (NULL for the first page). The caller asks for one row more than
-// the page size to know whether another page exists. Every filter is NULL for
-// "no filter"; category_id keeps the products that have that category.
+// Keyset pagination on (key_text, key_number, code): sort picks which key holds
+// the value ('name', 'sellingPrice', 'referenceCost'; anything else is the code),
+// the other key is constant, and the unique code breaks ties. Pass the three
+// values of the previous page's last row as after_* (NULL for the first page).
+// The caller asks for one row more than the page size to know whether another
+// page exists. Every filter is NULL for "no filter"; category_id keeps the
+// products that have that category. The selling price is that of the smallest
+// unit (conversion factor 1).
 func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]ListProductsRow, error) {
 	rows, err := q.db.Query(ctx, listProducts,
+		arg.Sort,
 		arg.Search,
 		arg.ProductType,
 		arg.DrugClass,
 		arg.IsSold,
 		arg.CategoryID,
 		arg.RackID,
+		arg.MinSellingPrice,
+		arg.MaxSellingPrice,
+		arg.MinReferenceCost,
+		arg.MaxReferenceCost,
 		arg.AfterCode,
+		arg.Descending,
+		arg.AfterText,
+		arg.AfterNumber,
 		arg.PageSize,
 	)
 	if err != nil {
@@ -280,6 +334,8 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 			&i.MsProduct.UpdatedAt,
 			&i.MsProduct.UpdatedBy,
 			&i.MsProduct.RackID,
+			&i.KeyText,
+			&i.KeyNumber,
 			&i.CreatedByName,
 			&i.UpdatedByName,
 			&i.RackName,

@@ -16,11 +16,17 @@ LEFT JOIN ms_racks r ON r.id = p.rack_id
 WHERE p.id = $1;
 
 -- name: ListProducts :many
--- Keyset pagination on the unique code: pass the last code of the previous page
--- as after_code (NULL for the first page). The caller asks for one row more than
--- the page size to know whether another page exists. Every filter is NULL for
--- "no filter"; category_id keeps the products that have that category.
+-- Keyset pagination on (key_text, key_number, code): sort picks which key holds
+-- the value ('name', 'sellingPrice', 'referenceCost'; anything else is the code),
+-- the other key is constant, and the unique code breaks ties. Pass the three
+-- values of the previous page's last row as after_* (NULL for the first page).
+-- The caller asks for one row more than the page size to know whether another
+-- page exists. Every filter is NULL for "no filter"; category_id keeps the
+-- products that have that category. The selling price is that of the smallest
+-- unit (conversion factor 1).
 SELECT sqlc.embed(p),
+       k.key_text,
+       k.key_number,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name,
        r.name AS rack_name
@@ -28,6 +34,20 @@ FROM ms_products p
 LEFT JOIN id_users created_by_user ON created_by_user.id = p.created_by
 LEFT JOIN id_users updated_by_user ON updated_by_user.id = p.updated_by
 LEFT JOIN ms_racks r ON r.id = p.rack_id
+LEFT JOIN ms_product_units su ON su.product_id = p.id AND su.conversion_factor = 1
+CROSS JOIN LATERAL (
+    SELECT (CASE sqlc.arg('sort')::text
+                WHEN 'name' THEN lower(p.name)
+                WHEN 'sellingPrice' THEN ''
+                WHEN 'referenceCost' THEN ''
+                ELSE p.code
+            END)::text AS key_text,
+           (CASE sqlc.arg('sort')::text
+                WHEN 'sellingPrice' THEN COALESCE(su.selling_price_amount, 0)
+                WHEN 'referenceCost' THEN p.reference_cost_amount
+                ELSE 0
+            END)::numeric AS key_number
+) k
 WHERE (sqlc.narg('search')::text IS NULL
         OR p.name ILIKE '%' || sqlc.narg('search')::text || '%'
         OR p.code ILIKE '%' || sqlc.narg('search')::text || '%'
@@ -41,8 +61,24 @@ WHERE (sqlc.narg('search')::text IS NULL
         OR EXISTS (SELECT 1 FROM ms_products_categories pc
                    WHERE pc.product_id = p.id AND pc.category_id = sqlc.narg('category_id')::uuid))
   AND (sqlc.narg('rack_id')::uuid IS NULL OR p.rack_id = sqlc.narg('rack_id')::uuid)
-  AND (sqlc.narg('after_code')::text IS NULL OR p.code > sqlc.narg('after_code')::text)
-ORDER BY p.code
+  AND (sqlc.narg('min_selling_price')::numeric IS NULL OR su.selling_price_amount >= sqlc.narg('min_selling_price')::numeric)
+  AND (sqlc.narg('max_selling_price')::numeric IS NULL OR su.selling_price_amount <= sqlc.narg('max_selling_price')::numeric)
+  AND (sqlc.narg('min_reference_cost')::numeric IS NULL OR p.reference_cost_amount >= sqlc.narg('min_reference_cost')::numeric)
+  AND (sqlc.narg('max_reference_cost')::numeric IS NULL OR p.reference_cost_amount <= sqlc.narg('max_reference_cost')::numeric)
+  AND (sqlc.narg('after_code')::text IS NULL
+        OR CASE WHEN sqlc.arg('descending')::boolean
+             THEN (k.key_text, k.key_number, p.code)
+                  < (sqlc.narg('after_text')::text, sqlc.narg('after_number')::numeric, sqlc.narg('after_code')::text)
+             ELSE (k.key_text, k.key_number, p.code)
+                  > (sqlc.narg('after_text')::text, sqlc.narg('after_number')::numeric, sqlc.narg('after_code')::text)
+           END)
+ORDER BY
+    CASE WHEN NOT sqlc.arg('descending')::boolean THEN k.key_text END ASC,
+    CASE WHEN NOT sqlc.arg('descending')::boolean THEN k.key_number END ASC,
+    CASE WHEN NOT sqlc.arg('descending')::boolean THEN p.code END ASC,
+    CASE WHEN sqlc.arg('descending')::boolean THEN k.key_text END DESC,
+    CASE WHEN sqlc.arg('descending')::boolean THEN k.key_number END DESC,
+    CASE WHEN sqlc.arg('descending')::boolean THEN p.code END DESC
 LIMIT sqlc.arg('page_size')::int;
 
 -- name: ProductHasStockMovements :one

@@ -201,7 +201,7 @@ func TestProduct_ListSearchFilterAndKeysetPagination(t *testing.T) {
 	}
 
 	next, err := queries.ListProducts(ctx, gen.ListProductsParams{
-		AfterCode: ptr(page[1].Code), PageSize: 2,
+		AfterText: ptr(page[1].SortText), AfterNumber: &page[1].SortNumber, AfterCode: ptr(page[1].Code), PageSize: 2,
 	})
 	if err != nil {
 		t.Fatalf("list second page: %v", err)

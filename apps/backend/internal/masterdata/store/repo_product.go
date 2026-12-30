@@ -56,17 +56,30 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (domain.Prod
 	return productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName), nil
 }
 
-// ListProducts returns one page of products ordered by code. The caller passes
-// PageSize one larger than the page it shows, to learn whether another page
-// exists, and AfterCode (the last code of the previous page) for the next page.
-func (q *Queries) ListProducts(ctx context.Context, params gen.ListProductsParams) ([]domain.Product, error) {
+// ListedProduct is a product of a list page with the values it was sorted by, as
+// the database computed them, so the next page's cursor compares like with like.
+type ListedProduct struct {
+	domain.Product
+	SortText   string
+	SortNumber decimal.Decimal
+}
+
+// ListProducts returns one page of products in the requested order (by code when
+// Sort is empty). The caller passes PageSize one larger than the page it shows,
+// to learn whether another page exists, and the After values (the sort values and
+// code of the previous page's last row) for the next page.
+func (q *Queries) ListProducts(ctx context.Context, params gen.ListProductsParams) ([]ListedProduct, error) {
 	rows, err := q.Queries.ListProducts(ctx, params)
 	if err != nil {
 		return nil, fmt.Errorf("store: list products: %w", err)
 	}
-	products := make([]domain.Product, 0, len(rows))
+	products := make([]ListedProduct, 0, len(rows))
 	for _, row := range rows {
-		products = append(products, productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName))
+		products = append(products, ListedProduct{
+			Product:    productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName),
+			SortText:   row.KeyText,
+			SortNumber: row.KeyNumber,
+		})
 	}
 	return products, nil
 }
