@@ -2,7 +2,7 @@
 
 Users, sessions, access groups, permissions, and the audit trail.
 
-- **Status:** In progress (backend done in Phases 1.2 and 1.2b, screens done in Phase 1.3c; Stable when the Phase 1 exit criteria are met)
+- **Status:** Stable (backend done in Phases 1.2 and 1.2b, screens done in Phase 1.3c; the Phase 1 exit criteria were met on 2026-12-30)
 - **Depends on:** none
 - **Table prefix:** `id_` (one schema, ADR-0001). The tables were created as `identity_*` and renamed to `id_*` by `20261203090000_platform_rename_table_prefixes.sql` (2026-12-03), together with their constraints, indexes, the audit-log trigger, and its function
 

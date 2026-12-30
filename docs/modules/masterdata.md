@@ -2,7 +2,7 @@
 
 Shared kernel: contacts, products, tiered units, tax, and the `company` (the pharmacy). The only module every other module may import.
 
-- **Status:** In progress (backend done in Phase 1.4; screens done in Phase 1.5; Stable when the Phase 1 exit criteria are met)
+- **Status:** Stable (backend done in Phase 1.4; screens done in Phase 1.5, completed by Prompts 1.7 and 1.8 and the price sort; the Phase 1 exit criteria were met on 2026-12-30)
 - **Depends on:** `identity`
 - **Table prefix:** `ms_` (one schema, ADR-0001). The tables were created as `masterdata_*` and renamed to `ms_*`, with their constraints, indexes, and function, by `20261203090000_platform_rename_table_prefixes.sql` (decided by the developer on 2026-12-03; prefix codes in `docs/conventions/naming.md`)
 

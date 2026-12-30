@@ -4,7 +4,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ## [Unreleased]
 
-Phase 0 (platform) and Phase 1 (identity and master data). The numbers are pull requests.
+Phase 0 (platform) and Phase 1 (identity and master data), both complete. The numbers are pull requests.
 
 ### Added
 
