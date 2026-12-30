@@ -22,4 +22,6 @@ const (
 	// EntityWarehouse and EntityRack are the two masters of Prompt 1.8 (2026-12-05).
 	EntityWarehouse = "warehouse"
 	EntityRack      = "rack"
+	// EntityGeneralSettings is "Pengaturan > Umum"; its entity id is the company.
+	EntityGeneralSettings = "general_settings"
 )

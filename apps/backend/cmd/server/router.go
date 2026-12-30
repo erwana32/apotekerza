@@ -218,6 +218,14 @@ func (h *apiHandler) UpdateRack(ctx context.Context, request gen.UpdateRackReque
 	return h.masterdata.UpdateRack(ctx, request)
 }
 
+func (h *apiHandler) GetGeneralSettings(ctx context.Context, request gen.GetGeneralSettingsRequestObject) (gen.GetGeneralSettingsResponseObject, error) {
+	return h.masterdata.GetGeneralSettings(ctx, request)
+}
+
+func (h *apiHandler) UpdateGeneralSettings(ctx context.Context, request gen.UpdateGeneralSettingsRequestObject) (gen.UpdateGeneralSettingsResponseObject, error) {
+	return h.masterdata.UpdateGeneralSettings(ctx, request)
+}
+
 func (h *apiHandler) GetCompany(ctx context.Context, request gen.GetCompanyRequestObject) (gen.GetCompanyResponseObject, error) {
 	return h.masterdata.GetCompany(ctx, request)
 }

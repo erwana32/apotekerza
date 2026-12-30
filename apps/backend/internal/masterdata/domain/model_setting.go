@@ -1,9 +1,6 @@
 package domain
 
-import (
-	"strconv"
-	"strings"
-)
+import "strconv"
 
 // Platform is the kind of client a setting value is for.
 type Platform string
@@ -36,29 +33,52 @@ type SettingDefinition struct {
 	Group   string
 	Name    string
 	Type    SettingValueType
-	Default int
-	Min     int
-	Max     int
+	Default string
+	// Min and Max bound an integer setting.
+	Min int
+	Max int
 }
 
 // SettingGroupGeneral is the group of "Pengaturan > Umum".
 const SettingGroupGeneral = "general"
 
-// SettingNearExpiryDays is from how many days before its expiry date stock counts
-// as near expiry.
-var SettingNearExpiryDays = SettingDefinition{
-	Group: SettingGroupGeneral, Name: "near_expiry_days", Type: SettingTypeInteger, Default: 90, Min: 1, Max: 3650,
-}
+// MaxExpiryMonths bounds the two minimum distances to the expiry date.
+const MaxExpiryMonths = 120
 
-// Parse reads a stored or submitted value and checks its limits. Only integer
-// settings exist so far; the first setting of another type adds its parsing.
-func (d SettingDefinition) Parse(value string) (int, error) {
-	number, err := strconv.Atoi(strings.TrimSpace(value))
-	if err != nil {
-		return 0, ErrValidation(d.Name, "must be a whole number")
+// "Peringatan Kadaluarsa". Stock past its expiry date is always refused; these
+// only decide what happens to stock that expires within so many months: with the
+// block on it is refused, with it off it is accepted with a warning.
+var (
+	SettingBlockReceiptNearExpiry = SettingDefinition{
+		Group: SettingGroupGeneral, Name: "block_receipt_near_expiry", Type: SettingTypeBoolean, Default: "false",
 	}
-	if number < d.Min || number > d.Max {
-		return 0, ErrValidation(d.Name, "must be between "+strconv.Itoa(d.Min)+" and "+strconv.Itoa(d.Max))
+	SettingReceiptMinExpiryMonths = SettingDefinition{
+		Group: SettingGroupGeneral, Name: "receipt_min_expiry_months", Type: SettingTypeInteger, Default: "3", Max: MaxExpiryMonths,
+	}
+	SettingBlockSaleNearExpiry = SettingDefinition{
+		Group: SettingGroupGeneral, Name: "block_sale_near_expiry", Type: SettingTypeBoolean, Default: "false",
+	}
+	SettingSaleMinExpiryMonths = SettingDefinition{
+		Group: SettingGroupGeneral, Name: "sale_min_expiry_months", Type: SettingTypeInteger, Default: "3", Max: MaxExpiryMonths,
+	}
+)
+
+// Int reads an integer setting and checks its limits.
+func (d SettingDefinition) Int(value string) (int, error) {
+	number, err := strconv.Atoi(value)
+	if err != nil || number < d.Min || number > d.Max {
+		return 0, ErrValidation(d.Name, "must be a whole number from "+strconv.Itoa(d.Min)+" to "+strconv.Itoa(d.Max))
 	}
 	return number, nil
+}
+
+// Bool reads a boolean setting, stored as "true" or "false".
+func (d SettingDefinition) Bool(value string) (bool, error) {
+	switch value {
+	case "true":
+		return true, nil
+	case "false":
+		return false, nil
+	}
+	return false, ErrValidation(d.Name, "must be true or false")
 }

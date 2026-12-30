@@ -10,7 +10,7 @@ Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and s
 
 - Stock book: append-only `stock_movements` per product and batch (`quantity` signed, in the smallest unit, `warehouse_id`, `batch_unit_cost`, reason, source document reference).
 - Batches: batch number + `expiry_date` per received lot. Products with `tracks_batch = false` use one implicit batch.
-- **FEFO allocation:** leaving stock takes the earliest `expiry_date` first. Automatic by default; manual batch choice needs `pos.sale.override_batch` and records a reason. Expired batches cannot be sold. A near-expiry warning threshold is configurable.
+- **FEFO allocation:** leaving stock takes the earliest `expiry_date` first. Automatic by default; manual batch choice needs `pos.sale.override_batch` and records a reason. Expired batches cannot be sold or received. How near-expiry stock is treated at receipt and at sale (refused, or a warning) follows the company's "Peringatan Kadaluarsa" settings (`docs/modules/masterdata.md`; decided by the developer on 2026-12-30).
 - **Costing:** cost per batch. COGS = sum(quantity × batch cost). Inventory value = sum(remaining batch quantity × batch cost). Extra purchase costs are allocated to batches at receipt. Price corrections after receipt need a correction document.
 - Stock take: physical count creates adjustment movements and a journal through `finance`.
 - Opening stock: a "opening balance" goods receipt that creates its own journal (no shortcut around the ledger).

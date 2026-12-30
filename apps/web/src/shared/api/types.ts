@@ -39,3 +39,5 @@ export type UpdateWarehouseRequest = components["schemas"]["UpdateWarehouseReque
 export type Rack = components["schemas"]["Rack"];
 export type CreateRackRequest = components["schemas"]["CreateRackRequest"];
 export type UpdateRackRequest = components["schemas"]["UpdateRackRequest"];
+export type GeneralSettings = components["schemas"]["GeneralSettings"];
+export type UpdateGeneralSettingsRequest = components["schemas"]["UpdateGeneralSettingsRequest"];

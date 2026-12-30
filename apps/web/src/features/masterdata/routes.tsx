@@ -1,4 +1,4 @@
-import { Database, Layers, Warehouse } from "lucide-react";
+import { Database, Layers, Warehouse, Settings } from "lucide-react";
 
 import { CompanyDetailPage } from "@/features/masterdata/companies/pages/CompanyDetailPage";
 import { WarehouseListPage } from "@/features/masterdata/warehouses/pages/WarehouseListPage";
@@ -9,6 +9,7 @@ import { ProductCreatePage } from "@/features/masterdata/products/pages/ProductC
 import { ProductDetailPage } from "@/features/masterdata/products/pages/ProductDetailPage";
 import { ProductEditPage } from "@/features/masterdata/products/pages/ProductEditPage";
 import { ProductListPage } from "@/features/masterdata/products/pages/ProductListPage";
+import { GeneralSettingsPage } from "./generalSettings/pages/GeneralSettingsPage";
 import { CompanyEditPage } from "@/features/masterdata/companies/pages/CompanyEditPage";
 import { CompanyRedirectPage } from "@/features/masterdata/companies/pages/CompanyRedirectPage";
 import { ContactCreatePage } from "@/features/masterdata/contacts/pages/ContactCreatePage";
@@ -140,7 +141,7 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Perusahaan",
     permission: "ms.company.read",
     element: <CompanyRedirectPage />,
-    menu: { group: "Master Data", label: "Perusahaan", groupIcon: Database },
+    menu: { group: "Pengaturan", label: "Perusahaan", groupIcon: Settings },
   },
   {
     path: PATHS.masterdata.companies.detail(":companyId"),
@@ -153,5 +154,12 @@ export const masterdataRoutes: AppRoute[] = [
     title: "Ubah perusahaan",
     permission: "ms.company.write",
     element: <CompanyEditPage />,
+  },
+  {
+    path: PATHS.masterdata.generalSettings.list,
+    title: "Umum",
+    permission: "ms.setting.read",
+    element: <GeneralSettingsPage />,
+    menu: { group: "Pengaturan", label: "Umum", groupIcon: Settings },
   },
 ];

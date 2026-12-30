@@ -50,6 +50,11 @@ const FIELD_LABELS: Record<string, string> = {
   units: "Satuan",
   unitsAdded: "Satuan ditambah",
   unitsRemoved: "Satuan dihapus",
+  // Pengaturan > Umum
+  blockReceiptNearExpiry: "Cegah penerimaan hampir kadaluarsa",
+  receiptMinExpiryMonths: "Jarak ED penerimaan (bulan)",
+  blockSaleNearExpiry: "Cegah penjualan hampir kadaluarsa",
+  saleMinExpiryMonths: "Jarak ED penjualan (bulan)",
   // Aturan pajak
   ratePercent: "Tarif",
   // Kontak
@@ -91,7 +96,7 @@ const DRUG_CLASSES: Record<string, string> = {
 
 const MONEY_FIELDS = new Set(["referenceCostAmount", "hetAmount"]);
 const QUANTITY_FIELDS = new Set(["minStock", "maxStock"]);
-const YES_NO_FIELDS = new Set(["requiresPrescription", "tracksBatch", "isSupplier", "isCustomer", "isPBF"]);
+const YES_NO_FIELDS = new Set(["blockReceiptNearExpiry", "blockSaleNearExpiry", "requiresPrescription", "tracksBatch", "isSupplier", "isCustomer", "isPBF"]);
 
 /** actionLabel maps a stable audit verb to Indonesian. */
 export function actionLabel(action: string): string {

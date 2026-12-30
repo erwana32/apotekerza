@@ -19,6 +19,8 @@ export const MONEY_SPEC: DecimalSpec = { decimals: 2, maxWhole: 16, pad: true };
 export const QUANTITY_SPEC: DecimalSpec = { decimals: 4, maxWhole: 14, pad: false };
 /** A percentage from 0 to 100 with at most two decimals. */
 export const PERCENT_SPEC: DecimalSpec = { decimals: 2, maxWhole: 3, pad: false };
+/** A whole count, such as days: no decimals, so a comma is ignored. */
+export const INTEGER_SPEC: DecimalSpec = { decimals: 0, maxWhole: 9, pad: false };
 
 export type MoneyText = {
   /** What the input shows, for example `5.000,5`. */
@@ -35,7 +37,7 @@ const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
  * the input puts it in by itself. Extra decimals are dropped.
  */
 export function decimalFromTyped(raw: string, spec: DecimalSpec): MoneyText {
-  const comma = raw.indexOf(",");
+  const comma = spec.decimals === 0 ? -1 : raw.indexOf(",");
   const wholeDigits = (comma === -1 ? raw : raw.slice(0, comma))
     .replace(/\D/g, "")
     .slice(0, spec.maxWhole);
@@ -58,7 +60,7 @@ export function decimalFromTyped(raw: string, spec: DecimalSpec): MoneyText {
  * number with a thousands dot. The value keeps the API's own decimals.
  */
 export function decimalFromApi(value: string, spec: DecimalSpec): MoneyText {
-  const match = new RegExp(`^(\\d+)(?:\\.(\\d{1,${spec.decimals}}))?$`).exec(value.trim());
+  const match = new RegExp(`^(\\d+)(?:\\.(\\d{1,${Math.max(spec.decimals, 1)}}))?$`).exec(value.trim());
   if (!match) {
     return { display: "", value: "" };
   }

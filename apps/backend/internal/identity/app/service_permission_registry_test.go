@@ -28,6 +28,8 @@ func TestPermissionRegistry_ReadsEveryXPemissionFromSpec(t *testing.T) {
 		"ms.product.write",
 		"ms.rack.read",
 		"ms.rack.write",
+		"ms.setting.read",
+		"ms.setting.write",
 		"ms.tax.read",
 		"ms.tax.write",
 		"ms.unit.read",

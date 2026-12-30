@@ -744,6 +744,42 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/ms/general-settings:
+    get:
+      operationId: GetGeneralSettings
+      summary: Read the general settings
+      description: The values that apply to the company of the session (ADR-0011).
+      x-permission: ms.setting.read
+      responses:
+        '200':
+          description: The general settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneralSettings'
+        default:
+          $ref: '#/components/responses/Error'
+    put:
+      operationId: UpdateGeneralSettings
+      summary: Save the general settings
+      description: All values are replaced. A value outside its limits is VALIDATION_FAILED. Stock past its expiry date is refused whatever these say.
+      x-permission: ms.setting.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateGeneralSettingsRequest'
+      responses:
+        '200':
+          description: The saved general settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GeneralSettings'
+        default:
+          $ref: '#/components/responses/Error'
+
   /api/v1/ms/racks:
     get:
       operationId: ListRacks
@@ -1166,6 +1202,44 @@ components:
       pattern: '^-?[0-9]+(\.[0-9]{1,4})?$'
       description: Decimal string for item quantities, at most four decimals
       example: '12.5000'
+
+    GeneralSettings:
+      type: object
+      required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
+      properties:
+        blockReceiptNearExpiry:
+          type: boolean
+          description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
+        receiptMinExpiryMonths:
+          type: integer
+          minimum: 0
+          maximum: 120
+        blockSaleNearExpiry:
+          type: boolean
+          description: Refuse to sell stock that expires within saleMinExpiryMonths; off means warn only
+        saleMinExpiryMonths:
+          type: integer
+          minimum: 0
+          maximum: 120
+
+    UpdateGeneralSettingsRequest:
+      type: object
+      required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
+      properties:
+        blockReceiptNearExpiry:
+          type: boolean
+          description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
+        receiptMinExpiryMonths:
+          type: integer
+          minimum: 0
+          maximum: 120
+        blockSaleNearExpiry:
+          type: boolean
+          description: Refuse to sell stock that expires within saleMinExpiryMonths; off means warn only
+        saleMinExpiryMonths:
+          type: integer
+          minimum: 0
+          maximum: 120
 
     HealthResponse:
       type: object

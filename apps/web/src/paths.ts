@@ -61,6 +61,7 @@ export const PATHS = {
       detail: (taxRuleId: string) => `/masterdata/tax-rules/${taxRuleId}`,
       edit: (taxRuleId: string) => `/masterdata/tax-rules/${taxRuleId}/edit`,
     },
+    generalSettings: { list: "/masterdata/general-settings" },
     companies: {
       // No company list or create endpoint: the menu entry redirects to the
       // detail of companyId from the signed-in user's session (ADR-0010).

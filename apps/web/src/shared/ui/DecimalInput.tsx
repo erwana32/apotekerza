@@ -101,7 +101,8 @@ export function DecimalInput({
         autoComplete="off"
         data-decimal=""
         data-prefix={prefix ? "" : undefined}
-        className={cn("text-right tabular-nums", prefix && "pl-9", suffix && "pr-8")}
+        className={cn("text-right tabular-nums", prefix && "pl-9", // A word such as "bulan" needs more room than a sign such as "%".
+          suffix && (suffix.length > 2 ? "pr-16" : "pr-8"))}
         value={text}
         onFocus={(event) => {
           event.target.select();
