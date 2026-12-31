@@ -2,7 +2,7 @@
 
 Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and stock reports.
 
-- **Status:** In progress (Prompt 2.2: the stock tables and the FEFO rule exist; no public functions, endpoints, or reports yet)
+- **Status:** In progress (Prompt 2.2: `Receive` works; no issuing, endpoints, or reports yet)
 - **Depends on:** `masterdata`, `finance`
 - **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 
@@ -98,6 +98,14 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 
 `ReserveAndIssue` (FEFO; all lines of a document in one call), `Receive`, `Adjust`, `GetStock`, `GetBatchesForProduct`.
 
+## `Receive`
+
+Takes the caller's transaction: company, date (Asia/Jakarta), source document, journal description, the account to credit, and lines of product, quantity (smallest unit), total value, batch number, and expiry date. It writes one batch and one movement per line into the company's default warehouse, then one journal, and returns the batch ids and the journal (none when the receipt is worth 0,00). Everything is checked before anything is written.
+
+- A batch-tracked product needs a batch number (trimmed, 1 to 50 characters) and an expiry date not before the receipt date; other products must have neither.
+- A product that is not sold (`is_sold`) can still be received.
+- No audit entry is written: each movement records who and when, and the calling document audits its own action (decided by the developer on 2026-12-31).
+
 ## Permissions
 
 `stock.stock.read`, `stock.stock.adjust`, `stock.stocktake.write`, `stock.cost.read` (batch cost, sensitive), `stock.report.read`.
@@ -107,9 +115,11 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 | Code | Status | Meaning |
 |---|---|---|
 | `INSUFFICIENT_STOCK` | 409 | The sellable batches in the warehouse hold less than asked for. |
-| `BATCH_EXPIRED` | not yet used | An expired batch was received, or picked by hand. |
-| `BATCH_REQUIRED` | not yet used | A batch-tracked product was received without a batch number. |
-| `EXPIRY_REQUIRED` | not yet used | A batch-tracked product was received without an expiry date. |
+| `BATCH_EXPIRED` | 422 | An expired batch was received (later also: picked by hand). |
+| `BATCH_REQUIRED` | 422 | A batch-tracked product was received without a batch number. |
+| `EXPIRY_REQUIRED` | 422 | A batch-tracked product was received without an expiry date. |
+| `PRODUCT_NOT_FOUND` | 404 | A line names a product that does not exist. |
+| `WAREHOUSE_NOT_FOUND` | 404 | The company has no default warehouse. |
 
 Other invalid input is `VALIDATION_FAILED` (422), for example a quantity that is zero, negative, or has more than 4 decimals.
 
