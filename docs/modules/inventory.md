@@ -2,7 +2,7 @@
 
 Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and stock reports.
 
-- **Status:** In progress (Prompt 2.2: the stock tables exist; no Go code, endpoints, or reports yet)
+- **Status:** In progress (Prompt 2.2: the stock tables and the FEFO rule exist; no public functions, endpoints, or reports yet)
 - **Depends on:** `masterdata`, `finance`
 - **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 
@@ -69,6 +69,14 @@ Per product: stock on hand (sum of batches that are not expired, in the smallest
 - **Every stock query and movement filters on `company_id`**, although version 1 has one company, so that a branch can be added without revisiting each query (decided by the developer on 2026-12-30).
 - **Column contract with `masterdata`:** `stock_movements.product_id` is read by `ms_product_has_stock_movements(p_product_id)` (created by the masterdata migration) to lock a product's smallest unit once it has any movement. Keep the column name; integration tests call the function against the real table.
 
+## FEFO order
+
+Decided by the developer on 2026-12-31.
+
+1. Expired batches and empty batches are skipped. Stock that is only expired is `INSUFFICIENT_STOCK`.
+2. The earliest `expiry_date` goes first; on a tie, the earlier receipt.
+3. Batches without an expiry date go after all dated ones, oldest receipt first. A product has both kinds only after its batch tracking was switched.
+
 ## Cost and journals
 
 Decided by the developer on 2026-12-31 (ADR-0005).
@@ -96,7 +104,14 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 
 ## Error codes
 
-`INSUFFICIENT_STOCK`, `BATCH_EXPIRED`, `BATCH_REQUIRED`, `EXPIRY_REQUIRED`.
+| Code | Status | Meaning |
+|---|---|---|
+| `INSUFFICIENT_STOCK` | 409 | The sellable batches in the warehouse hold less than asked for. |
+| `BATCH_EXPIRED` | not yet used | An expired batch was received, or picked by hand. |
+| `BATCH_REQUIRED` | not yet used | A batch-tracked product was received without a batch number. |
+| `EXPIRY_REQUIRED` | not yet used | A batch-tracked product was received without an expiry date. |
+
+Other invalid input is `VALIDATION_FAILED` (422), for example a quantity that is zero, negative, or has more than 4 decimals.
 
 ## Deferred
 
