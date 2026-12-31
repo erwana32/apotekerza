@@ -265,3 +265,31 @@ type MsWarehouse struct {
 	UpdatedAt time.Time
 	UpdatedBy *uuid.UUID
 }
+
+type StockBatch struct {
+	ID            uuid.UUID
+	CompanyID     uuid.UUID
+	ProductID     uuid.UUID
+	BatchNumber   *string
+	ExpiryDate    pgtype.Date
+	BatchUnitCost decimal.Decimal
+	CreatedAt     time.Time
+	CreatedBy     *uuid.UUID
+}
+
+type StockMovement struct {
+	ID            uuid.UUID
+	CompanyID     uuid.UUID
+	WarehouseID   uuid.UUID
+	ProductID     uuid.UUID
+	BatchID       uuid.UUID
+	Quantity      decimal.Decimal
+	BatchUnitCost decimal.Decimal
+	ValueAmount   decimal.Decimal
+	Reason        string
+	MovementDate  time.Time
+	SourceType    string
+	SourceID      uuid.UUID
+	CreatedAt     time.Time
+	CreatedBy     *uuid.UUID
+}

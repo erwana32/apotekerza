@@ -10,7 +10,7 @@ Users, sessions, access groups, permissions, and the audit trail.
 
 - Authentication: password login, cookie sessions (`HttpOnly`, `Secure`, `SameSite`), argon2id password hashing, password change (own) and reset (Administrator), logout, session expiry.
 - Authorisation: permissions `<code>.<resource>.<action>`; access groups = named sets of permissions; a user can hold several groups, permissions are the union.
-- Audit trail: append-only record of who did what and when for patient-data access, stock movements and corrections, journal posting, and Administrator actions. Never stores personal data contents, only references. It also feeds the per-document history shown on every document page (ADR-0010).
+- Audit trail: append-only record of who did what and when for patient-data access, corrections, and Administrator actions. Stock movements and journals write no audit event of their own: they record who and when themselves, and the document that causes them audits its action (decided by the developer on 2026-12-31). Never stores personal data contents, only references. It also feeds the per-document history shown on every document page (ADR-0010).
 
 ## Records are master records, not documents
 

@@ -30,7 +30,7 @@ See `docs/conventions/naming.md`. In short: Go files carry a role prefix (`model
 - **IDs** are UUIDv7. Sales documents carry a `client_request_id` (idempotency key) and store both `client_created_at` and `created_at` (server time). The server assigns the invoice number at posting time.
 - **Time** is `timestamptz` (UTC). Time zone conversion happens only at display.
 - **Money** is `numeric(18,2)` + `decimal.Decimal`. **Item quantities** are `numeric(18,4)`. Rounding happens only at the points documented in `docs/modules/finance.md`.
-- **Audit trail** records access to patient data, stock movements, corrections, and Administrator actions. Never log personal data contents.
+- **Audit trail** records access to patient data, corrections, and Administrator actions. Stock movements and journals record who and when themselves; the document that causes them audits its own action. Never log personal data contents.
 - **Errors** are wrapped with `%w`. Never swallow an error. Never `panic` on a request path.
 - **Queries** live in `store/queries/query_<entity>.sql` (sqlc), named `GetXByID`, `ListXs`, `InsertX`, `UpdateX`. No ORM.
 - **Migrations** are `migrations/<timestamp>_<module>_<description>.sql`, one schema (`public`) with every table prefixed by its module's code (`stock_batches` for `inventory`; `docs/conventions/naming.md`, section 2). Never modify an existing migration (skill `add-migration`).

@@ -39,10 +39,12 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Prekursor | `precursor` | Regulated class |
 | Batch | `batch` | A received lot of one product |
 | Nomor batch | `batch_number` | Lot identifier |
+| Batch implisit | implicit batch | The hidden batch, with no number or expiry, that each receipt creates for a product without batch tracking (2026-12-31) |
 | ED / Kedaluwarsa | `expiry_date` | Expiry date of a batch |
 | FEFO | `fefo` | First Expired, First Out: allocation rule for leaving stock |
 | Biaya batch | `batch_unit_cost` | Unit cost of a batch, used for cost of goods sold |
 | HPP | `cost_of_goods_sold` | Cost of goods sold |
+| Nilai persediaan | `value_amount` | The money value of one stock movement; summed, the value of stock on hand (2026-12-31) |
 | HNA | `purchase_price` | Net purchase price from the supplier |
 | Harga jual | `selling_price` | Selling price per unit |
 | Satuan | `unit` (table `ms_units`) | Unit of measure: a name and an active flag, seeded with a curated starter list; product unit rows refer to it by `unit_id` (2026-12-03) |

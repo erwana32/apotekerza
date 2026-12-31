@@ -68,6 +68,12 @@ export const ERROR_MESSAGES = {
   JOURNAL_NOT_REVERSIBLE: "Jurnal pembalik tidak bisa dibalik lagi. Catat transaksi baru.",
   PERIOD_CLOSED: "Periode sudah ditutup, jurnal tidak bisa dicatat di periode ini.",
 
+  // inventory (docs/modules/inventory.md)
+  INSUFFICIENT_STOCK: "Stok yang bisa dijual tidak cukup. Kurangi jumlahnya; stok kedaluwarsa tidak ikut dihitung.",
+  BATCH_REQUIRED: "Nomor batch wajib diisi untuk produk ini.",
+  EXPIRY_REQUIRED: "Tanggal kedaluwarsa wajib diisi untuk produk ini.",
+  BATCH_EXPIRED: "Batch ini sudah kedaluwarsa dan tidak bisa diterima.",
+
   // platform / transport
   INTERNAL_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi; bila terus terjadi, hubungi Administrator.",
   NETWORK_ERROR: "Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.",

@@ -5,6 +5,7 @@ package app_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/erwana32/apotekerza/internal/masterdata/app"
 	"github.com/erwana32/apotekerza/internal/masterdata/domain"
@@ -248,14 +249,20 @@ func TestUpdateProduct_SmallestUnitIsLockedOnlyAfterStockMovements(t *testing.T)
 		t.Fatalf("rename smallest unit without movements: %v", err)
 	}
 
-	// Phase 1 has no inventory table yet. The lock function guards its SELECT
-	// with to_regclass, so a throwaway table with the one column it reads lets
-	// the test exercise the real function without adding a Phase 2 migration.
-	if _, err := pool.Exec(ctx, `CREATE TABLE stock_movements (product_id uuid)`); err != nil {
-		t.Fatalf("create stand-in stock movement table: %v", err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO stock_movements (product_id) VALUES ($1)`, created.ID); err != nil {
-		t.Fatalf("insert stand-in stock movement: %v", err)
+	// One movement in the stock book, written directly: only its existence matters.
+	if _, err := pool.Exec(ctx, `
+		WITH batch AS (
+			INSERT INTO stock_batches (id, company_id, product_id, batch_unit_cost)
+			SELECT gen_random_uuid(), company_id, $1, 0 FROM ms_warehouses WHERE is_default
+			RETURNING id, company_id, product_id
+		)
+		INSERT INTO stock_movements (id, company_id, warehouse_id, product_id, batch_id,
+			quantity, batch_unit_cost, value_amount, reason, movement_date, source_type, source_id)
+		SELECT gen_random_uuid(), batch.company_id, w.id, batch.product_id, batch.id,
+			1, 0, 0, 'receipt', '2026-12-31', 'test', batch.id
+		FROM batch JOIN ms_warehouses w ON w.company_id = batch.company_id AND w.is_default`,
+		created.ID); err != nil {
+		t.Fatalf("insert stock movement: %v", err)
 	}
 
 	_, err = service.UpdateProduct(ctx, actor, created.ID, renameSmallest("Tablet"))
@@ -390,3 +397,70 @@ func TestCreateProduct_FailedAuditRollsBackTheProduct(t *testing.T) {
 func strPtr(value string) *string { return &value }
 
 func moneyPtr(value money.Money) *money.Money { return &value }
+
+// The first receipt is still open when the smallest unit is changed: the change
+// must wait for it and then find the movement.
+func TestUpdateProduct_WaitsForAnOpenFirstReceipt(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	created, err := service.CreateProduct(ctx, actor, productInput(t, "OBT-0001"))
+	if err != nil {
+		t.Fatalf("create product: %v", err)
+	}
+
+	// What inventory.Receive does: hold the product, then write the movement.
+	receipt, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = receipt.Rollback(ctx) }()
+	if _, err := receipt.Exec(ctx, `SELECT id FROM ms_products WHERE id = $1 FOR SHARE`, created.ID); err != nil {
+		t.Fatalf("hold product: %v", err)
+	}
+	if _, err := receipt.Exec(ctx, `
+		WITH batch AS (
+			INSERT INTO stock_batches (id, company_id, product_id, batch_unit_cost)
+			SELECT gen_random_uuid(), company_id, $1, 0 FROM ms_warehouses WHERE is_default
+			RETURNING id, company_id, product_id
+		)
+		INSERT INTO stock_movements (id, company_id, warehouse_id, product_id, batch_id,
+			quantity, batch_unit_cost, value_amount, reason, movement_date, source_type, source_id)
+		SELECT gen_random_uuid(), batch.company_id, w.id, batch.product_id, batch.id,
+			1, 0, 0, 'receipt', '2026-12-31', 'test', batch.id
+		FROM batch JOIN ms_warehouses w ON w.company_id = batch.company_id AND w.is_default`,
+		created.ID); err != nil {
+		t.Fatalf("insert stock movement: %v", err)
+	}
+
+	update := make(chan error, 1)
+	go func() {
+		in := productInput(t, "OBT-0001")
+		in.Units = []app.ProductUnitInput{
+			{ID: created.Units[0].ID, UnitID: seededUnit(t, "Kapsul"), ConversionFactor: 1, SellingPrice: testMoney(t, "500.00")},
+			{ID: created.Units[1].ID, UnitID: seededUnit(t, "Strip"), ConversionFactor: 10, SellingPrice: testMoney(t, "4500.00")},
+		}
+		_, err := service.UpdateProduct(ctx, actor, created.ID, in)
+		update <- err
+	}()
+
+	deadline := time.Now().Add(10 * time.Second)
+	for waiting := 0; waiting == 0; {
+		select {
+		case err := <-update:
+			t.Fatalf("the change did not wait for the receipt (error = %v)", err)
+		default:
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the change neither waited nor finished")
+		}
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting); err != nil {
+			t.Fatalf("watch locks: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if err := receipt.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	wantCode(t, <-update, "SMALLEST_UNIT_LOCKED")
+}

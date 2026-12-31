@@ -29,7 +29,7 @@ sum(payments) >= total   (change = sum(payments) - total for cash)
 How a prescription's own total enters this identity is decided with the `pharmacy` module and recorded here.
 
 - Selling a controlled drug (`prescription`, `oot`, `psychotropic`, `narcotic`, `precursor` classes) requires a verified `prescription_ref`. Which classes and rules `Need APJ confirmation`.
-- Sale, stock movements, and journal are one transaction.
+- Sale, stock movements, and journal are one transaction. `inventory.ReserveAndIssue` posts cost of goods sold and inventory; `pos` posts only the money side (cash or bank, revenue, VAT).
 
 ## Reports
 

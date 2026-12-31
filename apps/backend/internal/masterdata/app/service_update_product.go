@@ -29,6 +29,9 @@ func (s *Service) UpdateProduct(ctx context.Context, actor Actor, productID uuid
 	err := db.WithTx(ctx, s.pool, func(ctx context.Context, tx pgx.Tx) error {
 		queries := store.New(tx)
 
+		if err := queries.LockProduct(ctx, productID); err != nil {
+			return productStoreError(err)
+		}
 		before, err := queries.GetProductByID(ctx, productID)
 		if err != nil {
 			return productStoreError(err)

@@ -56,6 +56,19 @@ func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (domain.Prod
 	return productFromRow(row.MsProduct, row.CreatedByName, row.UpdatedByName, row.RackName), nil
 }
 
+// LockProduct locks the product's row until the transaction ends. A change takes
+// it before it reads anything.
+func (q *Queries) LockProduct(ctx context.Context, id uuid.UUID) error {
+	_, err := q.LockProductForUpdate(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("store: product %s: %w", id, ErrProductNotFound)
+	}
+	if err != nil {
+		return fmt.Errorf("store: lock product: %w", err)
+	}
+	return nil
+}
+
 // ListedProduct is a product of a list page with the values it was sorted by, as
 // the database computed them, so the next page's cursor compares like with like.
 type ListedProduct struct {

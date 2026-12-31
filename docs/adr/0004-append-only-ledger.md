@@ -20,7 +20,7 @@ One exception: **before go-live**, the database owner may erase all trial journa
 - Stock per warehouse is known from the first movement, so a second warehouse needs no back-fill. A transfer will be two movements (out of one, into the other).
 - Voids create documents instead of removing rows, so reports must handle reversals.
 - Other modules may write these tables directly (ADR-0001), so checks in application code (FEFO, `INSUFFICIENT_STOCK`) can be skipped by a direct `INSERT`. The convention (not enforced) is that code posts through `finance.PostJournal` and `inventory.Receive`/`ReserveAndIssue`.
-- The journal balance does not rely on that convention: a deferred constraint trigger rejects an unbalanced or empty journal at commit, and lines cannot be added to a journal from an earlier transaction. The cost is one check per inserted line, and the error surfaces at commit.
+- The journal balance does not rely on that convention: a deferred constraint trigger rejects an unbalanced or empty journal at commit, and lines cannot be added to a journal from an earlier transaction. The cost is one check per inserted line, and the error surfaces at commit. A similar trigger rejects a stock movement that leaves a batch below zero in a warehouse; it cannot see uncommitted rows, so row locks, not the trigger, stop concurrent overselling.
 
 ## Alternatives considered
 
@@ -31,6 +31,7 @@ One exception: **before go-live**, the database owner may erase all trial journa
 
 ## Change log
 
+- 2026-12-31: the database rejects a negative batch with a deferred constraint trigger (decided by the developer in Prompt 2.2).
 - 2026-12-31: trial journals may be erased before go-live by a runbook (decided by the developer).
 - 2026-12-31: the database enforces the journal balance with a deferred constraint trigger (decided by the developer in Prompt 2.1; before this it was only a recommended mitigation).
 - 2026-12-30: stock movements carry a `warehouse_id` (decided by the developer before the first inventory migration).
