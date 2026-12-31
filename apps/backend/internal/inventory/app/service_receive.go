@@ -19,7 +19,10 @@ import (
 )
 
 // The values of stock_movements.reason.
-const reasonReceipt = "receipt"
+const (
+	reasonReceipt = "receipt"
+	reasonIssue   = "issue"
+)
 
 // Receipt is stock coming in because of one document.
 type Receipt struct {

@@ -35,6 +35,17 @@ func (q *Queries) GetProductTracksBatch(ctx context.Context, id uuid.UUID) (bool
 	return tracks_batch, err
 }
 
+const getTransactionIsolation = `-- name: GetTransactionIsolation :one
+SELECT current_setting('transaction_isolation')::text AS isolation
+`
+
+func (q *Queries) GetTransactionIsolation(ctx context.Context) (string, error) {
+	row := q.db.QueryRow(ctx, getTransactionIsolation)
+	var isolation string
+	err := row.Scan(&isolation)
+	return isolation, err
+}
+
 const insertBatch = `-- name: InsertBatch :exec
 INSERT INTO stock_batches
     (id, company_id, product_id, batch_number, expiry_date, batch_unit_cost, created_by)
@@ -110,4 +121,91 @@ func (q *Queries) InsertMovement(ctx context.Context, arg InsertMovementParams) 
 		arg.CreatedBy,
 	)
 	return err
+}
+
+const listBatchStock = `-- name: ListBatchStock :many
+SELECT batch_id, sum(quantity)::numeric AS quantity, sum(value_amount)::numeric AS value_amount
+FROM stock_movements
+WHERE batch_id = ANY($1::uuid[]) AND warehouse_id = $2
+GROUP BY batch_id
+`
+
+type ListBatchStockParams struct {
+	BatchIds    []uuid.UUID
+	WarehouseID uuid.UUID
+}
+
+type ListBatchStockRow struct {
+	BatchID     uuid.UUID
+	Quantity    decimal.Decimal
+	ValueAmount decimal.Decimal
+}
+
+func (q *Queries) ListBatchStock(ctx context.Context, arg ListBatchStockParams) ([]ListBatchStockRow, error) {
+	rows, err := q.db.Query(ctx, listBatchStock, arg.BatchIds, arg.WarehouseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBatchStockRow{}
+	for rows.Next() {
+		var i ListBatchStockRow
+		if err := rows.Scan(&i.BatchID, &i.Quantity, &i.ValueAmount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockProductBatches = `-- name: LockProductBatches :many
+SELECT id, product_id, expiry_date, batch_unit_cost, created_at
+FROM stock_batches
+WHERE company_id = $1 AND product_id = ANY($2::uuid[])
+ORDER BY id
+FOR UPDATE
+`
+
+type LockProductBatchesParams struct {
+	CompanyID  uuid.UUID
+	ProductIds []uuid.UUID
+}
+
+type LockProductBatchesRow struct {
+	ID            uuid.UUID
+	ProductID     uuid.UUID
+	ExpiryDate    *time.Time
+	BatchUnitCost decimal.Decimal
+	CreatedAt     time.Time
+}
+
+// Locked in id order until the transaction ends, so two issues of the same
+// products wait for each other and cannot deadlock here.
+func (q *Queries) LockProductBatches(ctx context.Context, arg LockProductBatchesParams) ([]LockProductBatchesRow, error) {
+	rows, err := q.db.Query(ctx, lockProductBatches, arg.CompanyID, arg.ProductIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockProductBatchesRow{}
+	for rows.Next() {
+		var i LockProductBatchesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.ExpiryDate,
+			&i.BatchUnitCost,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

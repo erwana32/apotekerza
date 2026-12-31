@@ -18,6 +18,10 @@ type (
 	Receipt     = app.Receipt
 	ReceiptLine = domain.ReceiptLine
 	Received    = app.Received
+	Issue       = app.Issue
+	IssueLine   = app.IssueLine
+	Issued      = app.Issued
+	Allocation  = domain.Allocation
 )
 
 var (
@@ -41,4 +45,12 @@ var (
 // system action. After an error the caller rolls the transaction back.
 func Receive(ctx context.Context, tx pgx.Tx, receipt Receipt, createdBy *uuid.UUID) (Received, error) {
 	return app.Receive(ctx, tx, receipt, createdBy)
+}
+
+// ReserveAndIssue takes stock out, first expired first out, and posts the cost
+// of goods sold, inside the caller's transaction. Pass all the lines of a
+// document in one call. The transaction must be READ COMMITTED (the default).
+// Post as late in it as possible. After an error the caller rolls it back.
+func ReserveAndIssue(ctx context.Context, tx pgx.Tx, issue Issue, createdBy *uuid.UUID) (Issued, error) {
+	return app.ReserveAndIssue(ctx, tx, issue, createdBy)
 }

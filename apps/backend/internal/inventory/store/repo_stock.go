@@ -11,6 +11,7 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/inventory/domain"
 	"github.com/erwana32/apotekerza/internal/inventory/store/gen"
+	"github.com/erwana32/apotekerza/internal/platform/money"
 )
 
 // Queries wraps the sqlc code of the module.
@@ -42,4 +43,36 @@ func (q *Queries) DefaultWarehouseID(ctx context.Context, companyID uuid.UUID) (
 		return uuid.Nil, fmt.Errorf("store: get default warehouse: %w", err)
 	}
 	return id, nil
+}
+
+// ProductStock locks the batches of the products and returns what each still
+// holds in the warehouse, by product. The lock lasts until the transaction ends.
+func (q *Queries) ProductStock(ctx context.Context, companyID, warehouseID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID][]domain.BatchStock, error) {
+	batches, err := q.LockProductBatches(ctx, gen.LockProductBatchesParams{CompanyID: companyID, ProductIds: productIDs})
+	if err != nil {
+		return nil, fmt.Errorf("store: lock batches: %w", err)
+	}
+	batchIDs := make([]uuid.UUID, len(batches))
+	for i, b := range batches {
+		batchIDs[i] = b.ID
+	}
+	// A separate statement, run after the locks are held, sees what the issue we
+	// waited for has committed (READ COMMITTED).
+	sums, err := q.ListBatchStock(ctx, gen.ListBatchStockParams{BatchIds: batchIDs, WarehouseID: warehouseID})
+	if err != nil {
+		return nil, fmt.Errorf("store: list batch stock: %w", err)
+	}
+	held := make(map[uuid.UUID]gen.ListBatchStockRow, len(sums))
+	for _, row := range sums {
+		held[row.BatchID] = row
+	}
+	stock := make(map[uuid.UUID][]domain.BatchStock, len(productIDs))
+	for _, b := range batches {
+		stock[b.ProductID] = append(stock[b.ProductID], domain.BatchStock{
+			BatchID: b.ID, ExpiryDate: b.ExpiryDate, ReceivedAt: b.CreatedAt, UnitCost: b.BatchUnitCost,
+			Quantity: money.Quantity{Decimal: held[b.ID].Quantity},
+			Value:    money.Money{Decimal: held[b.ID].ValueAmount},
+		})
+	}
+	return stock, nil
 }

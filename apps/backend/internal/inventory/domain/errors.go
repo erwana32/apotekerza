@@ -5,6 +5,8 @@ package domain
 import (
 	"fmt"
 	"net/http"
+
+	"github.com/google/uuid"
 )
 
 // Error is a domain error carrying the stable API code, its HTTP status, and
@@ -52,6 +54,11 @@ func ErrValidation(field, reason string) *Error {
 // ErrInsufficientStock is returned when the sellable batches hold less than the
 // quantity asked for. Expired stock is not sellable.
 var ErrInsufficientStock = newError("INSUFFICIENT_STOCK", http.StatusConflict, "not enough sellable stock")
+
+// InsufficientStock is ErrInsufficientStock naming the product that is short.
+func InsufficientStock(productID uuid.UUID) *Error {
+	return ErrInsufficientStock.withDetail("productId", productID.String())
+}
 
 // ErrBatchRequired is returned when a batch-tracked product is received without
 // a batch number.

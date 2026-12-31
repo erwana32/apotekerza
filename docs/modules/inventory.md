@@ -2,7 +2,7 @@
 
 Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and stock reports.
 
-- **Status:** In progress (Prompt 2.2: `Receive` works; no issuing, endpoints, or reports yet)
+- **Status:** In progress (Prompt 2.2: `Receive` and `ReserveAndIssue` work; no endpoints or reports yet)
 - **Depends on:** `masterdata`, `finance`
 - **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 
@@ -105,6 +105,14 @@ Takes the caller's transaction: company, date (Asia/Jakarta), source document, j
 - A batch-tracked product needs a batch number (trimmed, 1 to 50 characters) and an expiry date not before the receipt date; other products must have neither.
 - A product that is not sold (`is_sold`) can still be received.
 - No audit entry is written: each movement records who and when, and the calling document audits its own action (decided by the developer on 2026-12-31).
+
+## `ReserveAndIssue`
+
+Takes the caller's transaction: company, date (Asia/Jakarta, which also decides what is expired), source document, journal description, and lines of product and quantity. It takes each line from the company's default warehouse in FEFO order, writes the `issue` movements and one journal, and returns the batches each line used. If any line is short, `INSUFFICIENT_STOCK` names the product and nothing is written.
+
+- It locks the batches of all the products in id order until the transaction ends, so a second sale of a product waits and then sees what is left.
+- The transaction must be `READ COMMITTED`, PostgreSQL's default; any other level is refused, because the sale that waited would still see the old quantities (decided by the developer on 2026-12-31).
+- Call it once with all the lines of a document.
 
 ## Permissions
 

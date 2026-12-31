@@ -20,3 +20,21 @@ VALUES
      sqlc.arg(batch_id), sqlc.arg(quantity), sqlc.arg(batch_unit_cost),
      sqlc.arg(value_amount), sqlc.arg(reason), sqlc.arg(movement_date),
      sqlc.arg(source_type), sqlc.arg(source_id), sqlc.narg(created_by));
+
+-- name: GetTransactionIsolation :one
+SELECT current_setting('transaction_isolation')::text AS isolation;
+
+-- name: LockProductBatches :many
+-- Locked in id order until the transaction ends, so two issues of the same
+-- products wait for each other and cannot deadlock here.
+SELECT id, product_id, expiry_date, batch_unit_cost, created_at
+FROM stock_batches
+WHERE company_id = sqlc.arg(company_id) AND product_id = ANY(sqlc.arg(product_ids)::uuid[])
+ORDER BY id
+FOR UPDATE;
+
+-- name: ListBatchStock :many
+SELECT batch_id, sum(quantity)::numeric AS quantity, sum(value_amount)::numeric AS value_amount
+FROM stock_movements
+WHERE batch_id = ANY(sqlc.arg(batch_ids)::uuid[]) AND warehouse_id = sqlc.arg(warehouse_id)
+GROUP BY batch_id;
