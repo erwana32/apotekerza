@@ -214,6 +214,12 @@ $ cd apps/backend
 $ go test -tags=integration -v ./internal/finance/... ./internal/platform/testutil/
 ```
 
+The stock book is the same: its tests show receiving, selling the earliest expiry first, and simultaneous sales that cannot oversell (from `apps/backend`):
+
+```sh
+$ go test -tags=integration -v ./internal/inventory/...
+```
+
 ## 7. Start the dev stack
 
 The stack has four services (`deploy/docker-compose.yml`):
@@ -357,6 +363,19 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select 
 ```
 
 You should see Kas (`1-1100`), Persediaan Barang Dagang, Hutang Dagang, PPN Keluaran, Penjualan, and Harga Pokok Penjualan (`5-1000`). Journals are append-only: the database refuses to update or delete them, rejects one whose debit and credit differ, and a mistake is corrected by a reversing journal. To erase trial journals before go-live, see `docs/runbooks/reset-trial-data.md`.
+
+**Stock (Prompt 2.2).** One migration adds `stock_batches` (one row per received lot: batch number, expiry date, unit cost) and `stock_movements` (the stock book: what came in and went out, per warehouse). There is no screen or API yet, so both stay empty until the goods receipt and the POS use them. Run on 2026-12-31 against the dev stack:
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt stock_*"'
+ Schema |      Name       | Type  |   Owner
+--------+-----------------+-------+------------
+ public | stock_batches   | table | apotekerza
+ public | stock_movements | table | apotekerza
+(2 rows)
+```
+
+Both tables are append-only, like the journals, and the database also refuses a batch that would hold less than nothing. Stock is changed only through `inventory.Receive` and `inventory.ReserveAndIssue`, which post their journal in the same transaction (`docs/modules/inventory.md`): selling takes the batch that expires first, and two sales cannot take the same stock.
 
 See the built-in group that a migration seeded:
 
@@ -900,7 +919,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Next is Prompt 2.2, inventory, in `source/start-setup.md`.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2). Next is Prompt 2.3, the goods receipt, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

@@ -96,11 +96,11 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 
 ## Public interface
 
-`ReserveAndIssue` (FEFO; all lines of a document in one call), `Receive`, `Adjust`, `GetStock`, `GetBatchesForProduct`.
+`ReserveAndIssue` (FEFO; all lines of a document in one call) and `Receive`. Not built yet: `Adjust`, `GetStock`, `GetBatchesForProduct`.
 
 ## `Receive`
 
-Takes the caller's transaction: company, date (Asia/Jakarta), source document, journal description, the account to credit, and lines of product, quantity (smallest unit), total value, batch number, and expiry date. It writes one batch and one movement per line into the company's default warehouse, then one journal, and returns the batch ids and the journal (none when the receipt is worth 0,00). Everything is checked before anything is written.
+Takes the caller's transaction: company, date (Asia/Jakarta), source document, journal description, the account to credit, and lines of product, quantity (smallest unit), total value, batch number, and expiry date. It writes one batch and one movement per line into the company's default warehouse, then one journal, and returns the batch ids and the journal (none when the receipt is worth 0,00). The source, date, and every line are checked before anything is written. The journal (its description and accounts) is checked by `finance` when it is posted, so a refusal there needs the caller to roll back; a receipt worth 0,00 posts no journal and so does not check them.
 
 - A batch-tracked product needs a batch number (trimmed, 1 to 50 characters) and an expiry date not before the receipt date; other products must have neither.
 - A product that is not sold (`is_sold`) can still be received.
@@ -113,7 +113,8 @@ Takes the caller's transaction: company, date (Asia/Jakarta, which also decides 
 
 - It locks the batches of all the products in id order until the transaction ends, so a second sale of a product waits and then sees what is left.
 - The transaction must be `READ COMMITTED`, PostgreSQL's default; any other level is refused, because the sale that waited would still see the old quantities (decided by the developer on 2026-12-31).
-- Call it once with all the lines of a document.
+- Call it once with all the lines of a document, **before** any journal is posted in the same transaction: a caller that already holds the month's journal number while waiting for batches can deadlock with another sale.
+- The caller passes today's date. `Date` alone decides what is expired, so a past date could take stock that has since expired.
 
 ## Permissions
 
@@ -135,6 +136,8 @@ Other invalid input is `VALIDATION_FAILED` (422), for example a quantity that is
 ## Deferred
 
 Racks as stock locations, multi-warehouse transfers, consignment, FIFO as a per-product costing policy.
+
+Before the stock history grows (Phase 3): `ReserveAndIssue` locks and sums every batch a product ever had, including empty and expired ones, so sales slow down over time.
 
 ### A larger pharmacy: central warehouse and branches (possible, not planned)
 

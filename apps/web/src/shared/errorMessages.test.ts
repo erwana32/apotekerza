@@ -8,7 +8,7 @@ import { ApiError } from "./apiClient";
 
 /**
  * Error codes are read from the module docs, so a code added to
- * `docs/modules/identity.md`, `masterdata.md`, or `finance.md` without an
+ * `docs/modules/identity.md`, `masterdata.md`, `finance.md`, or `inventory.md` without an
  * Indonesian message fails this test (apps/web/AGENTS.md, "Errors").
  */
 function documentedCodes(docPath: string): string[] {
@@ -21,8 +21,14 @@ function documentedCodes(docPath: string): string[] {
 const documentedIdentityCodes = documentedCodes("../../../../docs/modules/identity.md");
 const documentedMasterdataCodes = documentedCodes("../../../../docs/modules/masterdata.md");
 const documentedFinanceCodes = documentedCodes("../../../../docs/modules/finance.md");
+const documentedInventoryCodes = documentedCodes("../../../../docs/modules/inventory.md");
 const documentedCodesAll = [
-  ...new Set([...documentedIdentityCodes, ...documentedMasterdataCodes, ...documentedFinanceCodes]),
+  ...new Set([
+    ...documentedIdentityCodes,
+    ...documentedMasterdataCodes,
+    ...documentedFinanceCodes,
+    ...documentedInventoryCodes,
+  ]),
 ];
 
 /** Codes the prompt requires in addition to the identity table. */
@@ -31,6 +37,7 @@ const EXTRA_CODES = ["INTERNAL_ERROR", "NETWORK_ERROR"];
 describe("errorMessages completeness", () => {
   it("finds the documented error codes of every module", () => {
     expect(documentedFinanceCodes).toContain("JOURNAL_UNBALANCED");
+    expect(documentedInventoryCodes).toContain("INSUFFICIENT_STOCK");
     expect(documentedIdentityCodes.length).toBeGreaterThanOrEqual(12);
     expect(documentedIdentityCodes).toContain("INVALID_CREDENTIALS");
     expect(documentedMasterdataCodes.length).toBeGreaterThanOrEqual(15);
