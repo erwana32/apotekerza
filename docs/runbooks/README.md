@@ -3,6 +3,7 @@
 Step-by-step operational procedures. | Runbook | When |
 |---|---|
 | `release.md` | Publishing a version and deploying it |
+| `reset-trial-data.md` | Erasing trial journals before go-live |
 
 Planned, not written yet: backup (the daily encrypted `pg_dump` to storage outside the server, `docs/architecture.md` section 10), restore, and rotating secrets.
 

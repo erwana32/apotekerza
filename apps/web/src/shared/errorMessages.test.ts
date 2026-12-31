@@ -7,8 +7,8 @@ import { ERROR_MESSAGE_FALLBACK, ERROR_MESSAGES, messageForCode, messageForError
 import { ApiError } from "./apiClient";
 
 /**
- * Error codes are read from both module docs, so a code added to
- * `docs/modules/identity.md` or `docs/modules/masterdata.md` without an
+ * Error codes are read from the module docs, so a code added to
+ * `docs/modules/identity.md`, `masterdata.md`, or `finance.md` without an
  * Indonesian message fails this test (apps/web/AGENTS.md, "Errors").
  */
 function documentedCodes(docPath: string): string[] {
@@ -20,15 +20,17 @@ function documentedCodes(docPath: string): string[] {
 
 const documentedIdentityCodes = documentedCodes("../../../../docs/modules/identity.md");
 const documentedMasterdataCodes = documentedCodes("../../../../docs/modules/masterdata.md");
+const documentedFinanceCodes = documentedCodes("../../../../docs/modules/finance.md");
 const documentedCodesAll = [
-  ...new Set([...documentedIdentityCodes, ...documentedMasterdataCodes]),
+  ...new Set([...documentedIdentityCodes, ...documentedMasterdataCodes, ...documentedFinanceCodes]),
 ];
 
 /** Codes the prompt requires in addition to the identity table. */
 const EXTRA_CODES = ["INTERNAL_ERROR", "NETWORK_ERROR"];
 
 describe("errorMessages completeness", () => {
-  it("finds the documented identity and masterdata error codes", () => {
+  it("finds the documented error codes of every module", () => {
+    expect(documentedFinanceCodes).toContain("JOURNAL_UNBALANCED");
     expect(documentedIdentityCodes.length).toBeGreaterThanOrEqual(12);
     expect(documentedIdentityCodes).toContain("INVALID_CREDENTIALS");
     expect(documentedMasterdataCodes.length).toBeGreaterThanOrEqual(15);
