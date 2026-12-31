@@ -7,7 +7,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 ### Added
 
 - The accounting ledger, without screens yet: a chart of accounts for each pharmacy, balanced journals that cannot be edited or deleted, and reversing journals for corrections (#46).
-- The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock.
+- The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock (#48).
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
 
 ### Changed
