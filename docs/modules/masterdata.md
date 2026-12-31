@@ -167,6 +167,8 @@ Decided by the developer on 2026-12-02 after reviewing the reference system (syf
 | `ms_racks` | `id` (uuid PK), `company_id` (uuid FK to `ms_companies`, `ON DELETE RESTRICT`), `name` (text), `is_active` (boolean, default true), `created_at`, `created_by`, `updated_at`, `updated_by` | Same name rules and unique index `ms_racks_company_id_lower_name_key` on `(company_id, lower(name))`; **no warehouse column**. Deactivate instead of delete. |
 | `ms_products` | Existing row plus `rack_id` (uuid FK to `ms_racks`, `ON DELETE RESTRICT`, nullable) | Zero or one rack per product. Index `ms_products_rack_id_idx` on `rack_id`. The old free-text `rack` column is dropped in the same migration. |
 
+`ms_warehouses` also has a unique `(id, company_id)` (`ms_warehouses_id_company_id_key`), so a stock movement can only name a warehouse of its own company (2026-12-31).
+
 Every database object is named explicitly after its table (`docs/conventions/naming.md` §2). Both new masters carry the audit columns of the other masterdata tables; `ms_products` already has them.
 
 ### Default warehouse

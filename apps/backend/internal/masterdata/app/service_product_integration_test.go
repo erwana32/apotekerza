@@ -248,14 +248,20 @@ func TestUpdateProduct_SmallestUnitIsLockedOnlyAfterStockMovements(t *testing.T)
 		t.Fatalf("rename smallest unit without movements: %v", err)
 	}
 
-	// Phase 1 has no inventory table yet. The lock function guards its SELECT
-	// with to_regclass, so a throwaway table with the one column it reads lets
-	// the test exercise the real function without adding a Phase 2 migration.
-	if _, err := pool.Exec(ctx, `CREATE TABLE stock_movements (product_id uuid)`); err != nil {
-		t.Fatalf("create stand-in stock movement table: %v", err)
-	}
-	if _, err := pool.Exec(ctx, `INSERT INTO stock_movements (product_id) VALUES ($1)`, created.ID); err != nil {
-		t.Fatalf("insert stand-in stock movement: %v", err)
+	// One movement in the stock book, written directly: only its existence matters.
+	if _, err := pool.Exec(ctx, `
+		WITH batch AS (
+			INSERT INTO stock_batches (id, company_id, product_id, batch_unit_cost)
+			SELECT gen_random_uuid(), company_id, $1, 0 FROM ms_warehouses WHERE is_default
+			RETURNING id, company_id, product_id
+		)
+		INSERT INTO stock_movements (id, company_id, warehouse_id, product_id, batch_id,
+			quantity, batch_unit_cost, value_amount, reason, movement_date, source_type, source_id)
+		SELECT gen_random_uuid(), batch.company_id, w.id, batch.product_id, batch.id,
+			1, 0, 0, 'receipt', '2026-12-31', 'test', batch.id
+		FROM batch JOIN ms_warehouses w ON w.company_id = batch.company_id AND w.is_default`,
+		created.ID); err != nil {
+		t.Fatalf("insert stock movement: %v", err)
 	}
 
 	_, err = service.UpdateProduct(ctx, actor, created.ID, renameSmallest("Tablet"))

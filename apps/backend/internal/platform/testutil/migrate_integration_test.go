@@ -289,67 +289,6 @@ func repeatString(s string, n int) string {
 	return out
 }
 
-// TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent
-// guards the function that decides whether a product's smallest unit is locked.
-// stock_movements does not exist until Phase 2, so the test creates a
-// stub with the documented product_id column in its cloned database.
-func TestMasterdataProductHasStockMovements_ReadsTheInventoryTableWhenPresent(t *testing.T) {
-	ctx := context.Background()
-	pool := testutil.NewDatabase(t)
-
-	var inventoryTableExists bool
-	if err := pool.QueryRow(ctx,
-		`SELECT to_regclass('public.inventory_stock_movements') IS NOT NULL`).
-		Scan(&inventoryTableExists); err != nil {
-		t.Fatalf("check inventory table: %v", err)
-	}
-	if inventoryTableExists {
-		t.Skip("stock_movements exists; its own tests cover this guard")
-	}
-
-	productID := newID(t)
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO ms_products (id, code, name, product_type, drug_class)
-		 VALUES ($1, 'OBT-0201', 'Obat Uji Guard', 'drug', 'otc')`, productID); err != nil {
-		t.Fatalf("insert product: %v", err)
-	}
-
-	hasMovements := func(productID uuid.UUID) bool {
-		t.Helper()
-		var has bool
-		if err := pool.QueryRow(ctx,
-			`SELECT ms_product_has_stock_movements($1)`, productID).Scan(&has); err != nil {
-			t.Fatalf("call guard: %v", err)
-		}
-		return has
-	}
-
-	if hasMovements(productID) {
-		t.Fatal("without the inventory table the guard must answer false")
-	}
-
-	if _, err := pool.Exec(ctx, `CREATE TABLE stock_movements (product_id uuid NOT NULL)`); err != nil {
-		t.Fatalf("create stub inventory table: %v", err)
-	}
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO stock_movements (product_id) VALUES ($1)`, productID); err != nil {
-		t.Fatalf("insert stub movement: %v", err)
-	}
-	if !hasMovements(productID) {
-		t.Fatal("with a movement for the product the guard must answer true")
-	}
-
-	otherProductID := newID(t)
-	if _, err := pool.Exec(ctx,
-		`INSERT INTO ms_products (id, code, name, product_type, drug_class)
-		 VALUES ($1, 'OBT-0202', 'Obat Uji Lain', 'drug', 'otc')`, otherProductID); err != nil {
-		t.Fatalf("insert other product: %v", err)
-	}
-	if hasMovements(otherProductID) {
-		t.Fatal("a product without movements must answer false")
-	}
-}
-
 // requirePgError asserts the SQLSTATE and constraint name of a database error.
 func requirePgError(t *testing.T, err error, code, constraint string) {
 	t.Helper()

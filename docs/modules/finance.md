@@ -88,7 +88,7 @@ The triggers stop mistakes, not deliberate tampering: the backend connects as th
 - Every journal balances. A journal is posted atomically with the document that caused it.
 - The database also enforces the balance (decided by the developer on 2026-12-31, ADR-0004; see "Database triggers").
 - Currency is IDR only in version 1; a `currency` column exists.
-- Money is `numeric(18,2)`. **Rounding** happens only at documented points: per line total and at the sale `rounding_amount` (cash rounding). Document the exact rule here when implemented.
+- Money is `numeric(18,2)`. **Rounding** happens only at documented points: per line total, the value of an issued stock movement (`docs/modules/inventory.md`, "Cost and journals"), and at the sale `rounding_amount` (cash rounding). Document the exact rule of the others here when implemented.
 - Reports read only the ledger; there are no summary tables.
 - VAT is posted according to the product's tax setting. Which items are taxable `Needs APJ confirmation` (and an accountant).
 

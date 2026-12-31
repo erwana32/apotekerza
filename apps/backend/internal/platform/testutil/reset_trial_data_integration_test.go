@@ -27,7 +27,7 @@ func runbookSQL(t *testing.T) string {
 	return script
 }
 
-func TestResetTrialData_ErasesJournalsAndKeepsProtection(t *testing.T) {
+func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.NewDatabase(t)
 	balanced := []journalLine{
@@ -38,7 +38,22 @@ func TestResetTrialData_ErasesJournalsAndKeepsProtection(t *testing.T) {
 		t.Fatalf("post: %v", err)
 	}
 
+	mustExec(t, pool, `INSERT INTO ms_products (id, code, name, product_type, drug_class)
+		VALUES (gen_random_uuid(), 'OBT-0301', 'Obat Uji Reset', 'drug', 'otc');
+		INSERT INTO stock_batches (id, company_id, product_id, batch_unit_cost)
+		SELECT gen_random_uuid(), w.company_id, p.id, 0 FROM ms_products p, ms_warehouses w WHERE w.is_default;
+		INSERT INTO stock_movements (id, company_id, warehouse_id, product_id, batch_id, quantity,
+			batch_unit_cost, value_amount, reason, movement_date, source_type, source_id)
+		SELECT gen_random_uuid(), b.company_id, w.id, b.product_id, b.id, 1, 0, 0, 'receipt',
+			'2026-12-31', 'test', b.id
+		FROM stock_batches b JOIN ms_warehouses w ON w.company_id = b.company_id AND w.is_default`)
+
 	mustExec(t, pool, runbookSQL(t))
+
+	if got := countRows(t, pool, `SELECT count(*) FROM stock_movements`) +
+		countRows(t, pool, `SELECT count(*) FROM stock_batches`); got != 0 {
+		t.Fatalf("stock rows after the reset = %d, want 0", got)
+	}
 
 	if got := countRows(t, pool, `SELECT count(*) FROM account_journal_entries`); got != 0 {
 		t.Fatalf("journals after the reset = %d, want 0", got)
@@ -50,12 +65,16 @@ func TestResetTrialData_ErasesJournalsAndKeepsProtection(t *testing.T) {
 	// would reject it alone, so look at every trigger itself.
 	if got := countRows(t, pool, `SELECT count(*) FROM pg_trigger WHERE tgenabled = 'O' AND tgname IN (
 		'account_journal_entries_no_update_delete', 'account_journal_entries_no_truncate',
-		'account_journal_lines_no_update_delete', 'account_journal_lines_no_truncate')`); got != 4 {
-		t.Fatalf("enabled append-only triggers = %d, want 4", got)
+		'account_journal_lines_no_update_delete', 'account_journal_lines_no_truncate',
+		'stock_batches_no_update_delete', 'stock_batches_no_truncate',
+		'stock_movements_no_update_delete', 'stock_movements_no_truncate')`); got != 8 {
+		t.Fatalf("enabled append-only triggers = %d, want 8", got)
 	}
 	for _, statement := range []string{
 		`TRUNCATE account_journal_lines`,
 		`TRUNCATE account_journal_entries CASCADE`,
+		`TRUNCATE stock_movements`,
+		`TRUNCATE stock_batches CASCADE`,
 	} {
 		if _, err := pool.Exec(ctx, statement); err == nil {
 			t.Fatalf("%s succeeded after the reset, want the protection back on", statement)
