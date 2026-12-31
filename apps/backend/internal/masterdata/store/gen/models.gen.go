@@ -12,6 +12,52 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type AccountAccount struct {
+	ID          uuid.UUID
+	CompanyID   uuid.UUID
+	Code        string
+	Name        string
+	AccountType string
+	SystemKey   *string
+	IsActive    bool
+	CreatedAt   time.Time
+	CreatedBy   *uuid.UUID
+	UpdatedAt   time.Time
+	UpdatedBy   *uuid.UUID
+}
+
+type AccountJournalEntry struct {
+	ID              uuid.UUID
+	CompanyID       uuid.UUID
+	DocumentNumber  string
+	EntryDate       pgtype.Date
+	Status          string
+	Currency        string
+	Description     string
+	SourceType      *string
+	SourceID        *uuid.UUID
+	ReversesEntryID *uuid.UUID
+	PostedAt        time.Time
+	PostedBy        *uuid.UUID
+}
+
+type AccountJournalLine struct {
+	ID             uuid.UUID
+	CompanyID      uuid.UUID
+	JournalEntryID uuid.UUID
+	LineNo         int32
+	AccountID      uuid.UUID
+	DebitAmount    decimal.Decimal
+	CreditAmount   decimal.Decimal
+	Description    *string
+}
+
+type AccountJournalSequence struct {
+	CompanyID  uuid.UUID
+	Period     pgtype.Date
+	LastNumber int32
+}
+
 type IDAccessGroup struct {
 	ID        uuid.UUID
 	Name      string

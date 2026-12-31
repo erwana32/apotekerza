@@ -207,6 +207,13 @@ Expected: a list of `ok  github.com/erwana32/apotekerza/...` lines and no `FAIL`
 
 Test files sit next to the file they test: `service_authenticate.go` and `service_authenticate_test.go`; integration tests end in `_integration_test.go` and start with `//go:build integration`.
 
+The finance ledger has no screen or API yet, so its tests are the way to see it work (posting, numbering, reversing, and the database rules):
+
+```sh
+$ cd apps/backend
+$ go test -tags=integration -v ./internal/finance/... ./internal/platform/testutil/
+```
+
 ## 7. Start the dev stack
 
 The stack has four services (`deploy/docker-compose.yml`):
@@ -342,6 +349,14 @@ Things to notice (they come straight from `docs/conventions/naming.md`):
 - **One schema, `public`.** The owner of a table is visible from its prefix, a short code of the module: `id_` is identity and `ms_` is masterdata. The other modules will add `account_`, `stock_`, `purchase_`, `pos_`, and `pharmacy_` tables in the same schema (the codes are in `docs/conventions/naming.md`). The tables were first created as `identity_...` and `masterdata_...` and renamed on 2026-12-03; the API paths (`/api/v1/ms/...`) and the permissions (`ms.product.read`) use the same codes, while the Go packages, the web routes, and the document names keep the full module name.
 - `ms_units`, `ms_product_categories`, and `ms_products_categories` arrived in Prompt 1.7: the unit master, the category master, and the link between a product and its categories (a pair of ids, no `id` of its own).
 - `goose_db_version` is the migration tool's own table, the only one without a module prefix.
+
+**Finance (Prompt 2.1).** Two migrations add four more tables: `account_accounts` (the chart of accounts, six rows for your pharmacy), `account_journal_entries` and `account_journal_lines` (journals), and `account_journal_sequences` (the monthly number counter). The journal tables stay empty until POS and purchasing post to them. `make dev-up` applies the migrations. The commands and lists on this page that show tables and migration versions were captured earlier; the one below has **not yet been run** against the dev stack:
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select code, name, system_key from account_accounts order by code"'
+```
+
+You should see Kas (`1-1100`), Persediaan Barang Dagang, Hutang Dagang, PPN Keluaran, Penjualan, and Harga Pokok Penjualan (`5-1000`). Journals are append-only: the database refuses to update or delete them, rejects one whose debit and credit differ, and a mistake is corrected by a reversing journal. To erase trial journals before go-live, see `docs/runbooks/reset-trial-data.md`.
 
 See the built-in group that a migration seeded:
 
@@ -885,7 +900,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Next, open `source/start-setup.md` and start Phase 2.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1). Next is Prompt 2.2, inventory, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

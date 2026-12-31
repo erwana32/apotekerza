@@ -60,6 +60,14 @@ export const ERROR_MESSAGES = {
   SMALLEST_UNIT_LOCKED:
     "Satuan terkecil tidak dapat diubah karena produk sudah punya pergerakan stok. Tambahkan satuan baru bila perlu.",
 
+  // finance (docs/modules/finance.md)
+  JOURNAL_UNBALANCED: "Jurnal tidak seimbang: total debit harus sama dengan total kredit.",
+  ACCOUNT_NOT_FOUND: "Akun tidak ditemukan. Periksa bagan akun.",
+  JOURNAL_NOT_FOUND: "Jurnal tidak ditemukan.",
+  JOURNAL_ALREADY_REVERSED: "Jurnal ini sudah pernah dibalik.",
+  JOURNAL_NOT_REVERSIBLE: "Jurnal pembalik tidak bisa dibalik lagi. Catat transaksi baru.",
+  PERIOD_CLOSED: "Periode sudah ditutup, jurnal tidak bisa dicatat di periode ini.",
+
   // platform / transport
   INTERNAL_ERROR: "Terjadi kesalahan pada server. Coba lagi beberapa saat lagi; bila terus terjadi, hubungi Administrator.",
   NETWORK_ERROR: "Tidak dapat menghubungi server. Periksa koneksi internet Anda, lalu coba lagi.",

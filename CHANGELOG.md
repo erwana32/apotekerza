@@ -6,6 +6,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ### Added
 
+- The accounting ledger, without screens yet: a chart of accounts for each pharmacy, balanced journals that cannot be edited or deleted, and reversing journals for corrections.
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
 
 ### Changed
@@ -14,11 +15,13 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ### Migrations
 
-The last migration is `20261231091000_masterdata_grant_setting_permissions.sql`.
+The last migration is `20261231110000_finance_add_journals.sql`.
 
 - `20261230230000_masterdata_allow_prescription_off.sql`
 - `20261231090000_masterdata_add_settings.sql`
 - `20261231091000_masterdata_grant_setting_permissions.sql`
+- `20261231100000_finance_add_accounts.sql`
+- `20261231110000_finance_add_journals.sql`
 
 ## [0.1.0] - 2026-12-30
 
