@@ -135,12 +135,16 @@ func validateReceipt(ctx context.Context, queries *store.Queries, receipt Receip
 	if len(receipt.Lines) == 0 {
 		return domain.ErrValidation("lines", "at least one line is required")
 	}
+	productIDs := make([]uuid.UUID, len(receipt.Lines))
 	for i, line := range receipt.Lines {
-		tracks, err := queries.TracksBatch(ctx, line.ProductID)
-		if err != nil {
-			return fmt.Errorf("inventory: receive: %w", err)
-		}
-		if err := domain.ValidateReceiptLine(i, line, tracks, receipt.Date); err != nil {
+		productIDs[i] = line.ProductID
+	}
+	tracks, err := queries.Products(ctx, productIDs)
+	if err != nil {
+		return fmt.Errorf("inventory: receive: %w", err)
+	}
+	for i, line := range receipt.Lines {
+		if err := domain.ValidateReceiptLine(i, line, tracks[line.ProductID], receipt.Date); err != nil {
 			return err
 		}
 	}

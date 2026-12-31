@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/shopspring/decimal"
 
@@ -198,5 +199,29 @@ func TestReceive_RollsBackWithTheCaller(t *testing.T) {
 	}
 	if got := query(t, pool, rowsWritten); got != "0/0/0" {
 		t.Fatalf("rows = %s, want 0/0/0", got)
+	}
+}
+
+// While a receipt is not committed, nobody may change the product: its first
+// movement decides which unit the quantity is in.
+func TestReceive_HoldsTheProductAgainstChanges(t *testing.T) {
+	pool := testutil.NewDatabase(t)
+	ctx := context.Background()
+	product := newProduct(t, pool, "OBT-0406", true)
+
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if _, err := app.Receive(ctx, tx, goodsReceipt(line(product, "1", "100", "A", "2027-01-01")), nil); err != nil {
+		t.Fatalf("receive: %v", err)
+	}
+
+	// The lock masterdata takes before it changes a product.
+	_, err = pool.Exec(ctx, `SELECT id FROM ms_products WHERE id = $1 FOR NO KEY UPDATE NOWAIT`, product)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) || pgErr.Code != "55P03" {
+		t.Fatalf("error = %v, want lock_not_available", err)
 	}
 }

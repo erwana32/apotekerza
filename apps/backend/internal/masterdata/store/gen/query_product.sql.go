@@ -13,7 +13,6 @@ import (
 )
 
 const getProductByID = `-- name: GetProductByID :one
-
 SELECT p.id, p.code, p.name, p.manufacturer, p.product_type, p.drug_class, p.requires_prescription, p.tracks_batch, p.barcode, p.tax_rule_id, p.reference_cost_amount, p.het_amount, p.min_stock, p.max_stock, p.buy_period_days, p.active_ingredient, p.dosage_form, p.is_sold, p.registration_number, p.indication, p.notes, p.created_at, p.created_by, p.updated_at, p.updated_by, p.rack_id,
        created_by_user.display_name AS created_by_name,
        updated_by_user.display_name AS updated_by_name,
@@ -32,9 +31,6 @@ type GetProductByIDRow struct {
 	RackName      *string
 }
 
-// Queries for the product master. The SKU (code) is stored normalized (trimmed
-// and uppercased by the service), so ordering and the keyset comparison on code
-// are case-insensitive in practice.
 // The actor columns store a user id; the display name is read in the same query
 // so a detail screen shows "Diubah oleh" without a second round trip.
 func (q *Queries) GetProductByID(ctx context.Context, id uuid.UUID) (GetProductByIDRow, error) {
@@ -348,6 +344,22 @@ func (q *Queries) ListProducts(ctx context.Context, arg ListProductsParams) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockProductForUpdate = `-- name: LockProductForUpdate :one
+
+SELECT id FROM ms_products WHERE id = $1 FOR NO KEY UPDATE
+`
+
+// Queries for the product master. The SKU (code) is stored normalized (trimmed
+// and uppercased by the service), so ordering and the keyset comparison on code
+// are case-insensitive in practice.
+// Waits for a receipt that is writing the product's first movement
+// (inventory holds the row FOR SHARE), so the smallest-unit check sees it.
+func (q *Queries) LockProductForUpdate(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockProductForUpdate, id)
+	err := row.Scan(&id)
+	return id, err
 }
 
 const productHasStockMovements = `-- name: ProductHasStockMovements :one

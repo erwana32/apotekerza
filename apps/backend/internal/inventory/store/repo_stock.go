@@ -20,14 +20,21 @@ type Queries struct{ *gen.Queries }
 // New returns the queries on db, which is the caller's transaction for a movement.
 func New(db gen.DBTX) *Queries { return &Queries{gen.New(db)} }
 
-// TracksBatch reads whether the product's stock needs a batch number and expiry.
-func (q *Queries) TracksBatch(ctx context.Context, productID uuid.UUID) (bool, error) {
-	tracks, err := q.GetProductTracksBatch(ctx, productID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, domain.ErrProductNotFound
-	}
+// Products locks the products and returns, for each, whether its stock needs a
+// batch number and expiry. A product that does not exist is ErrProductNotFound.
+func (q *Queries) Products(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]bool, error) {
+	rows, err := q.LockProducts(ctx, productIDs)
 	if err != nil {
-		return false, fmt.Errorf("store: get product: %w", err)
+		return nil, fmt.Errorf("store: lock products: %w", err)
+	}
+	tracks := make(map[uuid.UUID]bool, len(rows))
+	for _, row := range rows {
+		tracks[row.ID] = row.TracksBatch
+	}
+	for _, id := range productIDs {
+		if _, found := tracks[id]; !found {
+			return nil, domain.ErrProductNotFound
+		}
 	}
 	return tracks, nil
 }
@@ -58,7 +65,7 @@ func (q *Queries) ProductStock(ctx context.Context, companyID, warehouseID uuid.
 	}
 	// A separate statement, run after the locks are held, sees what the issue we
 	// waited for has committed (READ COMMITTED).
-	sums, err := q.ListBatchStock(ctx, gen.ListBatchStockParams{BatchIds: batchIDs, WarehouseID: warehouseID})
+	sums, err := q.ListBatchStock(ctx, gen.ListBatchStockParams{CompanyID: companyID, WarehouseID: warehouseID, BatchIds: batchIDs})
 	if err != nil {
 		return nil, fmt.Errorf("store: list batch stock: %w", err)
 	}

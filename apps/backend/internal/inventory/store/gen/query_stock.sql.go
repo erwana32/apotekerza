@@ -24,17 +24,6 @@ func (q *Queries) GetDefaultWarehouseID(ctx context.Context, companyID uuid.UUID
 	return id, err
 }
 
-const getProductTracksBatch = `-- name: GetProductTracksBatch :one
-SELECT tracks_batch FROM ms_products WHERE id = $1
-`
-
-func (q *Queries) GetProductTracksBatch(ctx context.Context, id uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, getProductTracksBatch, id)
-	var tracks_batch bool
-	err := row.Scan(&tracks_batch)
-	return tracks_batch, err
-}
-
 const getTransactionIsolation = `-- name: GetTransactionIsolation :one
 SELECT current_setting('transaction_isolation')::text AS isolation
 `
@@ -126,13 +115,15 @@ func (q *Queries) InsertMovement(ctx context.Context, arg InsertMovementParams) 
 const listBatchStock = `-- name: ListBatchStock :many
 SELECT batch_id, sum(quantity)::numeric AS quantity, sum(value_amount)::numeric AS value_amount
 FROM stock_movements
-WHERE batch_id = ANY($1::uuid[]) AND warehouse_id = $2
+WHERE company_id = $1 AND warehouse_id = $2
+  AND batch_id = ANY($3::uuid[])
 GROUP BY batch_id
 `
 
 type ListBatchStockParams struct {
-	BatchIds    []uuid.UUID
+	CompanyID   uuid.UUID
 	WarehouseID uuid.UUID
+	BatchIds    []uuid.UUID
 }
 
 type ListBatchStockRow struct {
@@ -142,7 +133,7 @@ type ListBatchStockRow struct {
 }
 
 func (q *Queries) ListBatchStock(ctx context.Context, arg ListBatchStockParams) ([]ListBatchStockRow, error) {
-	rows, err := q.db.Query(ctx, listBatchStock, arg.BatchIds, arg.WarehouseID)
+	rows, err := q.db.Query(ctx, listBatchStock, arg.CompanyID, arg.WarehouseID, arg.BatchIds)
 	if err != nil {
 		return nil, err
 	}
@@ -200,6 +191,41 @@ func (q *Queries) LockProductBatches(ctx context.Context, arg LockProductBatches
 			&i.BatchUnitCost,
 			&i.CreatedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockProducts = `-- name: LockProducts :many
+SELECT id, tracks_batch FROM ms_products
+WHERE id = ANY($1::uuid[])
+ORDER BY id
+FOR SHARE
+`
+
+type LockProductsRow struct {
+	ID          uuid.UUID
+	TracksBatch bool
+}
+
+// Held until the transaction ends, so a product cannot be changed while its
+// movements are written (the smallest unit locks with the first one). Locked in
+// id order, so two movements cannot deadlock here.
+func (q *Queries) LockProducts(ctx context.Context, productIds []uuid.UUID) ([]LockProductsRow, error) {
+	rows, err := q.db.Query(ctx, lockProducts, productIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LockProductsRow{}
+	for rows.Next() {
+		var i LockProductsRow
+		if err := rows.Scan(&i.ID, &i.TracksBatch); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -146,10 +146,10 @@ func validateIssue(ctx context.Context, queries *store.Queries, issue Issue) ([]
 	}
 	productIDs := make([]uuid.UUID, len(issue.Lines))
 	for i, line := range issue.Lines {
-		if _, err := queries.TracksBatch(ctx, line.ProductID); err != nil {
-			return nil, fmt.Errorf("inventory: issue: %w", err)
-		}
 		productIDs[i] = line.ProductID
+	}
+	if _, err := queries.Products(ctx, productIDs); err != nil {
+		return nil, fmt.Errorf("inventory: issue: %w", err)
 	}
 	return productIDs, nil
 }

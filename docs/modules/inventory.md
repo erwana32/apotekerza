@@ -104,6 +104,7 @@ Takes the caller's transaction: company, date (Asia/Jakarta), source document, j
 
 - A batch-tracked product needs a batch number (trimmed, 1 to 50 characters) and an expiry date not before the receipt date; other products must have neither.
 - A product that is not sold (`is_sold`) can still be received.
+- It holds the product rows (`FOR SHARE`, in id order) until the transaction ends, so the smallest unit cannot change under a first receipt. A caller that converts to the smallest unit must take the same lock before it reads the unit.
 - No audit entry is written: each movement records who and when, and the calling document audits its own action (decided by the developer on 2026-12-31).
 
 ## `ReserveAndIssue`

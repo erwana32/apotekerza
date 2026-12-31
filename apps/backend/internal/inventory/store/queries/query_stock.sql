@@ -1,5 +1,11 @@
--- name: GetProductTracksBatch :one
-SELECT tracks_batch FROM ms_products WHERE id = sqlc.arg(id);
+-- name: LockProducts :many
+-- Held until the transaction ends, so a product cannot be changed while its
+-- movements are written (the smallest unit locks with the first one). Locked in
+-- id order, so two movements cannot deadlock here.
+SELECT id, tracks_batch FROM ms_products
+WHERE id = ANY(sqlc.arg(product_ids)::uuid[])
+ORDER BY id
+FOR SHARE;
 
 -- name: GetDefaultWarehouseID :one
 SELECT id FROM ms_warehouses WHERE company_id = sqlc.arg(company_id) AND is_default;
@@ -36,5 +42,6 @@ FOR UPDATE;
 -- name: ListBatchStock :many
 SELECT batch_id, sum(quantity)::numeric AS quantity, sum(value_amount)::numeric AS value_amount
 FROM stock_movements
-WHERE batch_id = ANY(sqlc.arg(batch_ids)::uuid[]) AND warehouse_id = sqlc.arg(warehouse_id)
+WHERE company_id = sqlc.arg(company_id) AND warehouse_id = sqlc.arg(warehouse_id)
+  AND batch_id = ANY(sqlc.arg(batch_ids)::uuid[])
 GROUP BY batch_id;

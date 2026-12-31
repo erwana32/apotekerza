@@ -2,6 +2,11 @@
 -- and uppercased by the service), so ordering and the keyset comparison on code
 -- are case-insensitive in practice.
 
+-- name: LockProductForUpdate :one
+-- Waits for a receipt that is writing the product's first movement
+-- (inventory holds the row FOR SHARE), so the smallest-unit check sees it.
+SELECT id FROM ms_products WHERE id = $1 FOR NO KEY UPDATE;
+
 -- name: GetProductByID :one
 -- The actor columns store a user id; the display name is read in the same query
 -- so a detail screen shows "Diubah oleh" without a second round trip.
