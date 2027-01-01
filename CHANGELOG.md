@@ -9,14 +9,18 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 - The accounting ledger, without screens yet: a chart of accounts for each pharmacy, balanced journals that cannot be edited or deleted, and reversing journals for corrections (#46).
 - The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock (#48).
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
+- "Pembelian > Penerimaan barang": receiving goods from a supplier, laid out like the supplier's invoice, with batch and expiry date, price, discounts, PPN, other costs, cashback, cash or credit with a term, and the warehouse. Stock and the journal are recorded when it is saved; it cannot be cancelled yet.
+- A default tax rule for new products, in the general settings.
+- A new receipt or product that is not saved is kept as a draft in the browser.
 
 ### Changed
 
 - "Memerlukan resep" can be switched off for any drug class; the change is in the product's history. A warning marks products that need a prescription, on the form and in the list (#44).
+- The product form shows the tax rule with the identity of the product, and the units and selling prices higher up.
 
 ### Migrations
 
-The last migration is `20261231120000_inventory_add_stock.sql`.
+The last migration is `20270101110000_purchase_add_receipt_terms.sql`.
 
 - `20261230230000_masterdata_allow_prescription_off.sql`
 - `20261231090000_masterdata_add_settings.sql`
@@ -24,6 +28,10 @@ The last migration is `20261231120000_inventory_add_stock.sql`.
 - `20261231100000_finance_add_accounts.sql`
 - `20261231110000_finance_add_journals.sql`
 - `20261231120000_inventory_add_stock.sql`
+- `20270101090000_purchase_add_goods_receipts.sql`
+- `20270101091000_purchase_grant_receipt_permissions.sql`
+- `20270101100000_purchase_add_receipt_line_prices.sql`
+- `20270101110000_purchase_add_receipt_terms.sql`
 
 ## [0.1.0] - 2026-12-30
 
