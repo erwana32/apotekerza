@@ -85,6 +85,26 @@ func (h *Handler) GetGoodsReceipt(ctx context.Context, request gen.GetGoodsRecei
 	return gen.GetGoodsReceipt200JSONResponse(toAPIGoodsReceipt(record)), nil
 }
 
+// CancelGoodsReceipt cancels a posted receipt and returns it.
+func (h *Handler) CancelGoodsReceipt(ctx context.Context, request gen.CancelGoodsReceiptRequestObject) (gen.CancelGoodsReceiptResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	actor, err := h.actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	receiptID := uuid.UUID(request.GoodsReceiptId)
+	if err := h.service.CancelGoodsReceipt(ctx, actor, receiptID, request.Body.Reason); err != nil {
+		return nil, err
+	}
+	record, err := h.service.GetGoodsReceipt(ctx, actor.CompanyID, receiptID)
+	if err != nil {
+		return nil, err
+	}
+	return gen.CancelGoodsReceipt200JSONResponse(toAPIGoodsReceipt(record)), nil
+}
+
 // ListGoodsReceipts returns one page, newest first.
 func (h *Handler) ListGoodsReceipts(ctx context.Context, request gen.ListGoodsReceiptsRequestObject) (gen.ListGoodsReceiptsResponseObject, error) {
 	actor, err := h.actorFrom(ctx)

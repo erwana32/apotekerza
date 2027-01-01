@@ -675,6 +675,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/goods-receipts/{goodsReceiptId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a posted goods receipt
+         * @description Marks the receipt cancelled and takes its stock and journal back with reversing movements and a reversing journal, dated today in Asia/Jakarta, in one transaction. Nothing posted is changed or deleted. Refused with STOCK_ALREADY_USED when any stock of its batches has moved (409), and with GOODS_RECEIPT_ALREADY_CANCELLED when it is cancelled already (409).
+         */
+        post: operations["CancelGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1353,13 +1373,17 @@ export interface components {
             id: string;
             name: string;
         };
+        CancelGoodsReceiptRequest: {
+            /** @description Why it is cancelled; surrounding spaces are removed */
+            reason: string;
+        };
         GoodsReceiptSummary: {
             /** Format: uuid */
             id: string;
             /** @example PB/2027/01/00001 */
             documentNumber: string;
             /** @enum {string} */
-            status: "posted";
+            status: "posted" | "cancelled";
             /** Format: date */
             receiptDate: string;
             supplier: components["schemas"]["GoodsReceiptSupplier"];
@@ -1368,6 +1392,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy?: components["schemas"]["UserRef"];
+            /** @description Present on a cancelled receipt, like cancelledAt */
+            cancelReason?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelledBy?: components["schemas"]["UserRef"];
         };
         GoodsReceiptLine: {
             lineNo: number;
@@ -1405,7 +1434,7 @@ export interface components {
             /** @example PB/2027/01/00001 */
             documentNumber: string;
             /** @enum {string} */
-            status: "posted";
+            status: "posted" | "cancelled";
             /** Format: date */
             receiptDate: string;
             supplier: components["schemas"]["GoodsReceiptSupplier"];
@@ -1431,6 +1460,11 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy?: components["schemas"]["UserRef"];
+            /** @description Present on a cancelled receipt, like cancelledAt */
+            cancelReason?: string;
+            /** Format: date-time */
+            cancelledAt?: string;
+            cancelledBy?: components["schemas"]["UserRef"];
             lines: components["schemas"]["GoodsReceiptLine"][];
         };
         GoodsReceiptList: {
@@ -2791,6 +2825,33 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The goods receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CancelGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goodsReceiptId: components["parameters"]["GoodsReceiptId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelGoodsReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description The cancelled receipt */
             200: {
                 headers: {
                     [name: string]: unknown;

@@ -11,6 +11,7 @@ const ACTION_LABELS: Record<string, string> = {
   create: "Dibuat",
   update: "Diubah",
   deactivate: "Dinonaktifkan",
+  cancel: "Dibatalkan",
   login: "Masuk",
   logout: "Keluar",
 };

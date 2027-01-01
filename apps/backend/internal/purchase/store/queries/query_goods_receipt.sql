@@ -63,11 +63,13 @@ VALUES
 -- of the previous page as after_id (NULL on the first page).
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
        r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name,
+       r.cancel_reason, r.cancelled_at, r.cancelled_by, cu.display_name AS cancelled_by_name,
        (SELECT coalesce(sum(l.total_amount + l.other_amount), 0) FROM purchase_goods_receipt_lines l
         WHERE l.goods_receipt_id = r.id)::numeric(18,2) AS total_amount
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
+LEFT JOIN id_users cu ON cu.id = r.cancelled_by
 WHERE r.company_id = sqlc.arg(company_id)
   AND (sqlc.narg('search')::text IS NULL
         OR r.document_number ILIKE '%' || sqlc.narg('search')::text || '%'
@@ -83,10 +85,12 @@ SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.suppl
        r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
        u.display_name AS created_by_name, r.order_reference,
        coalesce(r.invoice_date, r.receipt_date)::date AS invoice_date, w.name AS warehouse_name, r.notes,
-       r.payment_method, r.term_days, r.due_date, r.other_cost_amount, r.cashback_amount
+       r.payment_method, r.term_days, r.due_date, r.other_cost_amount, r.cashback_amount,
+       r.cancel_reason, r.cancelled_at, r.cancelled_by, cu.display_name AS cancelled_by_name
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
+LEFT JOIN id_users cu ON cu.id = r.cancelled_by
 -- Receipts saved without a warehouse take it from their stock movements.
 LEFT JOIN ms_warehouses w ON w.id = coalesce(r.warehouse_id,
     (SELECT m.warehouse_id FROM stock_movements m
@@ -108,3 +112,18 @@ JOIN ms_units base ON base.id = smallest.unit_id
 JOIN stock_batches b ON b.id = l.batch_id
 WHERE l.goods_receipt_id = sqlc.arg(goods_receipt_id)
 ORDER BY l.line_no;
+
+-- name: LockGoodsReceipt :one
+-- Held until the transaction ends, so two cancellations of one receipt wait for
+-- each other and the second sees it is cancelled.
+SELECT r.status, r.document_number, c.name AS supplier_name
+FROM purchase_goods_receipts r
+JOIN ms_contacts c ON c.id = r.supplier_id
+WHERE r.id = sqlc.arg(id) AND r.company_id = sqlc.arg(company_id)
+FOR UPDATE OF r;
+
+-- name: UpdateGoodsReceiptCancelled :exec
+-- The database sets cancelled_at.
+UPDATE purchase_goods_receipts
+SET status = 'cancelled', cancelled_by = sqlc.narg(cancelled_by), cancel_reason = sqlc.arg(cancel_reason)::text
+WHERE id = sqlc.arg(id) AND company_id = sqlc.arg(company_id);

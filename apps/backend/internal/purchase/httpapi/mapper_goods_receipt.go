@@ -198,6 +198,9 @@ func toAPIGoodsReceiptSummary(r domain.ReceiptRecord) gen.GoodsReceiptSummary {
 		TotalAmount:       r.TotalAmount.StringFixed(money.MoneyScale),
 		CreatedAt:         r.CreatedAt,
 		CreatedBy:         toAPIUserRef(r.CreatedBy),
+		CancelReason:      r.CancelReason,
+		CancelledAt:       r.CancelledAt,
+		CancelledBy:       toAPIUserRef(r.CancelledBy),
 	}
 }
 
@@ -246,6 +249,7 @@ func toAPIGoodsReceipt(r domain.ReceiptRecord) gen.GoodsReceipt {
 		DiscountAmount: r.DiscountAmount.StringFixed(money.MoneyScale),
 		TaxAmount:      r.TaxAmount.StringFixed(money.MoneyScale),
 		CreatedAt:      summary.CreatedAt, CreatedBy: summary.CreatedBy, Lines: lines,
+		CancelReason: summary.CancelReason, CancelledAt: summary.CancelledAt, CancelledBy: summary.CancelledBy,
 	}
 	if r.DueDate != nil {
 		receipt.DueDate = &openapi_types.Date{Time: *r.DueDate}

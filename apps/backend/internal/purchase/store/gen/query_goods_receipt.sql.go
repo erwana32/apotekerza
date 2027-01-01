@@ -29,10 +29,12 @@ SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.suppl
        r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
        u.display_name AS created_by_name, r.order_reference,
        coalesce(r.invoice_date, r.receipt_date)::date AS invoice_date, w.name AS warehouse_name, r.notes,
-       r.payment_method, r.term_days, r.due_date, r.other_cost_amount, r.cashback_amount
+       r.payment_method, r.term_days, r.due_date, r.other_cost_amount, r.cashback_amount,
+       r.cancel_reason, r.cancelled_at, r.cancelled_by, cu.display_name AS cancelled_by_name
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
+LEFT JOIN id_users cu ON cu.id = r.cancelled_by
 LEFT JOIN ms_warehouses w ON w.id = coalesce(r.warehouse_id,
     (SELECT m.warehouse_id FROM stock_movements m
      WHERE m.source_type = 'goods_receipt' AND m.source_id = r.id LIMIT 1))
@@ -65,6 +67,10 @@ type GetGoodsReceiptByIDRow struct {
 	DueDate           *time.Time
 	OtherCostAmount   decimal.Decimal
 	CashbackAmount    decimal.Decimal
+	CancelReason      *string
+	CancelledAt       *time.Time
+	CancelledBy       *uuid.UUID
+	CancelledByName   *string
 }
 
 // Receipts saved without a warehouse take it from their stock movements.
@@ -92,6 +98,10 @@ func (q *Queries) GetGoodsReceiptByID(ctx context.Context, arg GetGoodsReceiptBy
 		&i.DueDate,
 		&i.OtherCostAmount,
 		&i.CashbackAmount,
+		&i.CancelReason,
+		&i.CancelledAt,
+		&i.CancelledBy,
+		&i.CancelledByName,
 	)
 	return i, err
 }
@@ -351,11 +361,13 @@ func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid
 const listGoodsReceipts = `-- name: ListGoodsReceipts :many
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
        r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name,
+       r.cancel_reason, r.cancelled_at, r.cancelled_by, cu.display_name AS cancelled_by_name,
        (SELECT coalesce(sum(l.total_amount + l.other_amount), 0) FROM purchase_goods_receipt_lines l
         WHERE l.goods_receipt_id = r.id)::numeric(18,2) AS total_amount
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
+LEFT JOIN id_users cu ON cu.id = r.cancelled_by
 WHERE r.company_id = $1
   AND ($2::text IS NULL
         OR r.document_number ILIKE '%' || $2::text || '%'
@@ -386,6 +398,10 @@ type ListGoodsReceiptsRow struct {
 	CreatedBy         *uuid.UUID
 	SupplierName      string
 	CreatedByName     *string
+	CancelReason      *string
+	CancelledAt       *time.Time
+	CancelledBy       *uuid.UUID
+	CancelledByName   *string
 	TotalAmount       decimal.Decimal
 }
 
@@ -417,6 +433,10 @@ func (q *Queries) ListGoodsReceipts(ctx context.Context, arg ListGoodsReceiptsPa
 			&i.CreatedBy,
 			&i.SupplierName,
 			&i.CreatedByName,
+			&i.CancelReason,
+			&i.CancelledAt,
+			&i.CancelledBy,
+			&i.CancelledByName,
 			&i.TotalAmount,
 		); err != nil {
 			return nil, err
@@ -458,6 +478,34 @@ func (q *Queries) ListProductUnits(ctx context.Context, productIds []uuid.UUID) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockGoodsReceipt = `-- name: LockGoodsReceipt :one
+SELECT r.status, r.document_number, c.name AS supplier_name
+FROM purchase_goods_receipts r
+JOIN ms_contacts c ON c.id = r.supplier_id
+WHERE r.id = $1 AND r.company_id = $2
+FOR UPDATE OF r
+`
+
+type LockGoodsReceiptParams struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+}
+
+type LockGoodsReceiptRow struct {
+	Status         string
+	DocumentNumber string
+	SupplierName   string
+}
+
+// Held until the transaction ends, so two cancellations of one receipt wait for
+// each other and the second sees it is cancelled.
+func (q *Queries) LockGoodsReceipt(ctx context.Context, arg LockGoodsReceiptParams) (LockGoodsReceiptRow, error) {
+	row := q.db.QueryRow(ctx, lockGoodsReceipt, arg.ID, arg.CompanyID)
+	var i LockGoodsReceiptRow
+	err := row.Scan(&i.Status, &i.DocumentNumber, &i.SupplierName)
+	return i, err
 }
 
 const lockProducts = `-- name: LockProducts :many
@@ -516,4 +564,28 @@ func (q *Queries) NextGoodsReceiptNumber(ctx context.Context, arg NextGoodsRecei
 	var last_number int32
 	err := row.Scan(&last_number)
 	return last_number, err
+}
+
+const updateGoodsReceiptCancelled = `-- name: UpdateGoodsReceiptCancelled :exec
+UPDATE purchase_goods_receipts
+SET status = 'cancelled', cancelled_by = $1, cancel_reason = $2::text
+WHERE id = $3 AND company_id = $4
+`
+
+type UpdateGoodsReceiptCancelledParams struct {
+	CancelledBy  *uuid.UUID
+	CancelReason string
+	ID           uuid.UUID
+	CompanyID    uuid.UUID
+}
+
+// The database sets cancelled_at.
+func (q *Queries) UpdateGoodsReceiptCancelled(ctx context.Context, arg UpdateGoodsReceiptCancelledParams) error {
+	_, err := q.db.Exec(ctx, updateGoodsReceiptCancelled,
+		arg.CancelledBy,
+		arg.CancelReason,
+		arg.ID,
+		arg.CompanyID,
+	)
+	return err
 }

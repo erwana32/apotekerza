@@ -91,7 +91,7 @@ type IDSession struct {
 	UserID    uuid.UUID
 	TokenHash []byte
 	ExpiresAt time.Time
-	RevokedAt pgtype.Timestamptz
+	RevokedAt *time.Time
 	CreatedAt time.Time
 }
 
@@ -289,7 +289,7 @@ type PurchaseGoodsReceipt struct {
 	DiscountValue     decimal.Decimal
 	OtherCostAmount   decimal.Decimal
 	CashbackAmount    decimal.Decimal
-	CancelledAt       pgtype.Timestamptz
+	CancelledAt       *time.Time
 	CancelledBy       *uuid.UUID
 	CancelReason      *string
 }

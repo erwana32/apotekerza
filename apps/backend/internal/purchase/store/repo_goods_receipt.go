@@ -131,6 +131,8 @@ func (q *Queries) List(ctx context.Context, params gen.ListGoodsReceiptsParams) 
 			ReceiptDate: row.ReceiptDate, SupplierID: row.SupplierID, SupplierName: row.SupplierName,
 			SupplierReference: row.SupplierReference, TotalAmount: money.Money{Decimal: row.TotalAmount},
 			CreatedAt: row.CreatedAt, CreatedBy: userRef(row.CreatedBy, row.CreatedByName),
+			CancelReason: row.CancelReason, CancelledAt: row.CancelledAt,
+			CancelledBy: userRef(row.CancelledBy, row.CancelledByName),
 		}
 	}
 	return records, nil
@@ -160,6 +162,9 @@ func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (
 		OtherCostAmount: money.Money{Decimal: row.OtherCostAmount},
 		CashbackAmount:  money.Money{Decimal: row.CashbackAmount},
 		CreatedBy:       userRef(row.CreatedBy, row.CreatedByName),
+		CancelReason:    row.CancelReason,
+		CancelledAt:     row.CancelledAt,
+		CancelledBy:     userRef(row.CancelledBy, row.CancelledByName),
 		Lines:           make([]domain.ReceiptRecordLine, len(lines)),
 	}
 	if row.TermDays != nil {
@@ -209,4 +214,17 @@ func userRef(id *uuid.UUID, name *string) *domain.UserRef {
 		return nil
 	}
 	return &domain.UserRef{ID: *id, DisplayName: *name}
+}
+
+// Locked returns the header of one receipt of the company and locks it until the
+// transaction ends.
+func (q *Queries) Locked(ctx context.Context, companyID, receiptID uuid.UUID) (gen.LockGoodsReceiptRow, error) {
+	row, err := q.LockGoodsReceipt(ctx, gen.LockGoodsReceiptParams{ID: receiptID, CompanyID: companyID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return row, domain.ErrGoodsReceiptNotFound
+	}
+	if err != nil {
+		return row, fmt.Errorf("store: lock goods receipt: %w", err)
+	}
+	return row, nil
 }
