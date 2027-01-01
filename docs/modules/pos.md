@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** Planned
+- **Status:** In progress (Prompt 2.4: the sale tables only; no API or screens yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -15,6 +15,51 @@ Cashier sessions, sales, payments per channel, voids, and receipts.
 - **Receipt:** printed from the browser (58/80 mm print CSS). Indonesian text.
 - **Idempotency:** each sale carries `client_request_id`; client and server timestamps are stored; the invoice number is assigned by the server at posting.
 - Sales referencing a prescription only store a neutral `prescription_ref`; `pos` knows nothing about prescriptions otherwise.
+
+## Minimal sale (Prompt 2.4)
+
+Decided by the developer on 2027-01-01.
+
+- A sale is posted when it is saved. No cashier sessions, split or non-cash payment, discounts, fees, rounding, void, or printed receipt yet, so a wrong sale stays in the books.
+- The price is the product unit's selling price, taken by the server; a price of 0 is refused. The number is `PJ/YYYY/MM/NNNNN`, per company and month, without gaps. The date is the server's date in Asia/Jakarta.
+- **PPN:** the setting "PKP" in "Pengaturan > Umum" (off by default, not built yet) decides. Off: no PPN, the whole price is revenue. On: the PPN of the product's tax rule is taken from inside the price. `Needs APJ confirmation` and an accountant.
+- Products of class resep, OOT, psychotropic, narcotic, or precursor, and products with "Memerlukan resep" on, cannot be sold until `pharmacy` exists. `Needs APJ confirmation`.
+
+## Data model
+
+All four tables belong to one company. Sales, lines, and payments are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`, and lines and payments can only be added in the transaction that posted the sale. The batches a sale took are its `stock_movements` (source type `sale`). Before go-live only, `docs/runbooks/reset-trial-data.md` erases them.
+
+### `pos_sales`
+
+| Column | Rule |
+|---|---|
+| `id`, `company_id` | UUIDv7; the company |
+| `document_number` | `PJ/YYYY/MM/NNNNN`, unique per company |
+| `status` | `posted` |
+| `sale_date` | Date in Asia/Jakarta |
+| `warehouse_id` | A warehouse of the company: where the stock left from |
+| `is_pkp` | Whether PPN was charged, as set at the time of the sale |
+| `client_request_id`, `client_created_at` | Unique per company, so a repeated request cannot sell twice; when the device made it |
+| `created_at`, `created_by` | Server time and cashier; an empty actor means the system |
+
+### `pos_sale_lines`
+
+| Column | Rule |
+|---|---|
+| `id`, `company_id`, `sale_id`, `line_no` | The company must be that of the sale; the number is above zero and unique per sale |
+| `product_id`, `unit_id` | As sold |
+| `conversion_factor`, `quantity`, `base_quantity` | Frozen factor; quantity above zero; base = quantity × factor |
+| `unit_price_amount` | Price of one unit at the time of the sale, above zero |
+| `tax_rule_id`, `tax_rate_percent` | Empty and 0 when no PPN |
+| `subtotal_amount`, `tax_amount`, `total_amount` | Without PPN, the PPN, and what is paid: total = quantity × price (2 decimals, above zero) = subtotal + PPN |
+
+### `pos_sale_payments`
+
+`id`, `company_id`, `sale_id`, `line_no`, `method` (`cash` only), `amount` (what pays the sale, above zero), and `tendered_amount` (money received, at least `amount`; the difference is the change).
+
+### `pos_sale_sequences`
+
+One row per `company_id` and `period` (first day of a month) with `last_number`.
 
 ## Rules and invariants
 

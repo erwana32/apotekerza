@@ -65,7 +65,28 @@ func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 		INSERT INTO purchase_goods_receipt_sequences (company_id, period, last_number)
 		SELECT company_id, '2026-12-01', 1 FROM stock_batches`)
 
+	// A sale with its line and payment, posted in one transaction.
+	mustExec(t, pool, `INSERT INTO pos_sales (id, company_id, document_number, sale_date, warehouse_id,
+			client_request_id, client_created_at)
+		SELECT gen_random_uuid(), company_id, 'PJ/2026/12/00001', '2026-12-31', id, gen_random_uuid(), now()
+		FROM ms_warehouses WHERE is_default;
+		INSERT INTO pos_sale_lines (id, company_id, sale_id, line_no, product_id, unit_id, conversion_factor,
+			quantity, base_quantity, unit_price_amount, subtotal_amount, total_amount)
+		SELECT gen_random_uuid(), s.company_id, s.id, 1, p.id, u.id, 1, 1, 1, 1, 1, 1
+		FROM pos_sales s, ms_products p, ms_units u WHERE u.name = 'Satuan Reset';
+		INSERT INTO pos_sale_payments (id, company_id, sale_id, line_no, method, amount, tendered_amount)
+		SELECT gen_random_uuid(), company_id, id, 1, 'cash', 1, 1 FROM pos_sales;
+		INSERT INTO pos_sale_sequences (company_id, period, last_number)
+		SELECT company_id, '2026-12-01', 1 FROM pos_sales`)
+
 	mustExec(t, pool, runbookSQL(t))
+
+	if got := countRows(t, pool, `SELECT count(*) FROM pos_sales`) +
+		countRows(t, pool, `SELECT count(*) FROM pos_sale_lines`) +
+		countRows(t, pool, `SELECT count(*) FROM pos_sale_payments`) +
+		countRows(t, pool, `SELECT count(*) FROM pos_sale_sequences`); got != 0 {
+		t.Fatalf("sale rows after the reset = %d, want 0", got)
+	}
 
 	if got := countRows(t, pool, `SELECT count(*) FROM purchase_goods_receipts`) +
 		countRows(t, pool, `SELECT count(*) FROM purchase_goods_receipt_lines`) +
@@ -93,8 +114,11 @@ func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 		'stock_movements_no_update_delete', 'stock_movements_no_truncate',
 		'purchase_goods_receipts_no_delete', 'purchase_goods_receipts_cancel_only',
 		'purchase_goods_receipts_no_truncate',
-		'purchase_goods_receipt_lines_no_update_delete', 'purchase_goods_receipt_lines_no_truncate')`); got != 13 {
-		t.Fatalf("enabled append-only triggers = %d, want 13", got)
+		'purchase_goods_receipt_lines_no_update_delete', 'purchase_goods_receipt_lines_no_truncate',
+		'pos_sales_no_update_delete', 'pos_sales_no_truncate',
+		'pos_sale_lines_no_update_delete', 'pos_sale_lines_no_truncate',
+		'pos_sale_payments_no_update_delete', 'pos_sale_payments_no_truncate')`); got != 19 {
+		t.Fatalf("enabled append-only triggers = %d, want 19", got)
 	}
 	for _, statement := range []string{
 		`TRUNCATE account_journal_lines`,
