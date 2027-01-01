@@ -289,6 +289,9 @@ type PurchaseGoodsReceipt struct {
 	DiscountValue     decimal.Decimal
 	OtherCostAmount   decimal.Decimal
 	CashbackAmount    decimal.Decimal
+	CancelledAt       pgtype.Timestamptz
+	CancelledBy       *uuid.UUID
+	CancelReason      *string
 }
 
 type PurchaseGoodsReceiptLine struct {

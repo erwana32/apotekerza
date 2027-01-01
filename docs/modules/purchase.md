@@ -62,7 +62,7 @@ Decided by the developer on 2027-01-01.
 
 ### Data model
 
-Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`. Before go-live only, `docs/runbooks/reset-trial-data.md` erases them.
+Lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`. The header rejects `DELETE` and `TRUNCATE` too, and allows one change: `posted` to `cancelled`, filling the three cancellation columns and nothing else (`purchase_goods_receipts_cancel_only`, which also refuses a receipt inserted as cancelled). Before go-live only, `docs/runbooks/reset-trial-data.md` erases them.
 
 #### `purchase_goods_receipts`
 
@@ -70,7 +70,9 @@ Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCAT
 |---|---|
 | `id`, `company_id` | UUIDv7; the company |
 | `document_number` | `PB/YYYY/MM/NNNNN`, unique per company |
-| `status` | Always `posted`; `cancelled` arrives with cancelling (Prompt 2.7, planned) |
+| `status` | `posted` or `cancelled` (the cancel operation of Prompt 2.7 is not built yet) |
+| `cancelled_at`, `cancelled_by` | When and who; set by the database time, and an empty actor means the system. Only on a cancelled receipt |
+| `cancel_reason` | Required on a cancelled receipt, trimmed, 1 to 200 characters |
 | `receipt_date` | Date in Asia/Jakarta |
 | `supplier_id` | A contact |
 | `supplier_reference` | Optional delivery note or invoice number of the supplier, trimmed, 1 to 50 characters |
