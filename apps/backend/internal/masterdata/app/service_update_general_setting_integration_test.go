@@ -7,6 +7,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/erwana32/apotekerza/internal/masterdata/app"
 	"github.com/erwana32/apotekerza/internal/masterdata/domain"
 )
@@ -52,5 +54,38 @@ func TestUpdateGeneralSettings_SavesAndAuditsOnlyChanges(t *testing.T) {
 	}
 	if got := read(); got != want {
 		t.Fatalf("a refused save changed the settings: %+v", got)
+	}
+}
+
+func TestUpdateGeneralSettings_DefaultTaxRule(t *testing.T) {
+	ctx := context.Background()
+	service, pool, actor := newService(t)
+	active, inactive := uuid.New(), uuid.New()
+	for id, isActive := range map[uuid.UUID]bool{active: true, inactive: false} {
+		if _, err := pool.Exec(ctx, `INSERT INTO ms_tax_rules (id, name, rate_percent, is_active)
+			VALUES ($1, $2, 11, $3)`, id, "Pajak "+id.String(), isActive); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+	save := func(rule *uuid.UUID) (*uuid.UUID, error) {
+		if _, err := service.UpdateGeneralSettings(ctx, actor, app.GeneralSettings{DefaultTaxRuleID: rule}); err != nil {
+			return nil, err
+		}
+		got, err := service.GetGeneralSettings(ctx, actor.CompanyID)
+		return got.DefaultTaxRuleID, err
+	}
+
+	if got, err := save(&active); err != nil || got == nil || *got != active {
+		t.Fatalf("set = %v, %v", got, err)
+	}
+	unknown := uuid.New()
+	for _, wrong := range []*uuid.UUID{&inactive, &unknown} {
+		var domainErr *domain.Error
+		if _, err := save(wrong); !errors.As(err, &domainErr) || domainErr.Code() != "VALIDATION_FAILED" {
+			t.Errorf("%s: error = %v, want VALIDATION_FAILED", wrong, err)
+		}
+	}
+	if got, err := save(nil); err != nil || got != nil {
+		t.Fatalf("clear = %v, %v", got, err)
 	}
 }

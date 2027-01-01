@@ -614,6 +614,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List goods receipts
+         * @description One page, newest first. A filter that is absent means no filter.
+         */
+        get: operations["ListGoodsReceipts"];
+        put?: never;
+        /**
+         * Receive goods from a supplier
+         * @description Posts a goods receipt at once: the stock, its batches, and the payable journal are written in one transaction, dated today in Asia/Jakarta. Repeating a clientRequestId returns the first receipt with 200 and ignores the new body.
+         */
+        post: operations["ReceiveGoods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/goods-receipts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute the money of a goods receipt without saving it
+         * @description The same calculation ReceiveGoods stores, for the screen to show while the invoice is typed. Nothing is written.
+         */
+        post: operations["PreviewGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/goods-receipts/{goodsReceiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one goods receipt with its lines */
+        get: operations["GetGoodsReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -642,6 +703,11 @@ export interface components {
          */
         Quantity: string;
         GeneralSettings: {
+            /**
+             * Format: uuid
+             * @description Tax rule chosen in the form of a new product; absent means none
+             */
+            defaultTaxRuleId?: string;
             /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
             blockReceiptNearExpiry: boolean;
             receiptMinExpiryMonths: number;
@@ -650,6 +716,11 @@ export interface components {
             saleMinExpiryMonths: number;
         };
         UpdateGeneralSettingsRequest: {
+            /**
+             * Format: uuid
+             * @description Tax rule chosen in the form of a new product; absent means none
+             */
+            defaultTaxRuleId?: string;
             /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
             blockReceiptNearExpiry: boolean;
             receiptMinExpiryMonths: number;
@@ -1126,6 +1197,11 @@ export interface components {
             isActive: boolean;
         };
         TaxRuleList: {
+            /**
+             * Format: uuid
+             * @description The active rule set as the default of new products, if any
+             */
+            defaultTaxRuleId?: string;
             items: components["schemas"]["TaxRule"][];
         };
         Company: {
@@ -1168,6 +1244,200 @@ export interface components {
             email?: string;
             isActive: boolean;
         };
+        /**
+         * @description How the typed prices relate to PPN: PPN is added to them, is already in them, or does not apply
+         * @enum {string}
+         */
+        GoodsReceiptTaxMode: "excluded" | "included" | "none";
+        /**
+         * @description Cash is paid from Kas at once; credit is owed (Hutang Dagang)
+         * @enum {string}
+         */
+        GoodsReceiptPaymentMethod: "cash" | "credit";
+        /**
+         * @description A percentage, or rupiah off the whole line
+         * @enum {string}
+         */
+        GoodsReceiptDiscountType: "percent" | "amount";
+        ReceiveGoodsLine: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description One of the product's units
+             */
+            unitId: string;
+            quantity: components["schemas"]["Quantity"];
+            unitPrice: components["schemas"]["Money"];
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
+            /** @description Required for a batch-tracked product, absent otherwise */
+            batchNumber?: string;
+            /**
+             * Format: date
+             * @description Required for a batch-tracked product, absent otherwise
+             */
+            expiryDate?: string;
+        };
+        PreviewGoodsReceiptRequest: {
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            taxAmount?: components["schemas"]["Money"];
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
+            otherCostAmount?: components["schemas"]["Money"];
+            cashbackAmount?: components["schemas"]["Money"];
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                quantity: components["schemas"]["Quantity"];
+                unitPrice: components["schemas"]["Money"];
+                discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+                discountValue?: components["schemas"]["Money"];
+            }[];
+        };
+        GoodsReceiptPreview: {
+            /** @description In the order of the request */
+            lines: {
+                discountAmount: components["schemas"]["Money"];
+                taxRatePercent: string;
+                taxAmount: components["schemas"]["Money"];
+                totalAmount: components["schemas"]["Money"];
+                costAmount: components["schemas"]["Money"];
+            }[];
+            /** @description The lines after their own discounts, as typed, before the invoice discount */
+            subtotalAmount: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            invoiceDiscountAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+        };
+        ReceiveGoodsRequest: {
+            /** Format: uuid */
+            clientRequestId: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** @description The supplier's delivery note or invoice number */
+            supplierReference?: string;
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            /** @description The PPN on the supplier's invoice, if it differs from the computed one by rounding. At most Rp 100 apart */
+            taxAmount?: components["schemas"]["Money"];
+            /** @description Number of the purchase order (SP) */
+            orderReference?: string;
+            /**
+             * Format: date
+             * @description Day of the stock and the journal; today if absent, never later than today
+             */
+            receiptDate?: string;
+            /**
+             * Format: date
+             * @description The receipt date if absent, never later than today
+             */
+            invoiceDate?: string;
+            /**
+             * Format: uuid
+             * @description The default warehouse if absent
+             */
+            warehouseId?: string;
+            notes?: string;
+            paymentMethod: components["schemas"]["GoodsReceiptPaymentMethod"];
+            /** @description Required for credit, absent for cash; due date is the invoice date plus this */
+            termDays?: number;
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
+            otherCostAmount?: components["schemas"]["Money"];
+            cashbackAmount?: components["schemas"]["Money"];
+            lines: components["schemas"]["ReceiveGoodsLine"][];
+        };
+        GoodsReceiptSupplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        GoodsReceiptSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @example PB/2027/01/00001 */
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            receiptDate: string;
+            supplier: components["schemas"]["GoodsReceiptSupplier"];
+            supplierReference?: string;
+            totalAmount: components["schemas"]["Money"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+        };
+        GoodsReceiptLine: {
+            lineNo: number;
+            /** Format: uuid */
+            productId: string;
+            productCode: string;
+            productName: string;
+            /** Format: uuid */
+            unitId: string;
+            unitName: string;
+            /** @description Smallest units in one unit, as it was when the goods were received */
+            conversionFactor: number;
+            quantity: components["schemas"]["Quantity"];
+            baseQuantity: components["schemas"]["Quantity"];
+            /** @description Name of the product's smallest unit */
+            baseUnitName: string;
+            /** @description Absent on receipts saved before prices were recorded */
+            unitPrice?: components["schemas"]["Money"];
+            discountType: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            /** @example 11.00 */
+            taxRatePercent: string;
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+            /** @description The total with its share of other costs less cashback; the cost of the stock */
+            costAmount: components["schemas"]["Money"];
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+        };
+        GoodsReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @example PB/2027/01/00001 */
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            receiptDate: string;
+            supplier: components["schemas"]["GoodsReceiptSupplier"];
+            supplierReference?: string;
+            orderReference?: string;
+            /** Format: date */
+            invoiceDate: string;
+            warehouseName?: string;
+            notes?: string;
+            paymentMethod: components["schemas"]["GoodsReceiptPaymentMethod"];
+            termDays?: number;
+            /** Format: date */
+            dueDate?: string;
+            invoiceDiscountAmount: components["schemas"]["Money"];
+            otherCostAmount: components["schemas"]["Money"];
+            cashbackAmount: components["schemas"]["Money"];
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            /** @description The lines after their own discounts, as typed, before the invoice discount */
+            subtotalAmount: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            lines: components["schemas"]["GoodsReceiptLine"][];
+        };
+        GoodsReceiptList: {
+            items: components["schemas"]["GoodsReceiptSummary"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
     };
     responses: {
         /** @description The request failed */
@@ -1195,6 +1465,7 @@ export interface components {
         ContactId: string;
         TaxRuleId: string;
         CompanyId: string;
+        GoodsReceiptId: string;
     };
     requestBodies: never;
     headers: never;
@@ -2415,6 +2686,117 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Company"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListGoodsReceipts: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Part of the document number, the supplier reference, or the supplier name */
+                search?: string;
+                supplierId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of goods receipts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ReceiveGoods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveGoodsRequest"];
+            };
+        };
+        responses: {
+            /** @description The receipt that this clientRequestId posted before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            /** @description The posted receipt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    PreviewGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewGoodsReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description The computed amounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptPreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goodsReceiptId: components["parameters"]["GoodsReceiptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goods receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             default: components["responses"]["Error"];

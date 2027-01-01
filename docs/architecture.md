@@ -29,7 +29,7 @@ Browser (React SPA) --HTTPS--> Caddy --/api/*--> backend (Go, one binary) --> Po
 | `masterdata` | Contacts (suppliers/customers; patients live in `pharmacy`), products, tiered units, tax, `company` (the pharmacy, with branches as child companies). Shared kernel | `identity` | In progress |
 | `inventory` | Batches and expiry, stock movements, FEFO, batch cost, min/max stock, stock take | `masterdata`, `finance` | In progress |
 | `finance` | Chart of accounts, double-entry journals, general ledger, accounts payable, cash/bank, financial reports | `masterdata` | In progress |
-| `purchase` | Defecta, cart, purchase plans (draft), purchase orders (SP, per type), goods receipt, supplier invoices, returns, payments | `masterdata`, `inventory`, `finance` | Planned |
+| `purchase` | Defecta, cart, purchase plans (draft), purchase orders (SP, per type), goods receipt, supplier invoices, returns, payments | `masterdata`, `inventory`, `finance` | In progress |
 | `pos` | Cashier sessions, sales, payments per channel, void, receipts | `masterdata`, `inventory`, `finance` | Planned |
 | `pharmacy` | Patients, doctors, prescriptions, compounding, drug labels, narcotics/psychotropics log | `masterdata`, `inventory`, `pos` | Planned |
 

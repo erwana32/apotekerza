@@ -39,6 +39,18 @@ func (q *Queries) Products(ctx context.Context, productIDs []uuid.UUID) (map[uui
 	return tracks, nil
 }
 
+// ActiveWarehouseID returns the warehouse if the company has it and it is in use.
+func (q *Queries) ActiveWarehouseID(ctx context.Context, companyID, warehouseID uuid.UUID) (uuid.UUID, error) {
+	id, err := q.GetActiveWarehouseID(ctx, gen.GetActiveWarehouseIDParams{ID: warehouseID, CompanyID: companyID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, domain.ErrWarehouseNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("store: get warehouse: %w", err)
+	}
+	return id, nil
+}
+
 // DefaultWarehouseID returns the warehouse every movement uses until a screen
 // lets the user choose one (ADR-0004).
 func (q *Queries) DefaultWarehouseID(ctx context.Context, companyID uuid.UUID) (uuid.UUID, error) {

@@ -10,6 +10,10 @@ FOR SHARE;
 -- name: GetDefaultWarehouseID :one
 SELECT id FROM ms_warehouses WHERE company_id = sqlc.arg(company_id) AND is_default;
 
+-- name: GetActiveWarehouseID :one
+SELECT id FROM ms_warehouses
+WHERE id = sqlc.arg(id) AND company_id = sqlc.arg(company_id) AND is_active;
+
 -- name: InsertBatch :exec
 INSERT INTO stock_batches
     (id, company_id, product_id, batch_number, expiry_date, batch_unit_cost, created_by)

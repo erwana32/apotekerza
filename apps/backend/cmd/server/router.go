@@ -10,6 +10,8 @@ import (
 	masterdatahttp "github.com/erwana32/apotekerza/internal/masterdata/httpapi"
 	platformhttp "github.com/erwana32/apotekerza/internal/platform/http"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
+	"github.com/erwana32/apotekerza/internal/purchase"
+	purchasehttp "github.com/erwana32/apotekerza/internal/purchase/httpapi"
 )
 
 // apiHandler implements the generated strict server interface: the platform
@@ -18,13 +20,15 @@ type apiHandler struct {
 	*platformhttp.StrictHandler
 	identity   *identityhttp.Handler
 	masterdata *masterdatahttp.Handler
+	purchase   *purchasehttp.Handler
 }
 
-func newAPIHandler(identityModule *identity.Module, masterdataModule *masterdata.Module) *apiHandler {
+func newAPIHandler(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module) *apiHandler {
 	return &apiHandler{
 		StrictHandler: platformhttp.NewStrictHandler(),
 		identity:      identityhttp.NewHandler(identityModule),
 		masterdata:    masterdatahttp.NewHandler(masterdataModule),
+		purchase:      purchasehttp.NewHandler(purchaseModule.Service(), purchaseActor),
 	}
 }
 
@@ -94,8 +98,8 @@ func (h *apiHandler) ListAuditEvents(ctx context.Context, request gen.ListAuditE
 // newStrictAPI builds the strict server with the identity guard installed as a
 // middleware, so the permission check derived from the spec runs before every
 // operation and cannot be forgotten for a new endpoint.
-func newStrictAPI(identityModule *identity.Module, masterdataModule *masterdata.Module) gen.ServerInterface {
-	return gen.NewStrictHandlerWithOptions(newAPIHandler(identityModule, masterdataModule),
+func newStrictAPI(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module) gen.ServerInterface {
+	return gen.NewStrictHandlerWithOptions(newAPIHandler(identityModule, masterdataModule, purchaseModule),
 		[]gen.StrictMiddlewareFunc{identityhttp.NewGuard(identityModule.Service(), app.NewPermissionRegistry().Rules())},
 		gen.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  identityhttp.WriteRequestError,
@@ -232,4 +236,22 @@ func (h *apiHandler) GetCompany(ctx context.Context, request gen.GetCompanyReque
 
 func (h *apiHandler) UpdateCompany(ctx context.Context, request gen.UpdateCompanyRequestObject) (gen.UpdateCompanyResponseObject, error) {
 	return h.masterdata.UpdateCompany(ctx, request)
+}
+
+// And the purchase handler's methods.
+
+func (h *apiHandler) ListGoodsReceipts(ctx context.Context, request gen.ListGoodsReceiptsRequestObject) (gen.ListGoodsReceiptsResponseObject, error) {
+	return h.purchase.ListGoodsReceipts(ctx, request)
+}
+
+func (h *apiHandler) ReceiveGoods(ctx context.Context, request gen.ReceiveGoodsRequestObject) (gen.ReceiveGoodsResponseObject, error) {
+	return h.purchase.ReceiveGoods(ctx, request)
+}
+
+func (h *apiHandler) PreviewGoodsReceipt(ctx context.Context, request gen.PreviewGoodsReceiptRequestObject) (gen.PreviewGoodsReceiptResponseObject, error) {
+	return h.purchase.PreviewGoodsReceipt(ctx, request)
+}
+
+func (h *apiHandler) GetGoodsReceipt(ctx context.Context, request gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
+	return h.purchase.GetGoodsReceipt(ctx, request)
 }

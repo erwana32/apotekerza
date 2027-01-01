@@ -10,6 +10,8 @@ import { messageForCode, messageForError } from "@/shared/errorMessages";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { MasterDialog } from "@/shared/components/MasterDialog";
 import { QuickAddButton } from "@/shared/components/QuickAddButton";
+import { FormDraftDialog } from "@/shared/components/FormDraftDialog";
+import { useFormDraft } from "@/shared/useFormDraft";
 import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
@@ -82,6 +84,8 @@ export type ProductFormProps = {
   onSubmit?: (values: ProductFormValues) => Promise<void> | void;
   /** Where "Batal" goes; without it the toolbar has no cancel button. */
   cancelTo?: string;
+  /** Where a new product's unsaved input is kept in this browser; without it nothing is kept. */
+  draftKey?: string;
 };
 
 /**
@@ -104,6 +108,7 @@ export function ProductForm({
   defaultValues,
   onSubmit,
   cancelTo,
+  draftKey,
 }: ProductFormProps) {
   const [smallestUnitLocked, setSmallestUnitLocked] = useState(false);
   const [searchingSku, setSearchingSku] = useState(false);
@@ -130,12 +135,20 @@ export function ProductForm({
     setValue,
     getValues,
     setError,
+    reset,
     formState: { errors, isSubmitting, isDirty, submitCount },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     defaultValues,
   });
   useUnsavedChangesWarning(isDirty && !isSubmitting && !readOnly);
+  const draft = useFormDraft({ storageKey: draftKey, values: watch(), dirty: isDirty });
+  const resumeDraft = () => {
+    const found = draft.resume();
+    if (found) {
+      reset({ ...defaultValues, ...found.values }, { keepDefaultValues: true });
+    }
+  };
   const problems = problemsByTab(errors);
   const firstTabWithProblem = PRODUCT_TABS.find((item) => problems[item.id] > 0)?.id;
 
@@ -230,6 +243,7 @@ export function ProductForm({
     }
     try {
       await onSubmit(values);
+      draft.finish();
     } catch (error) {
       if (isApiError(error)) {
         // The API names the offending unit by its id in the master (details.unitId).
@@ -317,6 +331,7 @@ export function ProductForm({
         pending={isSubmitting}
         submitLabel={mode === "create" ? "Simpan" : "Simpan perubahan"}
         cancelTo={cancelTo}
+        onCancel={draft.finish}
       >
         <TabList
           label="Bagian produk"
@@ -462,7 +477,7 @@ export function ProductForm({
                   <FieldHint>Memilih golongan selain bebas dan bebas terbatas menyalakan "Memerlukan resep".</FieldHint>
                 )}
               </div>
-              <div className="sm:col-span-2">
+              <div>
                 <Label htmlFor="product-category">Kategori</Label>
                 <Controller
                   control={control}
@@ -507,6 +522,17 @@ export function ProductForm({
                   <FieldHint id="product-category-hint">{`Pilih paling banyak ${MAX_CATEGORIES} kategori.`}</FieldHint>
                 )}
               </div>
+              <div>
+                <Label htmlFor="product-tax">Pajak</Label>
+                <Select id="product-tax" className="mt-1" disabled={readOnly} {...register("taxRuleId")}>
+                  <option value="">Tidak kena pajak</option>
+                  {taxRules.map((rule) => (
+                    <option key={rule.id} value={rule.id}>
+                      {rule.name}
+                    </option>
+                  ))}
+                </Select>
+              </div>
             </div>
             <Switch
               label="Dijual"
@@ -518,6 +544,62 @@ export function ProductForm({
         </Card>
 
         <TabPanel idPrefix="product-form" id="units" value={tab} className="space-y-6">
+          <Card>
+            <CardContent className="space-y-4">
+              <Switch
+                label="Lihat margin"
+                description="Tampilkan harga pokok, laba, dan persentase tiap satuan."
+                disabled={readOnly}
+                checked={showMargin}
+                onChange={(event) => setShowMargin(event.target.checked)}
+              />
+              <UnitMarginTable
+                fields={fields}
+                units={units}
+                unitNames={unitNames}
+                unitsForRow={unitsForRow}
+                smallestName={smallestName}
+                referenceCost={referenceCostAmount}
+                readOnly={readOnly}
+                smallestUnitLocked={smallestUnitLocked}
+                control={control}
+                register={register}
+                unitErrors={units.map((_, index) => errors.units?.[index]?.unitId?.message)}
+                factorErrors={units.map((_, index) => errors.units?.[index]?.conversionFactor?.message)}
+                priceErrors={units.map((_, index) => errors.units?.[index]?.sellingPriceAmount?.message)}
+                listError={errors.units?.message}
+                showMargin={showMargin}
+                quickAddUnit={quickAdd?.unit ? (row) => setQuickAddDialog({ kind: "unit", row }) : undefined}
+                onRemove={remove}
+                onAdd={() => {
+                  const factors = getValues("units").map((unit) => unit.conversionFactor);
+                  append({
+                    unitId: "",
+                    conversionFactor: (Math.max(...factors, 1) + 1) || 2,
+                    sellingPriceAmount: "0.00",
+                  });
+                }}
+                onPriceChange={(index, value) =>
+                  setValue(`units.${index}.sellingPriceAmount`, value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+                emptyMasterHint={
+                  !readOnly && !hasActiveUnit && quickAdd?.unit ? (
+                    <FieldHint>
+                      Belum ada satuan aktif.{" "}
+                      <TextLink to={PATHS.masterdata.units.list} target="_blank" rel="noopener noreferrer">
+                        Buat satuan pertama
+                      </TextLink>
+                      .
+                    </FieldHint>
+                  ) : undefined
+                }
+              />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -583,76 +665,11 @@ export function ProductForm({
               )}
             </CardContent>
           </Card>
-
-          <Card>
-            <CardContent className="space-y-4">
-              <Switch
-                label="Lihat margin"
-                description="Tampilkan harga pokok, laba, dan persentase tiap satuan."
-                disabled={readOnly}
-                checked={showMargin}
-                onChange={(event) => setShowMargin(event.target.checked)}
-              />
-              <UnitMarginTable
-                fields={fields}
-                units={units}
-                unitNames={unitNames}
-                unitsForRow={unitsForRow}
-                smallestName={smallestName}
-                referenceCost={referenceCostAmount}
-                readOnly={readOnly}
-                smallestUnitLocked={smallestUnitLocked}
-                control={control}
-                register={register}
-                unitErrors={units.map((_, index) => errors.units?.[index]?.unitId?.message)}
-                factorErrors={units.map((_, index) => errors.units?.[index]?.conversionFactor?.message)}
-                priceErrors={units.map((_, index) => errors.units?.[index]?.sellingPriceAmount?.message)}
-                listError={errors.units?.message}
-                showMargin={showMargin}
-                quickAddUnit={quickAdd?.unit ? (row) => setQuickAddDialog({ kind: "unit", row }) : undefined}
-                onRemove={remove}
-                onAdd={() => {
-                  const factors = getValues("units").map((unit) => unit.conversionFactor);
-                  append({
-                    unitId: "",
-                    conversionFactor: (Math.max(...factors, 1) + 1) || 2,
-                    sellingPriceAmount: "0.00",
-                  });
-                }}
-                onPriceChange={(index, value) =>
-                  setValue(`units.${index}.sellingPriceAmount`, value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-                emptyMasterHint={
-                  !readOnly && !hasActiveUnit && quickAdd?.unit ? (
-                    <FieldHint>
-                      Belum ada satuan aktif.{" "}
-                      <TextLink to={PATHS.masterdata.units.list} target="_blank" rel="noopener noreferrer">
-                        Buat satuan pertama
-                      </TextLink>
-                      .
-                    </FieldHint>
-                  ) : undefined
-                }
-              />
-            </CardContent>
-          </Card>
         </TabPanel>
 
         <TabPanel idPrefix="product-form" id="purchase" value={tab} className="space-y-6">
           <Card>
             <CardContent className="space-y-4">
-              <Label htmlFor="product-tax">Pajak</Label>
-              <Select id="product-tax" className="mt-1" disabled={readOnly} {...register("taxRuleId")}>
-                <option value="">Tidak kena pajak</option>
-                {taxRules.map((rule) => (
-                  <option key={rule.id} value={rule.id}>
-                    {rule.name}
-                  </option>
-                ))}
-              </Select>
               <Switch
                 label="Lacak per batch"
                 description="Nomor batch dan kedaluwarsa wajib diisi saat penerimaan."
@@ -873,6 +890,7 @@ export function ProductForm({
         </TabPanel>
       </div>
     </form>
+    <FormDraftDialog savedAt={draft.found?.savedAt} onResume={resumeDraft} onDiscard={draft.discard} />
 
     {quickAdd?.category && (
       <MasterDialog<ProductCategory>

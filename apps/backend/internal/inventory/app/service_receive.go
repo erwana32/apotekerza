@@ -37,7 +37,9 @@ type Receipt struct {
 	// CreditAccount is the other side of the journal, for a goods receipt
 	// finance.AccountsPayable.
 	CreditAccount finance.SystemKey
-	Lines         []domain.ReceiptLine
+	// WarehouseID is where the stock goes; zero means the default warehouse.
+	WarehouseID uuid.UUID
+	Lines       []domain.ReceiptLine
 }
 
 // Received is what a receipt wrote.
@@ -57,7 +59,13 @@ func Receive(ctx context.Context, tx pgx.Tx, receipt Receipt, createdBy *uuid.UU
 	if err := validateReceipt(ctx, queries, receipt); err != nil {
 		return Received{}, err
 	}
-	warehouseID, err := queries.DefaultWarehouseID(ctx, receipt.CompanyID)
+	var warehouseID uuid.UUID
+	var err error
+	if receipt.WarehouseID == uuid.Nil {
+		warehouseID, err = queries.DefaultWarehouseID(ctx, receipt.CompanyID)
+	} else {
+		warehouseID, err = queries.ActiveWarehouseID(ctx, receipt.CompanyID, receipt.WarehouseID)
+	}
 	if err != nil {
 		return Received{}, fmt.Errorf("inventory: receive: %w", err)
 	}

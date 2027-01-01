@@ -77,6 +77,7 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Jenis SP | `order_type` | `regular` (Biasa: OTC), `general` (Umum: F&B, skincare, etc.), `precursor`, `oot`, `psychotropic`, `narcotic`, `medical_device` (Alkes) |
 | Penerimaan barang | `goods_receipt` | Receipt of goods; batch and expiry are mandatory |
 | Faktur PBF | `supplier_invoice` | Invoice from the supplier |
+| No. surat jalan / faktur | `supplier_reference` | The supplier's delivery note or invoice number, written on a goods receipt (2027-01-01) |
 | Hutang dagang | `accounts_payable` | Amount owed to suppliers |
 | Pengaturan | `setting` | A value a company chooses that changes how the system works or prints (ADR-0011) |
 | Retur | `return` | Return of goods to the supplier or from a customer |

@@ -63,6 +63,12 @@ var (
 	}
 )
 
+// SettingDefaultTaxRuleID is the tax rule chosen in the form of a new product;
+// not set means the form starts without one.
+var SettingDefaultTaxRuleID = SettingDefinition{
+	Group: SettingGroupGeneral, Name: "default_tax_rule_id", Type: SettingTypeText,
+}
+
 // Int reads an integer setting and checks its limits.
 func (d SettingDefinition) Int(value string) (int, error) {
 	number, err := strconv.Atoi(value)

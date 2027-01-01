@@ -41,3 +41,10 @@ export type CreateRackRequest = components["schemas"]["CreateRackRequest"];
 export type UpdateRackRequest = components["schemas"]["UpdateRackRequest"];
 export type GeneralSettings = components["schemas"]["GeneralSettings"];
 export type UpdateGeneralSettingsRequest = components["schemas"]["UpdateGeneralSettingsRequest"];
+
+// purchase (docs/modules/purchase.md)
+export type GoodsReceipt = components["schemas"]["GoodsReceipt"];
+export type GoodsReceiptSummary = components["schemas"]["GoodsReceiptSummary"];
+export type ReceiveGoodsRequest = components["schemas"]["ReceiveGoodsRequest"];
+export type PreviewGoodsReceiptRequest = components["schemas"]["PreviewGoodsReceiptRequest"];
+export type GoodsReceiptPreview = components["schemas"]["GoodsReceiptPreview"];

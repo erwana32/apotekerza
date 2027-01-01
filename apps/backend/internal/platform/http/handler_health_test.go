@@ -161,6 +161,22 @@ func (healthOnlyServer) UpdateGeneralSettings(context.Context, gen.UpdateGeneral
 	return nil, nil
 }
 
+func (healthOnlyServer) ListGoodsReceipts(context.Context, gen.ListGoodsReceiptsRequestObject) (gen.ListGoodsReceiptsResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) ReceiveGoods(context.Context, gen.ReceiveGoodsRequestObject) (gen.ReceiveGoodsResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) PreviewGoodsReceipt(context.Context, gen.PreviewGoodsReceiptRequestObject) (gen.PreviewGoodsReceiptResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) GetGoodsReceipt(context.Context, gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
+	return nil, nil
+}
+
 func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	response, err := NewStrictHandler().GetHealth(context.Background(), gen.GetHealthRequestObject{})
 	if err != nil {

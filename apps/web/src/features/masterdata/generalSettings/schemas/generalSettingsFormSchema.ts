@@ -12,6 +12,8 @@ export const generalSettingsFormSchema = z.object({
   receiptMinExpiryMonths: months,
   blockSaleNearExpiry: z.boolean(),
   saleMinExpiryMonths: months,
+  /** Empty means new products start without a tax rule. */
+  defaultTaxRuleId: z.string(),
 });
 
 export type GeneralSettingsFormValues = z.infer<typeof generalSettingsFormSchema>;

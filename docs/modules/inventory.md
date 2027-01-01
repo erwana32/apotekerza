@@ -107,6 +107,8 @@ Takes the caller's transaction: company, date (Asia/Jakarta), source document, j
 - It holds the product rows (`FOR SHARE`, in id order) until the transaction ends, so the smallest unit cannot change under a first receipt. A caller that converts to the smallest unit must take the same lock before it reads the unit.
 - No audit entry is written: each movement records who and when, and the calling document audits its own action (decided by the developer on 2026-12-31).
 
+The first caller is the goods receipt of `purchase` (`docs/modules/purchase.md`, "Posting"), with source type `goods_receipt` (2027-01-01).
+
 ## `ReserveAndIssue`
 
 Takes the caller's transaction: company, date (Asia/Jakarta, which also decides what is expired), source document, journal description, and lines of product and quantity. It takes each line from the company's default warehouse in FEFO order, writes the `issue` movements and one journal, and returns the batches each line used. If any line is short, `INSUFFICIENT_STOCK` names the product and nothing is written.

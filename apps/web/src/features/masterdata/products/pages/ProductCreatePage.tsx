@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { useTaxRuleList } from "@/features/masterdata/taxRules/hooks/useTaxRules";
 import { PATHS } from "@/paths";
+import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageError } from "@/shared/components/PageError";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -19,6 +20,7 @@ export function ProductCreatePage() {
   const taxes = useTaxRuleList();
   const masters = useProductFormMasters();
   const createProduct = useCreateProduct();
+  const { user } = useAuth();
 
   if (taxes.isLoading || masters.isLoading) {
     return (
@@ -51,7 +53,7 @@ export function ProductCreatePage() {
   }
 
   return (
-    <div>
+    <div className="max-w-5xl">
       <PageHeader
         title="Produk baru"
         back={{ to: PATHS.masterdata.products.list, label: "Produk" }}
@@ -66,7 +68,8 @@ export function ProductCreatePage() {
           unitOptions={masters.units}
           rackOptions={masters.racks}
           quickAdd={masters.quickAdd}
-          defaultValues={defaultProductFormValues}
+          defaultValues={{ ...defaultProductFormValues, taxRuleId: taxes.data?.defaultTaxRuleId ?? "" }}
+          draftKey={user ? `apotekerza.draft.product.${user.companyId}.${user.id}` : undefined}
           onSubmit={async (values) => {
             const product = await createProduct.mutateAsync(toProductRequest(values));
             navigate(PATHS.masterdata.products.list, flash(`Produk "${product.name}" disimpan.`));

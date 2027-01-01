@@ -13,6 +13,23 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const getActiveWarehouseID = `-- name: GetActiveWarehouseID :one
+SELECT id FROM ms_warehouses
+WHERE id = $1 AND company_id = $2 AND is_active
+`
+
+type GetActiveWarehouseIDParams struct {
+	ID        uuid.UUID
+	CompanyID uuid.UUID
+}
+
+func (q *Queries) GetActiveWarehouseID(ctx context.Context, arg GetActiveWarehouseIDParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getActiveWarehouseID, arg.ID, arg.CompanyID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getDefaultWarehouseID = `-- name: GetDefaultWarehouseID :one
 SELECT id FROM ms_warehouses WHERE company_id = $1 AND is_default
 `

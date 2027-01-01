@@ -1082,6 +1082,108 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/purchase/goods-receipts:
+    get:
+      operationId: ListGoodsReceipts
+      summary: List goods receipts
+      description: One page, newest first. A filter that is absent means no filter.
+      x-permission: purchase.receipt.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          description: Part of the document number, the supplier reference, or the supplier name
+          schema:
+            type: string
+        - name: supplierId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: One page of goods receipts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptList'
+        default:
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: ReceiveGoods
+      summary: Receive goods from a supplier
+      description: >-
+        Posts a goods receipt at once: the stock, its batches, and the payable
+        journal are written in one transaction, dated today in Asia/Jakarta.
+        Repeating a clientRequestId returns the first receipt with 200 and
+        ignores the new body.
+      x-permission: purchase.receipt.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiveGoodsRequest'
+      responses:
+        '200':
+          description: The receipt that this clientRequestId posted before
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceipt'
+        '201':
+          description: The posted receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceipt'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/purchase/goods-receipts/preview:
+    post:
+      operationId: PreviewGoodsReceipt
+      summary: Compute the money of a goods receipt without saving it
+      description: >-
+        The same calculation ReceiveGoods stores, for the screen to show while
+        the invoice is typed. Nothing is written.
+      x-permission: purchase.receipt.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewGoodsReceiptRequest'
+      responses:
+        '200':
+          description: The computed amounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptPreview'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/purchase/goods-receipts/{goodsReceiptId}:
+    get:
+      operationId: GetGoodsReceipt
+      summary: Read one goods receipt with its lines
+      x-permission: purchase.receipt.read
+      parameters:
+        - $ref: '#/components/parameters/GoodsReceiptId'
+      responses:
+        '200':
+          description: The goods receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceipt'
+        default:
+          $ref: '#/components/responses/Error'
+
 components:
   parameters:
     Limit:
@@ -1174,6 +1276,14 @@ components:
         type: string
         format: uuid
 
+    GoodsReceiptId:
+      name: goodsReceiptId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
   schemas:
     Error:
       type: object
@@ -1207,6 +1317,10 @@ components:
       type: object
       required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: Tax rule chosen in the form of a new product; absent means none
         blockReceiptNearExpiry:
           type: boolean
           description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
@@ -1226,6 +1340,10 @@ components:
       type: object
       required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: Tax rule chosen in the form of a new product; absent means none
         blockReceiptNearExpiry:
           type: boolean
           description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
@@ -2198,6 +2316,10 @@ components:
       type: object
       required: [items]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: The active rule set as the default of new products, if any
         items:
           type: array
           items:
@@ -2271,6 +2393,358 @@ components:
           type: string
         isActive:
           type: boolean
+
+    GoodsReceiptTaxMode:
+      type: string
+      enum: [excluded, included, none]
+      description: >-
+        How the typed prices relate to PPN: PPN is added to them, is already in
+        them, or does not apply
+
+    GoodsReceiptPaymentMethod:
+      type: string
+      enum: [cash, credit]
+      description: Cash is paid from Kas at once; credit is owed (Hutang Dagang)
+
+    GoodsReceiptDiscountType:
+      type: string
+      enum: [percent, amount]
+      description: A percentage, or rupiah off the whole line
+
+    ReceiveGoodsLine:
+      type: object
+      required: [productId, unitId, quantity, unitPrice]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        unitId:
+          type: string
+          format: uuid
+          description: One of the product's units
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        batchNumber:
+          type: string
+          description: Required for a batch-tracked product, absent otherwise
+        expiryDate:
+          type: string
+          format: date
+          description: Required for a batch-tracked product, absent otherwise
+
+    PreviewGoodsReceiptRequest:
+      type: object
+      required: [taxMode, lines]
+      properties:
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [productId, quantity, unitPrice]
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                $ref: '#/components/schemas/Quantity'
+              unitPrice:
+                $ref: '#/components/schemas/Money'
+              discountType:
+                $ref: '#/components/schemas/GoodsReceiptDiscountType'
+              discountValue:
+                $ref: '#/components/schemas/Money'
+
+    GoodsReceiptPreview:
+      type: object
+      required: [lines, subtotalAmount, discountAmount, invoiceDiscountAmount, taxAmount, totalAmount]
+      properties:
+        lines:
+          type: array
+          description: In the order of the request
+          items:
+            type: object
+            required: [discountAmount, taxRatePercent, taxAmount, totalAmount, costAmount]
+            properties:
+              discountAmount:
+                $ref: '#/components/schemas/Money'
+              taxRatePercent:
+                type: string
+              taxAmount:
+                $ref: '#/components/schemas/Money'
+              totalAmount:
+                $ref: '#/components/schemas/Money'
+              costAmount:
+                $ref: '#/components/schemas/Money'
+        subtotalAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: The lines after their own discounts, as typed, before the invoice discount
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        invoiceDiscountAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+
+    ReceiveGoodsRequest:
+      type: object
+      required: [clientRequestId, supplierId, taxMode, paymentMethod, lines]
+      properties:
+        clientRequestId:
+          type: string
+          format: uuid
+        supplierId:
+          type: string
+          format: uuid
+        supplierReference:
+          type: string
+          maxLength: 50
+          description: The supplier's delivery note or invoice number
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        taxAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: >-
+            The PPN on the supplier's invoice, if it differs from the computed
+            one by rounding. At most Rp 100 apart
+        orderReference:
+          type: string
+          maxLength: 50
+          description: Number of the purchase order (SP)
+        receiptDate:
+          type: string
+          format: date
+          description: Day of the stock and the journal; today if absent, never later than today
+        invoiceDate:
+          type: string
+          format: date
+          description: The receipt date if absent, never later than today
+        warehouseId:
+          type: string
+          format: uuid
+          description: The default warehouse if absent
+        notes:
+          type: string
+          maxLength: 500
+        paymentMethod:
+          $ref: '#/components/schemas/GoodsReceiptPaymentMethod'
+        termDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Required for credit, absent for cash; due date is the invoice date plus this
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/ReceiveGoodsLine'
+
+    GoodsReceiptSupplier:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    GoodsReceiptSummary:
+      type: object
+      required: [id, documentNumber, status, receiptDate, supplier, totalAmount, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentNumber:
+          type: string
+          example: PB/2027/01/00001
+        status:
+          type: string
+          enum: [posted]
+        receiptDate:
+          type: string
+          format: date
+        supplier:
+          $ref: '#/components/schemas/GoodsReceiptSupplier'
+        supplierReference:
+          type: string
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+
+    GoodsReceiptLine:
+      type: object
+      required:
+        [lineNo, productId, productCode, productName, unitId, unitName, conversionFactor, quantity,
+         baseQuantity, baseUnitName, discountType, discountValue, discountAmount, taxRatePercent,
+         taxAmount, totalAmount, costAmount]
+      properties:
+        lineNo:
+          type: integer
+        productId:
+          type: string
+          format: uuid
+        productCode:
+          type: string
+        productName:
+          type: string
+        unitId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        conversionFactor:
+          type: integer
+          description: Smallest units in one unit, as it was when the goods were received
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        baseQuantity:
+          $ref: '#/components/schemas/Quantity'
+        baseUnitName:
+          type: string
+          description: Name of the product's smallest unit
+        unitPrice:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Absent on receipts saved before prices were recorded
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        taxRatePercent:
+          type: string
+          example: "11.00"
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        costAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: The total with its share of other costs less cashback; the cost of the stock
+        batchNumber:
+          type: string
+        expiryDate:
+          type: string
+          format: date
+
+    GoodsReceipt:
+      type: object
+      required:
+        [id, documentNumber, status, receiptDate, supplier, taxMode, subtotalAmount, discountAmount,
+         taxAmount, totalAmount, createdAt, lines, invoiceDate, paymentMethod, invoiceDiscountAmount,
+         otherCostAmount, cashbackAmount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentNumber:
+          type: string
+          example: PB/2027/01/00001
+        status:
+          type: string
+          enum: [posted]
+        receiptDate:
+          type: string
+          format: date
+        supplier:
+          $ref: '#/components/schemas/GoodsReceiptSupplier'
+        supplierReference:
+          type: string
+        orderReference:
+          type: string
+        invoiceDate:
+          type: string
+          format: date
+        warehouseName:
+          type: string
+        notes:
+          type: string
+        paymentMethod:
+          $ref: '#/components/schemas/GoodsReceiptPaymentMethod'
+        termDays:
+          type: integer
+        dueDate:
+          type: string
+          format: date
+        invoiceDiscountAmount:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        subtotalAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: The lines after their own discounts, as typed, before the invoice discount
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptLine'
+
+    GoodsReceiptList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GoodsReceiptSummary'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
 
   responses:
     Error:

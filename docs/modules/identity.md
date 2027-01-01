@@ -106,13 +106,15 @@ A user is **deactivated**, never deleted. Deactivating a user also revokes every
 
 - One built-in group "Administrator" with all permissions (seeded). The Administrator creates further groups and users in the UI. Roles beyond Administrator are created by the Administrator later, so permissions must be listed in a registry each module contributes to.
 - The permission registry is the list of all `x-permission` values in `api/openapi.yaml`, read from the embedded spec (`embedded-spec: true` in `oapi-codegen.yaml`) at startup. The same data drives `ListPermissions` and the guard, so the registry and the checks cannot drift.
-- `TestPermissionRegistry_ReadsEveryXPemissionFromSpec` (`service_permission_registry_test.go`) lists every permission by hand, so it changes in the same change as any new `x-permission`; a missing or extra entry fails it. Updated on 2026-12-30 for `ms.setting.read|write` and on 2026-12-05 for `ms.rack.read|write` and `ms.warehouse.read|write` (Prompt 1.8). The generated `store/gen/models.gen.go` of this module also changes whenever any module adds a table, because sqlc writes one model per table of the shared schema; that is not a change of identity behaviour (latest: `ms_settings`, 2026-12-30).
+- `TestPermissionRegistry_ReadsEveryXPemissionFromSpec` (`service_permission_registry_test.go`) lists every permission by hand, so it changes in the same change as any new `x-permission`; a missing or extra entry fails it. Updated on 2026-12-30 for `ms.setting.read|write` and on 2026-12-05 for `ms.rack.read|write` and `ms.warehouse.read|write` (Prompt 1.8). The generated `store/gen/models.gen.go` of this module also changes whenever any module adds a table, because sqlc writes one model per table of the shared schema; that is not a change of identity behaviour (latest: the `purchase_goods_receipts` tables, 2027-01-01). The same test now also lists `purchase.receipt.read|write`.
 - A group may only be granted a permission that exists in the registry (`UNKNOWN_PERMISSION`), so a typo cannot create a dead permission that no endpoint checks.
 - The company is single in version 1: no per-company scoping of roles.
 
 ## Public interface (`module.go`)
 
 `Authenticate(ctx, token)`, `CurrentUser(session)`, `HasPermission(session, permission)`, `RecordAudit(ctx, event)`, `RecordAuditTx(ctx, tx, event)`. Another module posts its history with `RecordAudit`; when it already holds a transaction, it uses `RecordAuditTx` through this package, so the change and its history commit together. `SessionFromContext(ctx)` and `WithSession(ctx, session)` are also exported here: the guard writes the session and other modules' handlers read it, while the context key stays private to identity. The composition root adapts another module's audit event type; identity never imports its domain.
+
+A goods receipt writes one event with entity `goods_receipt` and action `create` (`docs/modules/purchase.md`, 2027-01-01). The history panel has no Indonesian labels for its fields yet.
 
 ## Permissions
 

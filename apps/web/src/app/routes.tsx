@@ -3,6 +3,7 @@ import { ChartColumn } from "lucide-react";
 import { DashboardPage } from "@/app/pages/DashboardPage";
 import { identityRoutes } from "@/features/identity/routes";
 import { masterdataRoutes } from "@/features/masterdata/routes";
+import { purchaseRoutes } from "@/features/purchase/routes";
 import { PATHS } from "@/paths";
 import { buildMenu, filterMenu, type MenuGroup } from "@/shared/menu";
 import type { AppRoute } from "@/shared/routes";
@@ -21,6 +22,8 @@ export const appRoutes: AppRoute[] = [
     // screens later, so the first one is "Ringkasan" inside the group.
     menu: { group: "Dashboard", label: "Ringkasan", groupIcon: ChartColumn },
   },
+  // Daily transactions come before the setup groups.
+  ...purchaseRoutes,
   ...identityRoutes,
   ...masterdataRoutes,
 ];

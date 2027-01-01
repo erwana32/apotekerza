@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { GeneralSettings, UpdateGeneralSettingsRequest } from "@/shared/api/types";
 import { api, unwrap } from "@/shared/apiClient";
+
+import { taxRuleKeys } from "../../taxRules/hooks/useTaxRules";
 import { historyKeys } from "@/shared/history/useEntityHistory";
 
 export const generalSettingsKeys = { all: ["masterdata", "generalSettings"] as const };
@@ -23,6 +25,8 @@ export function useUpdateGeneralSettings() {
     onSuccess: (settings: GeneralSettings) => {
       queryClient.setQueryData(generalSettingsKeys.all, settings);
       void queryClient.invalidateQueries({ queryKey: historyKeys.all });
+      // The tax rule list carries the default of new products.
+      void queryClient.invalidateQueries({ queryKey: taxRuleKeys.all });
     },
   });
 }

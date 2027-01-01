@@ -16,6 +16,8 @@ type GeneralSettings struct {
 	ReceiptMinExpiryMonths int
 	BlockSaleNearExpiry    bool
 	SaleMinExpiryMonths    int
+	// DefaultTaxRuleID is nil when new products start without a tax rule.
+	DefaultTaxRuleID *uuid.UUID
 }
 
 // GetGeneralSettings returns the general settings that apply to the company.
@@ -57,7 +59,12 @@ func readGeneralSettings(ctx context.Context, queries *store.Queries, companyID 
 		value, _ := d.Int(d.Default)
 		return value
 	}
+	var taxRuleID *uuid.UUID
+	if id, err := uuid.Parse(saved[domain.SettingDefaultTaxRuleID.Name]); err == nil {
+		taxRuleID = &id
+	}
 	return GeneralSettings{
+		DefaultTaxRuleID:       taxRuleID,
 		BlockReceiptNearExpiry: flag(domain.SettingBlockReceiptNearExpiry),
 		ReceiptMinExpiryMonths: number(domain.SettingReceiptMinExpiryMonths),
 		BlockSaleNearExpiry:    flag(domain.SettingBlockSaleNearExpiry),
