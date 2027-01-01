@@ -1,6 +1,8 @@
 package domain
 
 import (
+	"slices"
+
 	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/platform/money"
@@ -187,6 +189,11 @@ func addTax(i int, mode TaxMode, line *PricedLine) error {
 // discountInvoice shares the invoice discount over the nets of the lines.
 func discountInvoice(lines []PricedLine, invoice InvoiceAmounts) error {
 	value := invoice.DiscountValue
+	switch invoice.DiscountType {
+	case "", DiscountPercent, DiscountAmount:
+	default:
+		return ErrValidation("discountType", "must be percent or amount")
+	}
 	if value.IsZero() {
 		return nil
 	}
@@ -261,22 +268,38 @@ func totals(lines []PricedLine) ([]decimal.Decimal, decimal.Decimal) {
 	return amounts, sum
 }
 
-// proportional splits amount over the weights, 2 decimals each; what rounding
-// leaves goes to the largest. The weights must not all be zero.
+// proportional splits amount over the weights in whole cents: each share is
+// rounded down and the cents left go to the largest remainders. A share is
+// therefore never of the other sign, never given to a zero weight, and never
+// above its weight while the amount is at most their sum. The weights must not
+// all be zero.
 func proportional(amount decimal.Decimal, weights []decimal.Decimal) []decimal.Decimal {
-	sum, largest := decimal.Zero, 0
-	for i, weight := range weights {
+	sum := decimal.Zero
+	for _, weight := range weights {
 		sum = sum.Add(weight)
-		if weight.GreaterThan(weights[largest]) {
-			largest = i
+	}
+	size, cent := amount.Abs(), decimal.New(1, -money.MoneyScale)
+	shares, rests, order := make([]decimal.Decimal, len(weights)), make([]decimal.Decimal, len(weights)), make([]int, len(weights))
+	left := size
+	for i, weight := range weights {
+		// QuoRem is exact: rest is what rounding down left, times sum.
+		shares[i], rests[i] = size.Mul(weight).QuoRem(sum, money.MoneyScale)
+		left = left.Sub(shares[i])
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return rests[b].Cmp(rests[a]) })
+	for _, i := range order {
+		if !left.IsPositive() {
+			break
+		}
+		shares[i] = shares[i].Add(cent)
+		left = left.Sub(cent)
+	}
+	if amount.IsNegative() {
+		for i := range shares {
+			shares[i] = shares[i].Neg()
 		}
 	}
-	shares, left := make([]decimal.Decimal, len(weights)), amount
-	for i, weight := range weights {
-		shares[i] = amount.Mul(weight).DivRound(sum, money.MoneyScale)
-		left = left.Sub(shares[i])
-	}
-	shares[largest] = shares[largest].Add(left)
 	return shares
 }
 

@@ -700,10 +700,10 @@ Sign in as the `kasir.satu` user from the API steps above: a user without any `m
 
 ### Goods receipt in the browser (Prompt 2.3)
 
-The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goods_receipt_lines`, and `purchase_goods_receipt_sequences` (the monthly number counter). `make dev-up` applies the four `20270101...` migrations. The screens were looked at and typed into on 2027-01-01; **saving a receipt in the browser against the running server has not yet been done** (the automated tests do save). Use invented data: a saved receipt cannot be cancelled yet (Prompt 2.7).
+The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goods_receipt_lines`, and `purchase_goods_receipt_sequences` (the monthly number counter). `make dev-up` applies the four `20270101...` migrations. A receipt was saved from the browser on 2027-01-01 against a copy of the dev database: the document, the stock, and the journal agreed. Use invented data: a saved receipt cannot be cancelled yet (Prompt 2.7).
 
 1. **Prepare.** You need a supplier (Master Data > Kontak, or the "+" next to Pemasok) and a product with its units. For PPN, give the product a tax rule; "Pengaturan > Umum > Pajak" preselects one for new products.
-2. **Open Pembelian > Penerimaan barang > Penerimaan barang baru.** Choose the supplier by typing its name. Dates are today; the receipt date may be earlier, never later.
+2. **Open Pembelian > Penerimaan barang > Penerimaan barang baru.** Choose the supplier by typing its name. Dates are today; they may be up to a year earlier, never later.
 3. **Add a product** in "Pilih produk" under the table (arrows and Enter). Fill the expiry date and batch number (only for a product tracked per batch), quantity, unit, and the price of one unit. Enter goes to the next field.
 4. **Payment.** "Kredit" needs the tempo in days and shows the due date; "Tunai" is paid from Kas at once.
 5. **Check the totals.** The invoice discount is taken before PPN; "Biaya lainnya" and "Cashback" are shared over the lines' cost. PPN is filled in; type it only if the supplier rounded differently (at most Rp 100).

@@ -8,7 +8,7 @@ import { FormDraftDialog } from "@/shared/components/FormDraftDialog";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { QuickAddButton } from "@/shared/components/QuickAddButton";
 import { messageForError } from "@/shared/errorMessages";
-import { EMPTY_PLACEHOLDER, formatDate, formatMoney } from "@/shared/format";
+import { EMPTY_PLACEHOLDER, formatDate, formatDecimalString, formatMoney } from "@/shared/format";
 import { ListError } from "@/shared/list/ListError";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
@@ -32,6 +32,8 @@ import { useSuppliers } from "../hooks/useSuppliers";
 import {
   defaultGoodsReceiptFormValues,
   dueDate,
+  earliestDate,
+  resumedReceiptDate,
   todayInJakarta,
   goodsReceiptFormSchema,
   lineForProduct,
@@ -169,7 +171,11 @@ export function GoodsReceiptForm({
   const resumeDraft = () => {
     const found = draft.resume();
     if (found) {
-      reset({ ...defaultGoodsReceiptFormValues(), ...found.values }, { keepDefaultValues: true });
+      const values = { ...defaultGoodsReceiptFormValues(), ...found.values };
+      reset(
+        { ...values, receiptDate: resumedReceiptDate(values.receiptDate, found.savedAt) },
+        { keepDefaultValues: true },
+      );
       if (found.requestId) {
         onResumeRequestId(found.requestId);
       }
@@ -204,7 +210,10 @@ export function GoodsReceiptForm({
       const field = isApiError(failure) ? failure.details.field : undefined;
       const match = typeof field === "string" ? /^lines\[(\d+)\]\.(\w+)$/.exec(field) : null;
       const path: Path<GoodsReceiptFormValues> | "root" =
-        match && LINE_FIELDS.has(match[2])
+        match &&
+        LINE_FIELDS.has(match[2]) &&
+        // Batch fields are not drawn for a line added before the product was tracked per batch.
+        (confirming.values.lines[Number(match[1])]?.tracksBatch || !["batchNumber", "expiryDate"].includes(match[2]))
           ? (`lines.${match[1]}.${match[2]}` as Path<GoodsReceiptFormValues>)
           : "root";
       const line = match ? `Barang ${Number(match[1]) + 1}: ` : "";
@@ -297,6 +306,7 @@ export function GoodsReceiptForm({
                   id={`goods-receipt-${name}`}
                   className="mt-1"
                   type="date"
+                  min={earliestDate()}
                   max={todayInJakarta()}
                   invalid={Boolean(errors[name])}
                   {...register(name)}
@@ -315,7 +325,20 @@ export function GoodsReceiptForm({
             <div>
               <Label htmlFor="goods-receipt-warehouse">Gudang penerima</Label>
               {canPickWarehouse ? (
-                <WarehouseSelect id="goods-receipt-warehouse" className="mt-1" {...register("warehouseId")} />
+                // Controlled: a resumed draft keeps its choice while the list is still loading.
+                <Controller
+                  control={control}
+                  name="warehouseId"
+                  render={({ field }) => (
+                    <WarehouseSelect
+                      id="goods-receipt-warehouse"
+                      className="mt-1"
+                      value={field.value}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      onBlur={field.onBlur}
+                    />
+                  )}
+                />
               ) : (
                 <Input id="goods-receipt-warehouse" className="mt-1" value="Gudang utama" readOnly />
               )}
@@ -517,12 +540,26 @@ export function GoodsReceiptForm({
         onClose={() => setConfirming(null)}
       >
         {confirming && (
-          <p className="text-sm text-ink">
-            {confirming.values.lines.length} barang dari {supplierName}, total{" "}
-            {formatMoney(confirming.amounts.totalAmount)}. Stok dan jurnal
-            langsung tercatat{confirming.values.paymentMethod === "cash" ? " sebagai pembayaran tunai" : ""}, dan
-            penerimaan belum bisa dibatalkan.
-          </p>
+          <>
+            {/* What cannot be taken back is shown before it is saved: the date and the products. */}
+            <ul className="mb-3 max-h-48 overflow-y-auto text-sm text-ink">
+              {confirming.values.lines.map((line, index) => (
+                <li key={`${line.productId}-${index}`}>
+                  {formatDecimalString(line.quantity)}{" "}
+                  {line.units.find((unit) => unit.unitId === line.unitId)?.unitName} {line.productName}
+                </li>
+              ))}
+            </ul>
+            <p className="mb-2 text-sm text-ink">
+              Diterima tanggal <strong>{formatDate(confirming.values.receiptDate)}</strong>.
+            </p>
+            <p className="text-sm text-ink">
+              {confirming.values.lines.length} barang dari {supplierName}, total{" "}
+              {formatMoney(confirming.amounts.totalAmount)}. Stok dan jurnal
+              langsung tercatat{confirming.values.paymentMethod === "cash" ? " sebagai pembayaran tunai" : ""}, dan
+              penerimaan belum bisa dibatalkan.
+            </p>
+          </>
         )}
         <div className="mt-5 flex justify-end gap-3">
           <Button variant="secondary" disabled={saving} onClick={() => setConfirming(null)}>

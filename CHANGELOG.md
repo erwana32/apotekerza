@@ -9,7 +9,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 - The accounting ledger, without screens yet: a chart of accounts for each pharmacy, balanced journals that cannot be edited or deleted, and reversing journals for corrections (#46).
 - The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock (#48).
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
-- "Pembelian > Penerimaan barang": receiving goods from a supplier, laid out like the supplier's invoice, with batch and expiry date, price, discounts, PPN, other costs, cashback, cash or credit with a term, and the warehouse. Stock and the journal are recorded when it is saved; it cannot be cancelled yet.
+- "Pembelian > Penerimaan barang": receiving goods from a supplier, laid out like the supplier's invoice, with batch and expiry date, price, discounts, PPN, other costs, cashback, cash or credit with a term, and the warehouse. Stock and the journal are recorded when it is saved; it cannot be cancelled yet (#50).
 - A default tax rule for new products, in the general settings.
 - A new receipt or product that is not saved is kept as a draft in the browser.
 
@@ -17,6 +17,12 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 - "Memerlukan resep" can be switched off for any drug class; the change is in the product's history. A warning marks products that need a prescription, on the form and in the list (#44).
 - The product form shows the tax rule with the identity of the product, and the units and selling prices higher up.
+
+### Fixed
+
+- Goods receipt: a fast Enter in the product search could add the product of the previous search; the draft prompt no longer discards on Enter; a resumed draft is dated today again; the confirmation lists the products and the date.
+- Goods receipt: the warehouse is recorded, an expired batch is refused also on an earlier date, dates older than a year are refused, and a very small invoice discount no longer fails.
+- Saving the general settings can no longer erase the default tax rule.
 
 ### Migrations
 

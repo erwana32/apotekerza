@@ -5,6 +5,9 @@ WHERE company_id = sqlc.arg(company_id) AND client_request_id = sqlc.arg(client_
 -- name: GetSupplierByID :one
 SELECT name, is_supplier, is_active FROM ms_contacts WHERE id = sqlc.arg(id);
 
+-- name: GetDefaultWarehouseOfCompany :one
+SELECT id FROM ms_warehouses WHERE company_id = sqlc.arg(company_id) AND is_default;
+
 -- name: LockProducts :many
 -- The same lock inventory.Receive takes, taken before the units are read: the
 -- smallest unit cannot change under a first receipt. In id order, so two
@@ -84,7 +87,10 @@ SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.suppl
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
-LEFT JOIN ms_warehouses w ON w.id = r.warehouse_id
+-- Receipts saved without a warehouse take it from their stock movements.
+LEFT JOIN ms_warehouses w ON w.id = coalesce(r.warehouse_id,
+    (SELECT m.warehouse_id FROM stock_movements m
+     WHERE m.source_type = 'goods_receipt' AND m.source_id = r.id LIMIT 1))
 WHERE r.id = sqlc.arg(id) AND r.company_id = sqlc.arg(company_id);
 
 -- name: ListGoodsReceiptLines :many

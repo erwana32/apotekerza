@@ -214,6 +214,21 @@ func TestGoodsReceipt_DatesAndDueDate(t *testing.T) {
 	if (GoodsReceipt{PaymentMethod: PaymentCash}).DueDate() != nil {
 		t.Error("cash has a due date")
 	}
+	yearAgo := today.AddDate(-1, 0, 0)
+	if _, err := (GoodsReceipt{ReceiptDate: yearAgo}).Dated(today); err != nil {
+		t.Errorf("a year ago: %v", err)
+	}
+	_, err = GoodsReceipt{ReceiptDate: yearAgo.AddDate(0, 0, -1)}.Dated(today)
+	wantError(t, err, "VALIDATION_FAILED", "receiptDate")
+	_, err = GoodsReceipt{InvoiceDate: yearAgo.AddDate(0, 0, -1)}.Dated(today)
+	wantError(t, err, "VALIDATION_FAILED", "invoiceDate")
+
+	expiry := today.AddDate(0, 0, -1)
+	expired := GoodsReceipt{ReceiptDate: expiry.AddDate(0, 0, -5), Lines: []ReceiptLine{{ExpiryDate: &expiry}}}
+	wantError(t, expired.CheckExpiry(today), "BATCH_EXPIRED", "lines[0].expiryDate")
+	expired.Lines[0].ExpiryDate = &today
+	wantError(t, expired.CheckExpiry(today), "", "")
+
 	tomorrow := today.AddDate(0, 0, 1)
 	_, err = GoodsReceipt{ReceiptDate: tomorrow}.Dated(today)
 	wantError(t, err, "VALIDATION_FAILED", "receiptDate")

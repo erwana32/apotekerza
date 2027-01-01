@@ -11,6 +11,18 @@ export function todayInJakarta(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(now);
 }
 
+/** The earliest receipt or invoice date: a year before today. */
+export function earliestDate(today = todayInJakarta()): string {
+  const day = new Date(`${today}T00:00:00Z`);
+  day.setUTCFullYear(day.getUTCFullYear() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+/** A receipt date left at "today" in a draft means today again when it is resumed. */
+export function resumedReceiptDate(receiptDate: string, savedAt: string): string {
+  return receiptDate === todayInJakarta(new Date(savedAt)) ? todayInJakarta() : receiptDate;
+}
+
 const lineSchema = z
   .object({
     productId: z.string(),
@@ -91,6 +103,8 @@ export const goodsReceiptFormSchema = z.object({
         fail(field, "Isi tanggal.");
       } else if (values[field] > todayInJakarta()) {
         fail(field, "Tanggal tidak boleh setelah hari ini.");
+      } else if (values[field] < earliestDate()) {
+        fail(field, "Tanggal paling lama satu tahun yang lalu.");
       }
     }
     const term = Number(values.termDays);

@@ -49,6 +49,19 @@ func (q *Queries) PostedRequest(ctx context.Context, companyID, requestID uuid.U
 	return row.ID, row.DocumentNumber, true, nil
 }
 
+// DefaultWarehouse returns the company's default warehouse, or nil when there
+// is none: inventory then refuses the receipt.
+func (q *Queries) DefaultWarehouse(ctx context.Context, companyID uuid.UUID) (uuid.UUID, error) {
+	id, err := q.GetDefaultWarehouseOfCompany(ctx, companyID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, nil
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("store: get default warehouse: %w", err)
+	}
+	return id, nil
+}
+
 // Supplier returns the contact and its name, or nil when there is none.
 func (q *Queries) Supplier(ctx context.Context, contactID uuid.UUID) (*domain.Supplier, string, error) {
 	row, err := q.GetSupplierByID(ctx, contactID)

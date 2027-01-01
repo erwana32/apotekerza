@@ -70,6 +70,15 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 	if err := input.Validate(); err != nil {
 		return none, err
 	}
+	if err := input.CheckExpiry(today); err != nil {
+		return none, err
+	}
+	// The header records the warehouse the stock really goes to.
+	if input.WarehouseID == uuid.Nil {
+		if input.WarehouseID, err = queries.DefaultWarehouse(ctx, actor.CompanyID); err != nil {
+			return none, err
+		}
+	}
 	supplier, supplierName, err := queries.Supplier(ctx, input.SupplierID)
 	if err != nil {
 		return none, err

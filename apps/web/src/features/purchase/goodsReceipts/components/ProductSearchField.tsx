@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
 
 import { useProductList } from "@/features/masterdata/products/hooks/useProducts";
 import type { Product } from "@/shared/api/types";
@@ -30,8 +30,11 @@ export function ProductSearchField({
   const query = useProductList({ search: debounced, sort: "name" });
   const products = (query.data?.pages.flatMap((page) => page.items) ?? []).slice(0, SHOWN);
   const open = search.trim() !== "";
-  // Results of an older text must not be picked by a fast Enter.
-  const ready = debounced === search && !query.isLoading && !query.isError;
+  // Results of an older text must not be picked by a fast Enter: while a new
+  // search is on its way the query still holds the previous rows.
+  const ready = debounced === search && !query.isLoading && !query.isPlaceholderData && !query.isError;
+  /** Enter came before the results, as from a barcode scanner. */
+  const [waiting, setWaiting] = useState(false);
 
   const pick = (product: Product) => {
     setSearch("");
@@ -39,11 +42,26 @@ export function ProductSearchField({
     onPick(product);
   };
 
+  // A waiting Enter takes the result only when there is no doubt which one.
+  const only = products.length === 1 ? products[0] : undefined;
+  useEffect(() => {
+    if (waiting && ready && open) {
+      setWaiting(false);
+      if (only) {
+        setSearch("");
+        setActive(0);
+        onPick(only);
+      }
+    }
+  }, [waiting, ready, open, only, onPick]);
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
       if (open && ready && products[active]) {
         pick(products[active]);
+      } else if (open && !ready) {
+        setWaiting(true);
       }
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -73,6 +91,7 @@ export function ProductSearchField({
         onChange={(event) => {
           setSearch(event.target.value);
           setActive(0);
+          setWaiting(false);
         }}
         onKeyDown={onKeyDown}
       />

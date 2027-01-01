@@ -210,6 +210,7 @@ describe("GoodsReceiptCreatePage", () => {
 
     renderPage();
     const dialog = screen.getByRole("dialog", { name: "Lanjutkan isian sebelumnya?" });
+    expect(within(dialog).getByRole("button", { name: "Lanjutkan" })).toHaveFocus();
     await user.click(within(dialog).getByRole("button", { name: "Lanjutkan" }));
 
     expect(screen.getByLabelText("Jumlah")).toHaveValue("2");
@@ -279,6 +280,34 @@ describe("GoodsReceiptCreatePage", () => {
 
     expect(mutateAsync.mock.calls[0][0]).toMatchObject({ paymentMethod: "cash" });
     expect(mutateAsync.mock.calls[0][0].termDays).toBeUndefined();
+  });
+
+  it("does not pick from the previous search while the new one is on its way", async () => {
+    useProductList.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: true,
+      data: { pages: [{ items: [product] }] },
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByRole("combobox", { name: "Tambah produk" }), "amox{Enter}");
+
+    expect(screen.queryByRole("group", { name: /Obat Uji/ })).not.toBeInTheDocument();
+  });
+
+  it("names the products and the date before saving", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await fill(user);
+    await user.type(screen.getByLabelText("Nomor batch"), "B-001");
+    await user.type(screen.getByLabelText("Tanggal kedaluwarsa"), "2099-03-31");
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Simpan penerimaan barang?" });
+    expect(dialog).toHaveTextContent("2 Box Obat Uji");
+    expect(dialog).toHaveTextContent("Diterima tanggal");
   });
 
   it("needs a supplier and at least one product", async () => {

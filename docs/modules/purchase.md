@@ -41,10 +41,10 @@ Decided by the developer on 2027-01-01, following the reference system. `Receive
 
 Decided by the developer on 2027-01-01.
 
-- `orderReference` (number of the SP, free text until SPs exist), `notes`, `invoiceDate` (the receipt date if absent) and `receiptDate` (today if absent). Neither date may be after today. The receipt date is the date of the stock, the journal, and the month of the number, so a receipt may be entered for an earlier day. There is no closed period yet.
-- `warehouseId`: an active warehouse of the company; the default one if absent (`WAREHOUSE_NOT_FOUND`).
+- `orderReference` (number of the SP, free text until SPs exist), `notes`, `invoiceDate` (the receipt date if absent) and `receiptDate` (today if absent). Neither date may be after today or more than a year before it. A batch that has expired by today is refused (`BATCH_EXPIRED`), also on an earlier receipt date. The receipt date is the date of the stock, the journal, and the month of the number, so a receipt may be entered for an earlier day. There is no closed period yet.
+- `warehouseId`: an active warehouse of the company; the default one if absent (`WAREHOUSE_NOT_FOUND`). The header records the warehouse used; receipts saved before show the warehouse of their stock movements.
 - `paymentMethod`: `credit` credits Hutang Dagang and needs `termDays` (1 to 365; due date = invoice date + term); `cash` credits Kas at once. Nothing checks that Kas has enough. Suppliers have no stored term yet, so it is typed.
-- Invoice discount (`percent` or `amount`): shared over the lines in proportion, **before** PPN.
+- Invoice discount (`percent` or `amount`): shared over the lines in proportion, **before** PPN. Shares are whole cents: rounded down, the cents left go to the largest remainders.
 - Other costs and cashback: their difference is shared over the lines in proportion to their amount **after** PPN. A line's `costAmount` = `totalAmount` + share; it is the cost of the stock and what is owed. Treating cashback as a reduction: `Needs APJ confirmation` and an accountant.
 - `subtotalAmount` is the lines after their own discounts, as typed.
 - Columns: `order_reference`, `invoice_date`, `warehouse_id`, `notes`, `payment_method`, `term_days`, `due_date`, `discount_type`, `discount_value`, `other_cost_amount`, `cashback_amount`; on lines `invoice_discount_amount`, `other_amount`. Receipts saved earlier have them empty.
