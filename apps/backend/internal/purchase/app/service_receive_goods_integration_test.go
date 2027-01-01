@@ -272,7 +272,7 @@ func TestReceiveGoods_RejectsAndWritesNothing(t *testing.T) {
 		"missing expiry date":  {func(r *domain.GoodsReceipt) { r.Lines[1].ExpiryDate = nil }, inventory.ErrExpiryRequired},
 		"expired batch": {func(r *domain.GoodsReceipt) {
 			r.Lines[1] = line(f.productB, f.str, "1", "1", "X", "2026-12-31")
-		}, inventory.ErrBatchExpired},
+		}, domain.ErrBatchExpired},
 		"receipt date after today": {func(r *domain.GoodsReceipt) {
 			r.ReceiptDate = time.Date(2027, 1, 2, 0, 0, 0, 0, time.UTC)
 		}, domain.ErrValidation("", "")},
@@ -347,5 +347,18 @@ func TestReceiveGoods_PostsASimultaneousRequestOnce(t *testing.T) {
 	}
 	if got := f.query(t, written); got != "1/2/2/2/1/1" {
 		t.Fatalf("rows = %s, want one receipt", got)
+	}
+}
+
+func TestReceiveGoods_RecordsTheDefaultWarehouse(t *testing.T) {
+	f := newFixture(t)
+	if _, err := f.receive(f.receipt()); err != nil {
+		t.Fatalf("receive: %v", err)
+	}
+	got := f.query(t, `SELECT concat_ws(' ', w.is_default,
+		(SELECT count(*) FROM stock_movements m WHERE m.warehouse_id = r.warehouse_id))
+		FROM purchase_goods_receipts r JOIN ms_warehouses w ON w.id = r.warehouse_id`)
+	if got != "t 2" {
+		t.Errorf("warehouse = %s, want the default one with both movements", got)
 	}
 }

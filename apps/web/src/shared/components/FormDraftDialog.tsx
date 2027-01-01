@@ -19,11 +19,12 @@ export function FormDraftDialog({
       {savedAt && (
         <p className="text-sm text-ink">Ada isian yang belum disimpan, terakhir diubah {formatDateTime(savedAt)}.</p>
       )}
-      <div className="mt-5 flex justify-end gap-3">
+      {/* "Lanjutkan" comes first so the dialog focuses it: Enter must not throw the draft away. */}
+      <div className="mt-5 flex flex-row-reverse gap-3">
+        <Button onClick={onResume}>Lanjutkan</Button>
         <Button variant="secondary" onClick={onDiscard}>
           Buang
         </Button>
-        <Button onClick={onResume}>Lanjutkan</Button>
       </div>
     </Dialog>
   );

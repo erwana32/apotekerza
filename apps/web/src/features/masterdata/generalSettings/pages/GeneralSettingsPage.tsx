@@ -128,7 +128,11 @@ function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
         blockSaleNearExpiry: values.blockSaleNearExpiry,
         saleMinExpiryMonths: Number(values.saleMinExpiryMonths),
         // A rule that was deactivated since is no longer offered, and not kept.
-        defaultTaxRuleId: activeRules.find((rule) => rule.id === values.defaultTaxRuleId)?.id,
+        // Without the list (loading, failed, or no right to it) the saved value is sent back:
+        // leaving it out would erase it.
+        defaultTaxRuleId: taxes.data
+          ? activeRules.find((rule) => rule.id === values.defaultTaxRuleId)?.id
+          : values.defaultTaxRuleId || undefined,
       });
       reset(formValues(saved));
       setNotice("Pengaturan disimpan.");

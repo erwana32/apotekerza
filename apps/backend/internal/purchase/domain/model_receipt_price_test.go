@@ -184,3 +184,28 @@ func TestPriceReceipt_RejectsWrongInvoiceAmounts(t *testing.T) {
 		})
 	}
 }
+
+// Rounding each share on its own once left a negative one, which the database
+// refuses.
+func TestProportional_NeverGivesAShareOutsideItsLine(t *testing.T) {
+	one := decimal.NewFromInt(1)
+	weights := []decimal.Decimal{one, one, one, one, decimal.Zero}
+	for _, amount := range []string{"0.02", "3.99", "-0.02", "-3.99"} {
+		total := decimal.Zero
+		for i, share := range proportional(decimal.RequireFromString(amount), weights) {
+			total = total.Add(share)
+			if share.Abs().GreaterThan(weights[i]) || share.Sign()*decimal.RequireFromString(amount).Sign() < 0 {
+				t.Errorf("%s: share %d = %s", amount, i, share)
+			}
+		}
+		if !total.Equal(decimal.RequireFromString(amount)) {
+			t.Errorf("%s: shares add up to %s", amount, total)
+		}
+	}
+}
+
+func TestPriceReceipt_RejectsAnUnknownInvoiceDiscountType(t *testing.T) {
+	_, err := PriceReceipt(TaxNone, []PriceLine{priceOf("1", "1", DiscountPercent, "0", "0")}, nil,
+		InvoiceAmounts{DiscountType: "x"})
+	wantError(t, err, "VALIDATION_FAILED", "discountType")
+}

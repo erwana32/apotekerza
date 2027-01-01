@@ -13,6 +13,17 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+const getDefaultWarehouseOfCompany = `-- name: GetDefaultWarehouseOfCompany :one
+SELECT id FROM ms_warehouses WHERE company_id = $1 AND is_default
+`
+
+func (q *Queries) GetDefaultWarehouseOfCompany(ctx context.Context, companyID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getDefaultWarehouseOfCompany, companyID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getGoodsReceiptByID = `-- name: GetGoodsReceiptByID :one
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
        r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
@@ -22,7 +33,9 @@ SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.suppl
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
-LEFT JOIN ms_warehouses w ON w.id = r.warehouse_id
+LEFT JOIN ms_warehouses w ON w.id = coalesce(r.warehouse_id,
+    (SELECT m.warehouse_id FROM stock_movements m
+     WHERE m.source_type = 'goods_receipt' AND m.source_id = r.id LIMIT 1))
 WHERE r.id = $1 AND r.company_id = $2
 `
 
@@ -54,6 +67,7 @@ type GetGoodsReceiptByIDRow struct {
 	CashbackAmount    decimal.Decimal
 }
 
+// Receipts saved without a warehouse take it from their stock movements.
 func (q *Queries) GetGoodsReceiptByID(ctx context.Context, arg GetGoodsReceiptByIDParams) (GetGoodsReceiptByIDRow, error) {
 	row := q.db.QueryRow(ctx, getGoodsReceiptByID, arg.ID, arg.CompanyID)
 	var i GetGoodsReceiptByIDRow

@@ -79,7 +79,8 @@ const (
 )
 
 // Dated fills the two dates that were left empty and checks them: neither may be
-// after today.
+// after today, nor more than a year before it (a mistyped year would post a
+// receipt that cannot be taken back).
 func (r GoodsReceipt) Dated(today time.Time) (GoodsReceipt, error) {
 	if r.ReceiptDate.IsZero() {
 		r.ReceiptDate = today
@@ -93,7 +94,25 @@ func (r GoodsReceipt) Dated(today time.Time) (GoodsReceipt, error) {
 	if r.InvoiceDate.After(today) {
 		return r, ErrValidation("invoiceDate", "must not be after today")
 	}
+	earliest := today.AddDate(-1, 0, 0)
+	if r.ReceiptDate.Before(earliest) {
+		return r, ErrValidation("receiptDate", "must not be more than a year ago")
+	}
+	if r.InvoiceDate.Before(earliest) {
+		return r, ErrValidation("invoiceDate", "must not be more than a year ago")
+	}
 	return r, nil
+}
+
+// CheckExpiry refuses a batch that has expired by today, also on a receipt dated
+// earlier; inventory only compares with the receipt date.
+func (r GoodsReceipt) CheckExpiry(today time.Time) error {
+	for i, line := range r.Lines {
+		if line.ExpiryDate != nil && line.ExpiryDate.Before(today) {
+			return ErrBatchExpired.withDetail("field", lineField(i, "expiryDate"))
+		}
+	}
+	return nil
 }
 
 // DueDate is when a credit purchase must be paid, or nil for cash.

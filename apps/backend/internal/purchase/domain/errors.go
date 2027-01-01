@@ -61,6 +61,10 @@ var ErrProductNotFound = newError("PRODUCT_NOT_FOUND", http.StatusNotFound, "pro
 // ErrGoodsReceiptNotFound is returned when the company has no such receipt.
 var ErrGoodsReceiptNotFound = newError("GOODS_RECEIPT_NOT_FOUND", http.StatusNotFound, "goods receipt not found")
 
+// ErrBatchExpired is returned when a line's batch has expired by today. The
+// code is the one inventory uses.
+var ErrBatchExpired = newError("BATCH_EXPIRED", http.StatusUnprocessableEntity, "the batch has expired")
+
 // withDetail returns a copy carrying one detail, so the shared values are never
 // changed.
 func (e *Error) withDetail(key string, value any) *Error {
