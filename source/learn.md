@@ -364,7 +364,7 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select 
 
 You should see Kas (`1-1100`), Persediaan Barang Dagang, Hutang Dagang, PPN Keluaran, Penjualan, and Harga Pokok Penjualan (`5-1000`). Journals are append-only: the database refuses to update or delete them, rejects one whose debit and credit differ, and a mistake is corrected by a reversing journal. To erase trial journals before go-live, see `docs/runbooks/reset-trial-data.md`.
 
-**Stock (Prompt 2.2).** One migration adds `stock_batches` (one row per received lot: batch number, expiry date, unit cost) and `stock_movements` (the stock book: what came in and went out, per warehouse). There is no screen or API yet, so both stay empty until the goods receipt and the POS use them. Run on 2026-12-31 against the dev stack:
+**Stock (Prompt 2.2).** One migration adds `stock_batches` (one row per received lot: batch number, expiry date, unit cost) and `stock_movements` (the stock book: what came in and went out, per warehouse). The goods receipt (below) fills them; the POS will take from them. Run on 2026-12-31 against the dev stack:
 
 ```sh
 $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt stock_*"'
@@ -698,6 +698,25 @@ Sign in as the `kasir.satu` user from the API steps above: a user without any `m
 5. **Open the product list.** **Filter** has a **Rak** field (only if you may read racks), and the table settings can turn on a **Rak** column; **Ekspor CSV** has it always.
 6. **Sign in as a user who has only `ms.product.read`.** A product still opens and shows its rack as a value; **Ubah** and the **+** buttons are not there. A user who has `ms.product.write` but not `ms.rack.read` sees an error with **Coba lagi** on the create and edit screens, because the rack select cannot be filled.
 
+### Goods receipt in the browser (Prompt 2.3)
+
+The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goods_receipt_lines`, and `purchase_goods_receipt_sequences` (the monthly number counter). `make dev-up` applies the four `20270101...` migrations. The screens were looked at and typed into on 2027-01-01; **saving a receipt in the browser against the running server has not yet been done** (the automated tests do save). Use invented data: a saved receipt cannot be cancelled yet (Prompt 2.7).
+
+1. **Prepare.** You need a supplier (Master Data > Kontak, or the "+" next to Pemasok) and a product with its units. For PPN, give the product a tax rule; "Pengaturan > Umum > Pajak" preselects one for new products.
+2. **Open Pembelian > Penerimaan barang > Penerimaan barang baru.** Choose the supplier by typing its name. Dates are today; the receipt date may be earlier, never later.
+3. **Add a product** in "Pilih produk" under the table (arrows and Enter). Fill the expiry date and batch number (only for a product tracked per batch), quantity, unit, and the price of one unit. Enter goes to the next field.
+4. **Payment.** "Kredit" needs the tempo in days and shows the due date; "Tunai" is paid from Kas at once.
+5. **Check the totals.** The invoice discount is taken before PPN; "Biaya lainnya" and "Cashback" are shared over the lines' cost. PPN is filled in; type it only if the supplier rounded differently (at most Rp 100).
+6. **Save** and confirm. The detail page shows the number `PB/YYYY/MM/NNNNN`, and the stock and the journal are recorded.
+
+Leaving the form keeps a draft in this browser; opening it again asks "Lanjutkan" or "Buang".
+
+| If you see | Why |
+|---|---|
+| The old screen after `make dev-up` | The browser kept the page: press Cmd+Shift+R |
+| "Tanpa PPN" on a line | The product has no tax rule |
+| `WAREHOUSE_NOT_FOUND` | The chosen warehouse was deactivated: reload and choose again |
+
 ### The shell after the design migration (Prompt 1.6, step 1)
 
 **Looked at in a test browser with a mocked session on 2026-12-02 (not against the real API); the walk-through with the real data is still yours.** The sidebar is a light panel with the logo as it is, small capital group headings, and the blue of the primary buttons on the selected item; there is no coloured stripe along the top edge. The menu has three groups, **Dashboard** (today only "Ringkasan"), **Identitas**, and **Master Data**; each group has a chevron and opens or closes when you click its heading, and **all of them can be open at the same time**. The heading never changes the screen. The group of the screen you are on is open when you arrive, and the open groups are remembered in this browser. The current item has a pale blue background, bold text, and its bar on the left, its icon, and its label in the same blue as the primary buttons; hovering an item or a heading tints it pink. The first version of this shell was a full blue frame; it was replaced the same day after a design review (`docs/branding.md`, interface rule 3, says why).
@@ -919,7 +938,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). Next is Prompt 2.3, the goods receipt, in `source/start-setup.md`.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3). Next are Prompt 2.4, the POS sale, and Prompt 2.7, cancelling a receipt, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.
