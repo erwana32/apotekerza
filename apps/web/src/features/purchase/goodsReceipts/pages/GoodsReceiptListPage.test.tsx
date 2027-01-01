@@ -104,8 +104,20 @@ describe("GoodsReceiptListPage", () => {
       "PBF Contoh",
       "SJ-001",
       "210000.00",
+      "Diposting",
+      "",
       "Administrator",
     ]);
+  });
+
+  it("shows a cancelled receipt with its reason", () => {
+    useGoodsReceiptList.mockReturnValue(
+      page([{ ...receipt, status: "cancelled", cancelReason: "Salah pemasok" }]),
+    );
+    renderPage();
+
+    expect(screen.getByText("Dibatalkan")).toBeInTheDocument();
+    expect(screen.getByText("Salah pemasok")).toBeInTheDocument();
   });
 
   it("says when there are no receipts yet", () => {

@@ -30,6 +30,7 @@ import {
 import { TextLink } from "@/shared/ui/TextLink";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 
+import { ReceiptStatusBadge } from "../components/ReceiptStatusBadge";
 import { SupplierFilter, type SupplierChoice } from "../components/SupplierFilter";
 import { useGoodsReceiptList } from "../hooks/useGoodsReceipts";
 
@@ -56,13 +57,15 @@ export function GoodsReceiptListPage() {
   const exportCsv = () => {
     downloadCsv(
       "penerimaan-barang.csv",
-      ["Nomor", "Tanggal", "Pemasok", "No. surat jalan/faktur", "Total", "Dibuat oleh"],
+      ["Nomor", "Tanggal", "Pemasok", "No. surat jalan/faktur", "Total", "Status", "Alasan pembatalan", "Dibuat oleh"],
       receipts.map((receipt) => [
         receipt.documentNumber,
         receipt.receiptDate,
         receipt.supplier.name,
         receipt.supplierReference ?? "",
         receipt.totalAmount,
+        receipt.status === "cancelled" ? "Dibatalkan" : "Diposting",
+        receipt.cancelReason ?? "",
         receipt.createdBy?.displayName ?? "Sistem",
       ]),
     );
@@ -142,6 +145,7 @@ export function GoodsReceiptListPage() {
                     <TableHeaderCell>Pemasok</TableHeaderCell>
                     <TableHeaderCell>No. surat jalan/faktur</TableHeaderCell>
                     <TableHeaderCell className="text-right">Total</TableHeaderCell>
+                    <TableHeaderCell>Status</TableHeaderCell>
                     <TableHeaderCell>Dibuat oleh</TableHeaderCell>
                     <TableHeaderCell className="text-right">Aksi</TableHeaderCell>
                   </TableRow>
@@ -160,6 +164,14 @@ export function GoodsReceiptListPage() {
                       <TableCell>{receipt.supplierReference ?? EMPTY_PLACEHOLDER}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {formatMoney(receipt.totalAmount)}
+                      </TableCell>
+                      <TableCell>
+                        <ReceiptStatusBadge status={receipt.status} />
+                        {receipt.cancelReason && (
+                          <span className="block max-w-56 truncate text-xs text-ink-muted" title={receipt.cancelReason}>
+                            {receipt.cancelReason}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>{receipt.createdBy?.displayName ?? "Sistem"}</TableCell>
                       <TableCell className="text-right">

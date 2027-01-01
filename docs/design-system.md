@@ -84,6 +84,8 @@ All of them follow ADR-0010 (Odoo-style list, form, history; no kanban).
 
 **Documents** (purchase order, goods receipt, sale, and so on): status shown as a badge from the ADR-0010 lifecycle; a confirmed or posted document is read-only and is corrected by a reversing document; the server assigns the number when the document leaves `draft`; the page shows its history. Decided on 2027-01-01 with the goods receipt: saving a document that posts at once asks for confirmation first, then opens its detail (not the list), so the number and lines can be checked. **Document lines look like the paper they are copied from** (decided 2027-01-01, first used by the goods receipt): one row per line with column headings (boxes in a narrow container), a product search field under the rows (arrows and Enter pick, no dialog), Enter moves to the next field and never saves, and the amounts and the summary under the rows come from the server.
 
+**Cancelling a document** (first used by the goods receipt): a `danger` button in the header of the detail page, not in the list, so the lines are seen first. It opens a `Dialog` that says what is reversed and that it cannot be undone, and requires a reason; the other button is "Tidak jadi", never "Batal". A cancelled document has a danger badge, no cancel button, and a "Pembatalan" card (reason, who, when); the list shows the badge with the reason under it.
+
 **Dashboard:** no shortcut menu (the sidebar is the only navigation). The four card kinds and load bars of `docs/branding.md`; delta chips use the dark variants on tints. Numbers come from the API, never computed from partial lists in the browser.
 
 ## 4. Shared components
@@ -179,6 +181,7 @@ A change to a pattern, the shell, or a shared component updates this document in
 
 ## Change log
 
+- **2027-01-01, cancelling a document (Prompt 2.7).** A new pattern for the detail and list pages, first used by the goods receipt. No colour or token changed, so `docs/branding.md` is untouched.
 - **2027-01-01, review of the receipt and product forms (the developer).** `SearchSelect` is new: a long list searched by typing, opening below its field (the supplier of a receipt). A new receipt or product is kept as a draft in the browser (`useFormDraft`, `FormDraftDialog`), because leaving a screen cannot be blocked; Batal and saving discard it. Never for patient data. The receipt has a compact header without card titles and a total bar that stays at the bottom. On the product form "Pajak" moved to the identity card and the units table comes before the reference cost; a new product form is at most `max-w-5xl`. No colour or token changed.
 - **2027-01-01, invoice-like document lines.** The goods receipt replaces its line boxes and product search dialog with rows and a search field under them; amounts come from `PreviewGoodsReceipt`. No colour or token changed.
 - **2027-01-01, goods receipt (Prompt 2.3).** The first document screens: a new sidebar group "Pembelian" after the Dashboard, a confirmation before posting, the detail page after saving, and a product search dialog for lines. Its history panel arrives in Prompt 2.6. No colour or token changed.
