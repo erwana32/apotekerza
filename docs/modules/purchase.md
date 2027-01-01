@@ -18,7 +18,7 @@ Purchase orders (SP, per type), goods receipt, supplier invoices, returns, and s
 
 Decided by the developer on 2027-01-01.
 
-- Saving a receipt **posts** it: there is no draft. Cancelling is not built yet, so a wrong receipt stays in stock and in the ledger.
+- Saving a receipt **posts** it: there is no draft. Cancelling is not built yet (planned as Prompt 2.7), so a wrong receipt stays in stock and in the ledger.
 - The price is entered as the **total of each line**; a price per unit is only a preview. Zero is allowed (bonus goods).
 - **PPN on purchases:** the line total is the full amount owed, PPN included, and all of it becomes stock cost. This is an assumption, `Needs APJ confirmation` (and an accountant): it overstates stock cost if the pharmacy is a PKP that credits input VAT, which would need a *PPN Masukan* account.
 - The receipt date is the server's date in Asia/Jakarta.
@@ -70,7 +70,7 @@ Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCAT
 |---|---|
 | `id`, `company_id` | UUIDv7; the company |
 | `document_number` | `PB/YYYY/MM/NNNNN`, unique per company |
-| `status` | Always `posted`; `cancelled` arrives with cancelling (not planned in any prompt yet) |
+| `status` | Always `posted`; `cancelled` arrives with cancelling (Prompt 2.7, planned) |
 | `receipt_date` | Date in Asia/Jakarta |
 | `supplier_id` | A contact |
 | `supplier_reference` | Optional delivery note or invoice number of the supplier, trimmed, 1 to 50 characters |
