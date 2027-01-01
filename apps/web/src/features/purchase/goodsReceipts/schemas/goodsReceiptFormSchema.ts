@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-import type { Product, ReceiveGoodsRequest } from "@/shared/api/types";
+import type { PreviewGoodsReceiptRequest, Product, ReceiveGoodsRequest } from "@/shared/api/types";
 
-import { isPositive } from "../receiptMath";
+import { isAbove100, isPositive } from "../receiptMath";
 
 export const MAX_LINES = 100;
 
@@ -21,7 +21,9 @@ const lineSchema = z
     units: z.array(z.object({ unitId: z.string(), unitName: z.string(), conversionFactor: z.number() })),
     unitId: z.string(),
     quantity: z.string(),
-    totalAmount: z.string(),
+    unitPrice: z.string(),
+    discountType: z.enum(["percent", "amount"]),
+    discountValue: z.string(),
     batchNumber: z.string(),
     expiryDate: z.string(),
   })
@@ -35,8 +37,12 @@ const lineSchema = z
     if (!isPositive(line.quantity)) {
       fail("quantity", "Jumlah harus lebih dari nol.");
     }
-    if (line.totalAmount === "") {
-      fail("totalAmount", "Isi total harga. Barang bonus diisi 0.");
+    if (line.unitPrice === "") {
+      fail("unitPrice", "Isi harga satuan. Barang bonus diisi 0.");
+    }
+    // A string comparison would be wrong; the value has at most 2 decimals.
+    if (line.discountType === "percent" && isAbove100(line.discountValue)) {
+      fail("discountValue", "Diskon paling banyak 100%.");
     }
     if (!line.tracksBatch) {
       return;
@@ -56,6 +62,9 @@ const lineSchema = z
 export const goodsReceiptFormSchema = z.object({
   supplierId: z.string().min(1, "Pilih pemasok."),
   supplierReference: z.string().trim().max(50, "Paling banyak 50 karakter."),
+  taxMode: z.enum(["excluded", "included", "none"]),
+  /** The PPN written on the invoice when it differs by rounding, or empty. */
+  taxAmount: z.string(),
   lines: z
     .array(lineSchema)
     .min(1, "Tambahkan minimal satu barang.")
@@ -68,6 +77,8 @@ export type GoodsReceiptFormLine = GoodsReceiptFormValues["lines"][number];
 export const defaultGoodsReceiptFormValues: GoodsReceiptFormValues = {
   supplierId: "",
   supplierReference: "",
+  taxMode: "excluded",
+  taxAmount: "",
   lines: [],
 };
 
@@ -83,9 +94,40 @@ export function lineForProduct(product: Product): GoodsReceiptFormLine {
       .map(({ unitId, unitName, conversionFactor }) => ({ unitId, unitName, conversionFactor })),
     unitId: product.units.length === 1 ? product.units[0].unitId : "",
     quantity: "",
-    totalAmount: "",
+    unitPrice: "",
+    discountType: "percent",
+    discountValue: "",
     batchNumber: "",
     expiryDate: "",
+  };
+}
+
+const pricedFields = (line: GoodsReceiptFormLine) => ({
+  unitPrice: line.unitPrice,
+  discountType: line.discountType,
+  discountValue: line.discountValue || "0",
+});
+
+const taxFields = (values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount">) => ({
+  taxMode: values.taxMode,
+  taxAmount: values.taxMode !== "none" && values.taxAmount !== "" ? values.taxAmount : undefined,
+});
+
+/** The request of a preview, or null while a line has no quantity or price. */
+export function toPreviewRequest(
+  values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount" | "lines">,
+): PreviewGoodsReceiptRequest | null {
+  const complete = values.lines.every((line) => isPositive(line.quantity) && line.unitPrice !== "");
+  if (values.lines.length === 0 || !complete) {
+    return null;
+  }
+  return {
+    ...taxFields(values),
+    lines: values.lines.map((line) => ({
+      productId: line.productId,
+      quantity: line.quantity,
+      ...pricedFields(line),
+    })),
   };
 }
 
@@ -97,11 +139,12 @@ export function toReceiveGoodsRequest(
     clientRequestId,
     supplierId: values.supplierId,
     supplierReference: values.supplierReference.trim() || undefined,
+    ...taxFields(values),
     lines: values.lines.map((line) => ({
       productId: line.productId,
       unitId: line.unitId,
       quantity: line.quantity,
-      totalAmount: line.totalAmount,
+      ...pricedFields(line),
       batchNumber: line.tracksBatch ? line.batchNumber.trim() : undefined,
       expiryDate: line.tracksBatch ? line.expiryDate : undefined,
     })),

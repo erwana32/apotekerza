@@ -638,6 +638,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/goods-receipts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute the money of a goods receipt without saving it
+         * @description The same calculation ReceiveGoods stores, for the screen to show while the invoice is typed. Nothing is written.
+         */
+        post: operations["PreviewGoodsReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchase/goods-receipts/{goodsReceiptId}": {
         parameters: {
             query?: never;
@@ -1209,6 +1229,16 @@ export interface components {
             email?: string;
             isActive: boolean;
         };
+        /**
+         * @description How the typed prices relate to PPN: PPN is added to them, is already in them, or does not apply
+         * @enum {string}
+         */
+        GoodsReceiptTaxMode: "excluded" | "included" | "none";
+        /**
+         * @description A percentage, or rupiah off the whole line
+         * @enum {string}
+         */
+        GoodsReceiptDiscountType: "percent" | "amount";
         ReceiveGoodsLine: {
             /** Format: uuid */
             productId: string;
@@ -1218,7 +1248,9 @@ export interface components {
              */
             unitId: string;
             quantity: components["schemas"]["Quantity"];
-            totalAmount: components["schemas"]["Money"];
+            unitPrice: components["schemas"]["Money"];
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
             /** @description Required for a batch-tracked product, absent otherwise */
             batchNumber?: string;
             /**
@@ -1227,6 +1259,32 @@ export interface components {
              */
             expiryDate?: string;
         };
+        PreviewGoodsReceiptRequest: {
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            taxAmount?: components["schemas"]["Money"];
+            lines: {
+                /** Format: uuid */
+                productId: string;
+                quantity: components["schemas"]["Quantity"];
+                unitPrice: components["schemas"]["Money"];
+                discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+                discountValue?: components["schemas"]["Money"];
+            }[];
+        };
+        GoodsReceiptPreview: {
+            /** @description In the order of the request */
+            lines: {
+                discountAmount: components["schemas"]["Money"];
+                taxRatePercent: string;
+                taxAmount: components["schemas"]["Money"];
+                totalAmount: components["schemas"]["Money"];
+            }[];
+            /** @description Total without PPN, after discounts */
+            subtotalAmount: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+        };
         ReceiveGoodsRequest: {
             /** Format: uuid */
             clientRequestId: string;
@@ -1234,6 +1292,9 @@ export interface components {
             supplierId: string;
             /** @description The supplier's delivery note or invoice number */
             supplierReference?: string;
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            /** @description The PPN on the supplier's invoice, if it differs from the computed one by rounding. At most Rp 100 apart */
+            taxAmount?: components["schemas"]["Money"];
             lines: components["schemas"]["ReceiveGoodsLine"][];
         };
         GoodsReceiptSupplier: {
@@ -1272,6 +1333,14 @@ export interface components {
             baseQuantity: components["schemas"]["Quantity"];
             /** @description Name of the product's smallest unit */
             baseUnitName: string;
+            /** @description Absent on receipts saved before prices were recorded */
+            unitPrice?: components["schemas"]["Money"];
+            discountType: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            /** @example 11.00 */
+            taxRatePercent: string;
+            taxAmount: components["schemas"]["Money"];
             totalAmount: components["schemas"]["Money"];
             batchNumber?: string;
             /** Format: date */
@@ -1288,6 +1357,11 @@ export interface components {
             receiptDate: string;
             supplier: components["schemas"]["GoodsReceiptSupplier"];
             supplierReference?: string;
+            taxMode: components["schemas"]["GoodsReceiptTaxMode"];
+            /** @description Total without PPN, after discounts */
+            subtotalAmount: components["schemas"]["Money"];
+            discountAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
             totalAmount: components["schemas"]["Money"];
             /** Format: date-time */
             createdAt: string;
@@ -2610,6 +2684,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    PreviewGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewGoodsReceiptRequest"];
+            };
+        };
+        responses: {
+            /** @description The computed amounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptPreview"];
                 };
             };
             default: components["responses"]["Error"];

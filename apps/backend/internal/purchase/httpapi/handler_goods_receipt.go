@@ -56,6 +56,22 @@ func (h *Handler) ReceiveGoods(ctx context.Context, request gen.ReceiveGoodsRequ
 	return gen.ReceiveGoods201JSONResponse(toAPIGoodsReceipt(record)), nil
 }
 
+// PreviewGoodsReceipt computes the amounts of a receipt without saving it.
+func (h *Handler) PreviewGoodsReceipt(ctx context.Context, request gen.PreviewGoodsReceiptRequestObject) (gen.PreviewGoodsReceiptResponseObject, error) {
+	if request.Body == nil {
+		return nil, domain.ErrValidation("body", "is required")
+	}
+	input, err := toPricingInput(request.Body)
+	if err != nil {
+		return nil, err
+	}
+	pricing, err := h.service.PreviewGoodsReceipt(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+	return gen.PreviewGoodsReceipt200JSONResponse(toAPIPreview(pricing)), nil
+}
+
 // GetGoodsReceipt returns one receipt with its lines.
 func (h *Handler) GetGoodsReceipt(ctx context.Context, request gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
 	actor, err := h.actorFrom(ctx)

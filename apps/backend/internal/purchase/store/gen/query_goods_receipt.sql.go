@@ -15,7 +15,8 @@ import (
 
 const getGoodsReceiptByID = `-- name: GetGoodsReceiptByID :one
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
-       r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name
+       r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
+       u.display_name AS created_by_name
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
@@ -36,6 +37,7 @@ type GetGoodsReceiptByIDRow struct {
 	SupplierReference *string
 	CreatedAt         time.Time
 	CreatedBy         *uuid.UUID
+	TaxMode           string
 	SupplierName      string
 	CreatedByName     *string
 }
@@ -52,6 +54,7 @@ func (q *Queries) GetGoodsReceiptByID(ctx context.Context, arg GetGoodsReceiptBy
 		&i.SupplierReference,
 		&i.CreatedAt,
 		&i.CreatedBy,
+		&i.TaxMode,
 		&i.SupplierName,
 		&i.CreatedByName,
 	)
@@ -100,11 +103,11 @@ func (q *Queries) GetSupplierByID(ctx context.Context, id uuid.UUID) (GetSupplie
 const insertGoodsReceipt = `-- name: InsertGoodsReceipt :exec
 INSERT INTO purchase_goods_receipts
     (id, company_id, document_number, receipt_date, supplier_id, supplier_reference,
-     client_request_id, created_by)
+     client_request_id, created_by, tax_mode)
 VALUES
     ($1, $2, $3, $4,
      $5, $6, $7,
-     $8)
+     $8, $9)
 `
 
 type InsertGoodsReceiptParams struct {
@@ -116,6 +119,7 @@ type InsertGoodsReceiptParams struct {
 	SupplierReference *string
 	ClientRequestID   uuid.UUID
 	CreatedBy         *uuid.UUID
+	TaxMode           string
 }
 
 func (q *Queries) InsertGoodsReceipt(ctx context.Context, arg InsertGoodsReceiptParams) error {
@@ -128,6 +132,7 @@ func (q *Queries) InsertGoodsReceipt(ctx context.Context, arg InsertGoodsReceipt
 		arg.SupplierReference,
 		arg.ClientRequestID,
 		arg.CreatedBy,
+		arg.TaxMode,
 	)
 	return err
 }
@@ -135,11 +140,15 @@ func (q *Queries) InsertGoodsReceipt(ctx context.Context, arg InsertGoodsReceipt
 const insertGoodsReceiptLine = `-- name: InsertGoodsReceiptLine :exec
 INSERT INTO purchase_goods_receipt_lines
     (id, company_id, goods_receipt_id, line_no, product_id, unit_id, conversion_factor,
-     quantity, base_quantity, total_amount, batch_id)
+     quantity, base_quantity, total_amount, batch_id, unit_price_amount, discount_type,
+     discount_value, discount_amount, tax_rule_id, tax_rate_percent, tax_amount)
 VALUES
     ($1, $2, $3, $4,
      $5, $6, $7, $8,
-     $9, $10, $11)
+     $9, $10, $11,
+     $12::numeric, $13, $14,
+     $15, $16, $17,
+     $18)
 `
 
 type InsertGoodsReceiptLineParams struct {
@@ -154,6 +163,13 @@ type InsertGoodsReceiptLineParams struct {
 	BaseQuantity     decimal.Decimal
 	TotalAmount      decimal.Decimal
 	BatchID          uuid.UUID
+	UnitPriceAmount  decimal.Decimal
+	DiscountType     string
+	DiscountValue    decimal.Decimal
+	DiscountAmount   decimal.Decimal
+	TaxRuleID        *uuid.UUID
+	TaxRatePercent   decimal.Decimal
+	TaxAmount        decimal.Decimal
 }
 
 func (q *Queries) InsertGoodsReceiptLine(ctx context.Context, arg InsertGoodsReceiptLineParams) error {
@@ -169,6 +185,13 @@ func (q *Queries) InsertGoodsReceiptLine(ctx context.Context, arg InsertGoodsRec
 		arg.BaseQuantity,
 		arg.TotalAmount,
 		arg.BatchID,
+		arg.UnitPriceAmount,
+		arg.DiscountType,
+		arg.DiscountValue,
+		arg.DiscountAmount,
+		arg.TaxRuleID,
+		arg.TaxRatePercent,
+		arg.TaxAmount,
 	)
 	return err
 }
@@ -176,7 +199,10 @@ func (q *Queries) InsertGoodsReceiptLine(ctx context.Context, arg InsertGoodsRec
 const listGoodsReceiptLines = `-- name: ListGoodsReceiptLines :many
 SELECT l.line_no, l.product_id, p.code AS product_code, p.name AS product_name,
        l.unit_id, unit.name AS unit_name, l.conversion_factor, l.quantity, l.base_quantity,
-       base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date
+       base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date,
+       (l.unit_price_amount IS NOT NULL)::boolean AS has_unit_price,
+       coalesce(l.unit_price_amount, 0)::numeric(18,2) AS unit_price, l.discount_type, l.discount_value, l.discount_amount,
+       l.tax_rate_percent, l.tax_amount
 FROM purchase_goods_receipt_lines l
 JOIN ms_products p ON p.id = l.product_id
 JOIN ms_units unit ON unit.id = l.unit_id
@@ -201,6 +227,13 @@ type ListGoodsReceiptLinesRow struct {
 	TotalAmount      decimal.Decimal
 	BatchNumber      *string
 	ExpiryDate       *time.Time
+	HasUnitPrice     bool
+	UnitPrice        decimal.Decimal
+	DiscountType     string
+	DiscountValue    decimal.Decimal
+	DiscountAmount   decimal.Decimal
+	TaxRatePercent   decimal.Decimal
+	TaxAmount        decimal.Decimal
 }
 
 func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid.UUID) ([]ListGoodsReceiptLinesRow, error) {
@@ -226,6 +259,13 @@ func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid
 			&i.TotalAmount,
 			&i.BatchNumber,
 			&i.ExpiryDate,
+			&i.HasUnitPrice,
+			&i.UnitPrice,
+			&i.DiscountType,
+			&i.DiscountValue,
+			&i.DiscountAmount,
+			&i.TaxRatePercent,
+			&i.TaxAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -350,28 +390,36 @@ func (q *Queries) ListProductUnits(ctx context.Context, productIds []uuid.UUID) 
 }
 
 const lockProducts = `-- name: LockProducts :many
-SELECT id FROM ms_products
-WHERE id = ANY($1::uuid[])
-ORDER BY id
-FOR SHARE
+SELECT p.id, p.tax_rule_id, coalesce(t.rate_percent, 0)::numeric(5,2) AS tax_rate_percent
+FROM ms_products p
+LEFT JOIN ms_tax_rules t ON t.id = p.tax_rule_id
+WHERE p.id = ANY($1::uuid[])
+ORDER BY p.id
+FOR SHARE OF p
 `
+
+type LockProductsRow struct {
+	ID             uuid.UUID
+	TaxRuleID      *uuid.UUID
+	TaxRatePercent decimal.Decimal
+}
 
 // The same lock inventory.Receive takes, taken before the units are read: the
 // smallest unit cannot change under a first receipt. In id order, so two
 // movements cannot deadlock here.
-func (q *Queries) LockProducts(ctx context.Context, productIds []uuid.UUID) ([]uuid.UUID, error) {
+func (q *Queries) LockProducts(ctx context.Context, productIds []uuid.UUID) ([]LockProductsRow, error) {
 	rows, err := q.db.Query(ctx, lockProducts, productIds)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []uuid.UUID{}
+	items := []LockProductsRow{}
 	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
+		var i LockProductsRow
+		if err := rows.Scan(&i.ID, &i.TaxRuleID, &i.TaxRatePercent); err != nil {
 			return nil, err
 		}
-		items = append(items, id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -1143,6 +1143,30 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/purchase/goods-receipts/preview:
+    post:
+      operationId: PreviewGoodsReceipt
+      summary: Compute the money of a goods receipt without saving it
+      description: >-
+        The same calculation ReceiveGoods stores, for the screen to show while
+        the invoice is typed. Nothing is written.
+      x-permission: purchase.receipt.write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewGoodsReceiptRequest'
+      responses:
+        '200':
+          description: The computed amounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceiptPreview'
+        default:
+          $ref: '#/components/responses/Error'
+
   /api/v1/purchase/goods-receipts/{goodsReceiptId}:
     get:
       operationId: GetGoodsReceipt
@@ -2358,9 +2382,21 @@ components:
         isActive:
           type: boolean
 
+    GoodsReceiptTaxMode:
+      type: string
+      enum: [excluded, included, none]
+      description: >-
+        How the typed prices relate to PPN: PPN is added to them, is already in
+        them, or does not apply
+
+    GoodsReceiptDiscountType:
+      type: string
+      enum: [percent, amount]
+      description: A percentage, or rupiah off the whole line
+
     ReceiveGoodsLine:
       type: object
-      required: [productId, unitId, quantity, totalAmount]
+      required: [productId, unitId, quantity, unitPrice]
       properties:
         productId:
           type: string
@@ -2371,7 +2407,11 @@ components:
           description: One of the product's units
         quantity:
           $ref: '#/components/schemas/Quantity'
-        totalAmount:
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
           $ref: '#/components/schemas/Money'
         batchNumber:
           type: string
@@ -2381,9 +2421,67 @@ components:
           format: date
           description: Required for a batch-tracked product, absent otherwise
 
+    PreviewGoodsReceiptRequest:
+      type: object
+      required: [taxMode, lines]
+      properties:
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            required: [productId, quantity, unitPrice]
+            properties:
+              productId:
+                type: string
+                format: uuid
+              quantity:
+                $ref: '#/components/schemas/Quantity'
+              unitPrice:
+                $ref: '#/components/schemas/Money'
+              discountType:
+                $ref: '#/components/schemas/GoodsReceiptDiscountType'
+              discountValue:
+                $ref: '#/components/schemas/Money'
+
+    GoodsReceiptPreview:
+      type: object
+      required: [lines, subtotalAmount, discountAmount, taxAmount, totalAmount]
+      properties:
+        lines:
+          type: array
+          description: In the order of the request
+          items:
+            type: object
+            required: [discountAmount, taxRatePercent, taxAmount, totalAmount]
+            properties:
+              discountAmount:
+                $ref: '#/components/schemas/Money'
+              taxRatePercent:
+                type: string
+              taxAmount:
+                $ref: '#/components/schemas/Money'
+              totalAmount:
+                $ref: '#/components/schemas/Money'
+        subtotalAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Total without PPN, after discounts
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+
     ReceiveGoodsRequest:
       type: object
-      required: [clientRequestId, supplierId, lines]
+      required: [clientRequestId, supplierId, taxMode, lines]
       properties:
         clientRequestId:
           type: string
@@ -2395,6 +2493,14 @@ components:
           type: string
           maxLength: 50
           description: The supplier's delivery note or invoice number
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        taxAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: >-
+            The PPN on the supplier's invoice, if it differs from the computed
+            one by rounding. At most Rp 100 apart
         lines:
           type: array
           minItems: 1
@@ -2444,7 +2550,8 @@ components:
       type: object
       required:
         [lineNo, productId, productCode, productName, unitId, unitName, conversionFactor, quantity,
-         baseQuantity, baseUnitName, totalAmount]
+         baseQuantity, baseUnitName, discountType, discountValue, discountAmount, taxRatePercent,
+         taxAmount, totalAmount]
       properties:
         lineNo:
           type: integer
@@ -2470,6 +2577,21 @@ components:
         baseUnitName:
           type: string
           description: Name of the product's smallest unit
+        unitPrice:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Absent on receipts saved before prices were recorded
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        taxRatePercent:
+          type: string
+          example: "11.00"
+        taxAmount:
+          $ref: '#/components/schemas/Money'
         totalAmount:
           $ref: '#/components/schemas/Money'
         batchNumber:
@@ -2480,7 +2602,9 @@ components:
 
     GoodsReceipt:
       type: object
-      required: [id, documentNumber, status, receiptDate, supplier, totalAmount, createdAt, lines]
+      required:
+        [id, documentNumber, status, receiptDate, supplier, taxMode, subtotalAmount, discountAmount,
+         taxAmount, totalAmount, createdAt, lines]
       properties:
         id:
           type: string
@@ -2498,6 +2622,16 @@ components:
           $ref: '#/components/schemas/GoodsReceiptSupplier'
         supplierReference:
           type: string
+        taxMode:
+          $ref: '#/components/schemas/GoodsReceiptTaxMode'
+        subtotalAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Total without PPN, after discounts
+        discountAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
         totalAmount:
           $ref: '#/components/schemas/Money'
         createdAt:

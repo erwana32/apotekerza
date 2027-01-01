@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { baseQuantity, isPositive, sumMoney, unitPrice } from "./receiptMath";
+import { baseQuantity, isAbove100, isPositive } from "./receiptMath";
 
 describe("receiptMath", () => {
   it("converts to the smallest unit", () => {
@@ -9,16 +9,10 @@ describe("receiptMath", () => {
     expect(baseQuantity("", 10)).toBe("0.0000");
   });
 
-  it("previews the price of one unit, rounded half up", () => {
-    expect(unitPrice("150000.00", "2")).toBe("75000.00");
-    expect(unitPrice("10000.00", "3")).toBe("3333.33");
-    expect(unitPrice("0.01", "2")).toBe("0.01");
-    expect(unitPrice("100.00", "0")).toBe("");
-  });
-
-  it("adds money without losing cents", () => {
-    expect(sumMoney(["0.10", "0.20", ""])).toBe("0.30");
-    expect(sumMoney(["9999999999999999.99", "0.01"])).toBe("10000000000000000.00");
+  it("tells a percentage above 100", () => {
+    expect(isAbove100("100.00")).toBe(false);
+    expect(isAbove100("100.01")).toBe(true);
+    expect(isAbove100("")).toBe(false);
   });
 
   it("tells a quantity above zero", () => {

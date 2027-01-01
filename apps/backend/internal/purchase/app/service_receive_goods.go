@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/finance"
 	"github.com/erwana32/apotekerza/internal/inventory"
@@ -76,11 +75,16 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 	for i, line := range input.Lines {
 		productIDs[i] = line.ProductID
 	}
-	products, factors, err := queries.Units(ctx, productIDs)
+	products, factors, taxRules, err := queries.Units(ctx, productIDs)
 	if err != nil {
 		return none, err
 	}
 	lines, err := domain.ConvertLines(input.Lines, products, factors)
+	if err != nil {
+		return none, err
+	}
+
+	pricing, err := input.Price(taxRules)
 	if err != nil {
 		return none, err
 	}
@@ -106,16 +110,15 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 		ID: receiptID, CompanyID: actor.CompanyID, DocumentNumber: number, ReceiptDate: date,
 		SupplierID: input.SupplierID, SupplierReference: reference,
 		ClientRequestID: input.ClientRequestID, CreatedBy: actor.userID(),
+		TaxMode: string(input.TaxMode),
 	}); err != nil {
 		return none, err
 	}
 
-	total := decimal.Zero
 	stock := make([]inventory.ReceiptLine, len(lines))
 	for i, line := range lines {
-		total = total.Add(line.TotalAmount.Decimal)
 		stock[i] = inventory.ReceiptLine{
-			ProductID: line.ProductID, Quantity: line.BaseQuantity, TotalValue: line.TotalAmount,
+			ProductID: line.ProductID, Quantity: line.BaseQuantity, TotalValue: pricing.Lines[i].Total,
 			BatchNumber: line.BatchNumber, ExpiryDate: line.ExpiryDate,
 		}
 	}
@@ -131,6 +134,11 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 	}
 
 	for i, line := range lines {
+		priced := pricing.Lines[i]
+		var taxRuleID *uuid.UUID
+		if rule, ok := taxRules[line.ProductID]; ok && input.TaxMode != domain.TaxNone {
+			taxRuleID = &rule.ID
+		}
 		lineID, err := ids.New()
 		if err != nil {
 			return none, err
@@ -139,7 +147,10 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 			ID: lineID, CompanyID: actor.CompanyID, GoodsReceiptID: receiptID, LineNo: int32(i + 1),
 			ProductID: line.ProductID, UnitID: line.UnitID, ConversionFactor: int32(line.ConversionFactor),
 			Quantity: line.Quantity.Decimal, BaseQuantity: line.BaseQuantity.Decimal,
-			TotalAmount: line.TotalAmount.Decimal, BatchID: result.BatchIDs[i],
+			TotalAmount: priced.Total.Decimal, BatchID: result.BatchIDs[i],
+			UnitPriceAmount: line.UnitPrice.Decimal, DiscountType: string(line.DiscountType),
+			DiscountValue: line.DiscountValue, DiscountAmount: priced.Discount.Decimal,
+			TaxRuleID: taxRuleID, TaxRatePercent: priced.TaxRatePercent, TaxAmount: priced.Tax.Decimal,
 		}); err != nil {
 			return none, fmt.Errorf("insert line: %w", err)
 		}
@@ -150,7 +161,8 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 		"documentNumber":    number,
 		"supplier":          strings.TrimSpace(supplierName),
 		"supplierReference": input.SupplierReference,
-		"totalAmount":       total.StringFixed(money.MoneyScale),
+		"taxAmount":         pricing.Tax.StringFixed(money.MoneyScale),
+		"totalAmount":       pricing.Total.StringFixed(money.MoneyScale),
 	} {
 		if value != "" {
 			changes[field] = map[string]any{"from": nil, "to": value}

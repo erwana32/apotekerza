@@ -1,7 +1,7 @@
 /**
- * Preview arithmetic of a goods receipt. Everything is BigInt on the API decimal
- * strings, never a float (AGENTS.md, rule 3). The server computes what is
- * stored; these numbers only help the user check what they typed.
+ * Small checks and unit conversion of the goods receipt form, with BigInt on the
+ * API decimal strings, never a float (AGENTS.md, rule 3). Amounts of money come
+ * from the server (`PreviewGoodsReceipt`).
  */
 
 /** A decimal string as an integer scaled by 10^decimals; anything else is zero. */
@@ -28,19 +28,7 @@ export function baseQuantity(quantity: string, factor: number): string {
   return unscaled(scaled(quantity, 4) * BigInt(factor), 4);
 }
 
-/** The price of one entered unit, rounded half up; empty without a quantity. */
-export function unitPrice(total: string, quantity: string): string {
-  const units = scaled(quantity, 4);
-  if (units === 0n) {
-    return "";
-  }
-  return unscaled((scaled(total, 2) * 10_000n * 2n + units) / (units * 2n), 2);
-}
-
-/** The sum of money strings. */
-export function sumMoney(values: string[]): string {
-  return unscaled(
-    values.reduce((sum, value) => sum + scaled(value, 2), 0n),
-    2,
-  );
+/** Whether a percentage with at most two decimals is above 100. */
+export function isAbove100(value: string): boolean {
+  return scaled(value, 2) > 10_000n;
 }

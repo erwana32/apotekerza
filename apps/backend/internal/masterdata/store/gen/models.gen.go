@@ -277,6 +277,7 @@ type PurchaseGoodsReceipt struct {
 	ClientRequestID   uuid.UUID
 	CreatedAt         time.Time
 	CreatedBy         *uuid.UUID
+	TaxMode           string
 }
 
 type PurchaseGoodsReceiptLine struct {
@@ -291,6 +292,13 @@ type PurchaseGoodsReceiptLine struct {
 	BaseQuantity     decimal.Decimal
 	TotalAmount      decimal.Decimal
 	BatchID          uuid.UUID
+	UnitPriceAmount  *decimal.Decimal
+	DiscountType     string
+	DiscountValue    decimal.Decimal
+	DiscountAmount   decimal.Decimal
+	TaxRuleID        *uuid.UUID
+	TaxRatePercent   decimal.Decimal
+	TaxAmount        decimal.Decimal
 }
 
 type PurchaseGoodsReceiptSequence struct {

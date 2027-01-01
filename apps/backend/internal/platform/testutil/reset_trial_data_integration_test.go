@@ -58,8 +58,9 @@ func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 		SELECT gen_random_uuid(), b.company_id, 'PB/2026/12/00001', '2026-12-31', c.id, gen_random_uuid()
 		FROM stock_batches b, ms_contacts c;
 		INSERT INTO purchase_goods_receipt_lines (id, company_id, goods_receipt_id, line_no,
-			product_id, unit_id, conversion_factor, quantity, base_quantity, total_amount, batch_id)
-		SELECT gen_random_uuid(), b.company_id, r.id, 1, b.product_id, u.id, 1, 1, 1, 0, b.id
+			product_id, unit_id, conversion_factor, quantity, base_quantity, total_amount, batch_id,
+			unit_price_amount)
+		SELECT gen_random_uuid(), b.company_id, r.id, 1, b.product_id, u.id, 1, 1, 1, 0, b.id, 0
 		FROM stock_batches b, purchase_goods_receipts r, ms_units u WHERE u.name = 'Satuan Reset';
 		INSERT INTO purchase_goods_receipt_sequences (company_id, period, last_number)
 		SELECT company_id, '2026-12-01', 1 FROM stock_batches`)

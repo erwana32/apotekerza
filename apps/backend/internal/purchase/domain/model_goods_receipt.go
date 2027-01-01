@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/platform/money"
 )
@@ -39,19 +40,44 @@ type GoodsReceipt struct {
 	SupplierReference string
 	// ClientRequestID makes a repeated request return the first receipt.
 	ClientRequestID uuid.UUID
-	Lines           []ReceiptLine
+	TaxMode         TaxMode
+	// TaxAmount corrects the computed PPN to the supplier's, or is nil.
+	TaxAmount *money.Money
+	Lines     []ReceiptLine
 }
 
 // ReceiptLine is one received lot as entered: a quantity in one of the
-// product's units and the price of the whole line. Whether a batch number and
+// product's units, the price of one unit, and the discount. Whether a batch number and
 // expiry date are required is checked by inventory.Receive.
 type ReceiptLine struct {
-	ProductID   uuid.UUID
-	UnitID      uuid.UUID
-	Quantity    money.Quantity
-	TotalAmount money.Money
-	BatchNumber string
-	ExpiryDate  *time.Time
+	ProductID     uuid.UUID
+	UnitID        uuid.UUID
+	Quantity      money.Quantity
+	UnitPrice     money.Money
+	DiscountType  DiscountType
+	DiscountValue decimal.Decimal
+	BatchNumber   string
+	ExpiryDate    *time.Time
+}
+
+// TaxRule is the PPN rule of a product at the time of receiving.
+type TaxRule struct {
+	ID          uuid.UUID
+	RatePercent decimal.Decimal
+}
+
+// Price computes the money of the receipt. taxRules holds the rule of every
+// product that has one.
+func (r GoodsReceipt) Price(taxRules map[uuid.UUID]TaxRule) (Pricing, error) {
+	lines := make([]PriceLine, len(r.Lines))
+	for i, line := range r.Lines {
+		lines[i] = PriceLine{
+			Quantity: line.Quantity, UnitPrice: line.UnitPrice,
+			DiscountType: line.DiscountType, DiscountValue: line.DiscountValue,
+			TaxRatePercent: taxRules[line.ProductID].RatePercent,
+		}
+	}
+	return PriceReceipt(r.TaxMode, lines, r.TaxAmount)
 }
 
 // ConvertedLine is a line with its quantity in the product's smallest unit.
@@ -97,6 +123,20 @@ func (r GoodsReceipt) Validate() error {
 	if utf8.RuneCountInString(r.SupplierReference) > maxSupplierReferenceLength {
 		return ErrValidation("supplierReference", "must be at most 50 characters")
 	}
+	if err := r.ValidatePricing(); err != nil {
+		return err
+	}
+	for i, line := range r.Lines {
+		if line.UnitID == uuid.Nil {
+			return ErrValidation(lineField(i, "unitId"), "is required")
+		}
+	}
+	return nil
+}
+
+// ValidatePricing checks what pricing the lines needs: enough to preview a
+// receipt before the supplier, units, and batches are filled in.
+func (r GoodsReceipt) ValidatePricing() error {
 	if len(r.Lines) == 0 {
 		return ErrValidation("lines", "at least one line is required")
 	}
@@ -107,16 +147,10 @@ func (r GoodsReceipt) Validate() error {
 		switch {
 		case line.ProductID == uuid.Nil:
 			return ErrValidation(lineField(i, "productId"), "is required")
-		case line.UnitID == uuid.Nil:
-			return ErrValidation(lineField(i, "unitId"), "is required")
 		case !line.Quantity.IsPositive():
 			return ErrValidation(lineField(i, "quantity"), "must be above zero")
 		case !line.Quantity.Equal(line.Quantity.Round(money.QuantityScale)):
 			return ErrValidation(lineField(i, "quantity"), "must have at most 4 decimals")
-		case line.TotalAmount.IsNegative():
-			return ErrValidation(lineField(i, "totalAmount"), "must not be negative")
-		case !line.TotalAmount.Equal(line.TotalAmount.Round(money.MoneyScale)):
-			return ErrValidation(lineField(i, "totalAmount"), "must have at most 2 decimals")
 		}
 	}
 	return nil
@@ -126,6 +160,16 @@ func (r GoodsReceipt) Validate() error {
 func CheckSupplier(supplier *Supplier) error {
 	if supplier == nil || !supplier.IsSupplier || !supplier.IsActive {
 		return ErrSupplierRequired
+	}
+	return nil
+}
+
+// CheckProducts returns the first line whose product does not exist.
+func CheckProducts(lines []ReceiptLine, products map[uuid.UUID]bool) error {
+	for i, line := range lines {
+		if !products[line.ProductID] {
+			return ErrProductNotFound.withDetail("field", lineField(i, "productId"))
+		}
 	}
 	return nil
 }

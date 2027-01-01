@@ -55,26 +55,31 @@ func (q *Queries) Supplier(ctx context.Context, contactID uuid.UUID) (*domain.Su
 	return &domain.Supplier{IsSupplier: row.IsSupplier, IsActive: row.IsActive}, row.Name, nil
 }
 
-// Units locks the products and returns which exist and the factor of each of
-// their units. The lock lasts until the transaction ends.
-func (q *Queries) Units(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]bool, map[domain.UnitKey]int, error) {
+// Units locks the products and returns which exist, the factor of each of their
+// units, and the tax rule of those that have one. The lock lasts until the
+// transaction ends.
+func (q *Queries) Units(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]bool, map[domain.UnitKey]int, map[uuid.UUID]domain.TaxRule, error) {
 	locked, err := q.LockProducts(ctx, productIDs)
 	if err != nil {
-		return nil, nil, fmt.Errorf("store: lock products: %w", err)
+		return nil, nil, nil, fmt.Errorf("store: lock products: %w", err)
 	}
 	products := make(map[uuid.UUID]bool, len(locked))
-	for _, id := range locked {
-		products[id] = true
+	taxRules := make(map[uuid.UUID]domain.TaxRule)
+	for _, row := range locked {
+		products[row.ID] = true
+		if row.TaxRuleID != nil {
+			taxRules[row.ID] = domain.TaxRule{ID: *row.TaxRuleID, RatePercent: row.TaxRatePercent}
+		}
 	}
 	rows, err := q.ListProductUnits(ctx, productIDs)
 	if err != nil {
-		return nil, nil, fmt.Errorf("store: list product units: %w", err)
+		return nil, nil, nil, fmt.Errorf("store: list product units: %w", err)
 	}
 	factors := make(map[domain.UnitKey]int, len(rows))
 	for _, row := range rows {
 		factors[domain.UnitKey{ProductID: row.ProductID, UnitID: row.UnitID}] = int(row.ConversionFactor)
 	}
-	return products, factors, nil
+	return products, factors, taxRules, nil
 }
 
 // InsertReceipt inserts a header. A client request posted meanwhile is
@@ -126,12 +131,19 @@ func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (
 		ID: row.ID, DocumentNumber: row.DocumentNumber, Status: row.Status,
 		ReceiptDate: row.ReceiptDate, SupplierID: row.SupplierID, SupplierName: row.SupplierName,
 		SupplierReference: row.SupplierReference, CreatedAt: row.CreatedAt,
+		TaxMode:   domain.TaxMode(row.TaxMode),
 		CreatedBy: userRef(row.CreatedBy, row.CreatedByName),
 		Lines:     make([]domain.ReceiptRecordLine, len(lines)),
 	}
-	total := decimal.Zero
+	total, discount, tax := decimal.Zero, decimal.Zero, decimal.Zero
 	for i, l := range lines {
 		total = total.Add(l.TotalAmount)
+		discount = discount.Add(l.DiscountAmount)
+		tax = tax.Add(l.TaxAmount)
+		var unitPrice *money.Money
+		if l.HasUnitPrice {
+			unitPrice = &money.Money{Decimal: l.UnitPrice}
+		}
 		record.Lines[i] = domain.ReceiptRecordLine{
 			LineNo: int(l.LineNo), ProductID: l.ProductID, ProductCode: l.ProductCode,
 			ProductName: l.ProductName, UnitID: l.UnitID, UnitName: l.UnitName,
@@ -139,10 +151,16 @@ func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (
 			Quantity:         money.Quantity{Decimal: l.Quantity},
 			BaseQuantity:     money.Quantity{Decimal: l.BaseQuantity},
 			BaseUnitName:     l.BaseUnitName, TotalAmount: money.Money{Decimal: l.TotalAmount},
+			UnitPrice: unitPrice, DiscountType: domain.DiscountType(l.DiscountType),
+			DiscountValue: l.DiscountValue, DiscountAmount: money.Money{Decimal: l.DiscountAmount},
+			TaxRatePercent: l.TaxRatePercent, TaxAmount: money.Money{Decimal: l.TaxAmount},
 			BatchNumber: l.BatchNumber, ExpiryDate: l.ExpiryDate,
 		}
 	}
 	record.TotalAmount = money.Money{Decimal: total}
+	record.SubtotalAmount = money.Money{Decimal: total.Sub(tax)}
+	record.DiscountAmount = money.Money{Decimal: discount}
+	record.TaxAmount = money.Money{Decimal: tax}
 	return record, nil
 }
 

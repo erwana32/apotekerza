@@ -46,3 +46,5 @@ export type UpdateGeneralSettingsRequest = components["schemas"]["UpdateGeneralS
 export type GoodsReceipt = components["schemas"]["GoodsReceipt"];
 export type GoodsReceiptSummary = components["schemas"]["GoodsReceiptSummary"];
 export type ReceiveGoodsRequest = components["schemas"]["ReceiveGoodsRequest"];
+export type PreviewGoodsReceiptRequest = components["schemas"]["PreviewGoodsReceiptRequest"];
+export type GoodsReceiptPreview = components["schemas"]["GoodsReceiptPreview"];

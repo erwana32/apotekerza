@@ -169,6 +169,10 @@ func (healthOnlyServer) ReceiveGoods(context.Context, gen.ReceiveGoodsRequestObj
 	return nil, nil
 }
 
+func (healthOnlyServer) PreviewGoodsReceipt(context.Context, gen.PreviewGoodsReceiptRequestObject) (gen.PreviewGoodsReceiptResponseObject, error) {
+	return nil, nil
+}
+
 func (healthOnlyServer) GetGoodsReceipt(context.Context, gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
 	return nil, nil
 }

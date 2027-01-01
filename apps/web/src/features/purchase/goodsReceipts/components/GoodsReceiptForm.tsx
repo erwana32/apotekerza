@@ -1,13 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Controller, useFieldArray, useForm, useWatch, type Path } from "react-hook-form";
 
-import type { Product } from "@/shared/api/types";
+import type { GoodsReceiptPreview, Product } from "@/shared/api/types";
 import { isApiError } from "@/shared/apiClient";
 import { FormToolbar } from "@/shared/components/FormToolbar";
 import { messageForError } from "@/shared/errorMessages";
-import { formatDecimalString, formatMoney } from "@/shared/format";
+import { EMPTY_PLACEHOLDER, formatMoney } from "@/shared/format";
 import { ListError } from "@/shared/list/ListError";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
@@ -17,30 +16,53 @@ import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 import { Input } from "@/shared/ui/Input";
 import { Label } from "@/shared/ui/Label";
 import { MoneyInput } from "@/shared/ui/MoneyInput";
-import { QuantityInput } from "@/shared/ui/QuantityInput";
 import { Select } from "@/shared/ui/Select";
+import { useDebouncedValue } from "@/shared/useDebouncedValue";
 import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
+import { usePreviewNow, useReceiptPreview } from "../hooks/useGoodsReceipts";
 import { useSuppliers } from "../hooks/useSuppliers";
-import { baseQuantity, isPositive, sumMoney, unitPrice } from "../receiptMath";
 import {
   defaultGoodsReceiptFormValues,
   goodsReceiptFormSchema,
   lineForProduct,
   MAX_LINES,
-  todayInJakarta,
-  type GoodsReceiptFormLine,
+  toPreviewRequest,
   type GoodsReceiptFormValues,
 } from "../schemas/goodsReceiptFormSchema";
-import { ProductPickerDialog } from "./ProductPickerDialog";
+import { ProductSearchField } from "./ProductSearchField";
+import { LINE_COLUMNS, LINE_HEADINGS, ReceiptLineRow } from "./ReceiptLineRow";
 
 /** The fields of a line that can show a server error under them. */
-const LINE_FIELDS = new Set(["unitId", "quantity", "totalAmount", "batchNumber", "expiryDate"]);
+const LINE_FIELDS = new Set(["unitId", "quantity", "unitPrice", "discountValue", "batchNumber", "expiryDate"]);
 
 export type GoodsReceiptFormProps = {
   cancelTo: string;
   onSubmit: (values: GoodsReceiptFormValues) => Promise<void>;
 };
+
+/** The server's reason in the user's words, for the fields pricing rejects. */
+function pricingMessage(failure: unknown): string {
+  const field = isApiError(failure) ? String(failure.details.field ?? "") : "";
+  if (field === "taxAmount") {
+    return "PPN di faktur hanya boleh beda paling banyak Rp 100 dari hitungan.";
+  }
+  if (field.endsWith(".discountValue")) {
+    return `Barang ${Number(/\d+/.exec(field)?.[0] ?? 0) + 1}: diskon melebihi harga barisnya.`;
+  }
+  return messageForError(failure);
+}
+
+/** Enter goes to the next field instead of saving, as on a paper invoice. */
+function nextFieldOnEnter(event: KeyboardEvent<HTMLDivElement>) {
+  const target = event.target as HTMLElement;
+  if (event.key !== "Enter" || !target.matches("input, select")) {
+    return;
+  }
+  event.preventDefault();
+  const fields = [...event.currentTarget.querySelectorAll<HTMLElement>("input, select")];
+  fields[fields.indexOf(target) + 1]?.focus();
+}
 
 /**
  * GoodsReceiptForm is the form of a new goods receipt. Saving posts it at once
@@ -60,15 +82,46 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
   const { fields, append, remove } = useFieldArray({ control, name: "lines" });
   const lines = useWatch({ control, name: "lines" });
   const { suppliers, isError, error, refetch } = useSuppliers(true);
-  const [picking, setPicking] = useState(false);
-  /** The validated values waiting for the confirmation. */
-  const [confirming, setConfirming] = useState<GoodsReceiptFormValues | null>(null);
+  /** The validated values and their amounts, waiting for the confirmation. */
+  const [confirming, setConfirming] = useState<{
+    values: GoodsReceiptFormValues;
+    amounts: GoodsReceiptPreview;
+  } | null>(null);
+  const [added, setAdded] = useState<number | null>(null);
+  const previewNow = usePreviewNow();
+
+  const taxMode = useWatch({ control, name: "taxMode" });
+  const taxAmount = useWatch({ control, name: "taxAmount" });
+  const typed = toPreviewRequest({ taxMode, taxAmount, lines: lines ?? [] });
+  const request = typed ? JSON.stringify(typed) : "";
+  const debounced = useDebouncedValue(request);
+  const preview = useReceiptPreview(debounced);
+  // Amounts of an older text are not shown as the amounts of this one.
+  const amounts = request !== "" && request === debounced ? preview.data : undefined;
+
+  // The first field of a new line, once it is on screen.
+  useEffect(() => {
+    if (added !== null) {
+      document.querySelector<HTMLElement>(`[data-line="${added}"] input`)?.focus();
+      setAdded(null);
+    }
+  }, [added]);
   const [saving, setSaving] = useState(false);
 
   // Saving leaves through the router, which this does not block.
   useUnsavedChangesWarning(isDirty);
 
-  const review = handleSubmit((values) => setConfirming(values));
+  const review = handleSubmit(async (values) => {
+    const body = toPreviewRequest(values);
+    if (!body) {
+      return;
+    }
+    try {
+      setConfirming({ values, amounts: await previewNow.mutateAsync(body) });
+    } catch (failure) {
+      setError("root", { message: pricingMessage(failure) });
+    }
+  });
 
   const save = async () => {
     if (!confirming) {
@@ -76,7 +129,7 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
     }
     setSaving(true);
     try {
-      await onSubmit(confirming);
+      await onSubmit(confirming.values);
     } catch (failure) {
       setConfirming(null);
       const field = isApiError(failure) ? failure.details.field : undefined;
@@ -93,18 +146,17 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
   };
 
   const add = (product: Product) => {
-    append(lineForProduct(product));
-    setPicking(false);
+    append(lineForProduct(product), { shouldFocus: false });
+    setAdded(fields.length);
   };
 
-  const total = sumMoney((lines ?? []).map((line) => line.totalAmount));
-  const supplierName = suppliers.find((item) => item.id === confirming?.supplierId)?.name;
+  const supplierName = suppliers.find((item) => item.id === confirming?.values.supplierId)?.name;
   const linesError = errors.lines?.root?.message ?? errors.lines?.message;
 
   return (
     <>
       <form onSubmit={review} noValidate>
-        <FormToolbar dirty={isDirty} pending={saving} cancelTo={cancelTo} />
+        <FormToolbar dirty={isDirty} pending={saving || previewNow.isPending} cancelTo={cancelTo} />
         {errors.root?.message && <Alert className="mb-4">{errors.root.message}</Alert>}
         <p className="mb-3 text-xs text-ink-muted">Yang bertanda * wajib diisi.</p>
 
@@ -158,6 +210,15 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
                 />
                 {errors.supplierReference && <FieldError>{errors.supplierReference.message}</FieldError>}
               </div>
+              <div>
+                <Label htmlFor="goods-receipt-tax-mode">Harga di faktur</Label>
+                <Select id="goods-receipt-tax-mode" className="mt-1" {...register("taxMode")}>
+                  <option value="excluded">Belum termasuk PPN</option>
+                  <option value="included">Sudah termasuk PPN</option>
+                  <option value="none">Tanpa PPN</option>
+                </Select>
+                <FieldHint>PPN dihitung hanya untuk produk yang punya aturan pajak.</FieldHint>
+              </div>
             </CardContent>
           </Card>
 
@@ -165,171 +226,82 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
             <CardHeader>
               <CardTitle>Barang diterima</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {fields.map((item, index) => {
-                const line: GoodsReceiptFormLine = lines?.[index] ?? item;
-                const lineErrors = errors.lines?.[index];
-                const id = `goods-receipt-line-${item.id}`;
-                const unit = line.units.find((option) => option.unitId === line.unitId);
-                const smallest = line.units.find((option) => option.conversionFactor === 1);
-                const preview =
-                  unit && isPositive(line.quantity)
-                    ? [
-                        unit.conversionFactor > 1 &&
-                          `${formatDecimalString(baseQuantity(line.quantity, unit.conversionFactor))} ${smallest?.unitName ?? ""}`,
-                        line.totalAmount !== "" &&
-                          `${formatMoney(unitPrice(line.totalAmount, line.quantity))} per ${unit.unitName}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "";
-                return (
-                  <div key={item.id} role="group" aria-labelledby={`${id}-name`} className="rounded-lg border border-line p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div id={`${id}-name`}>
-                        <span className="block text-sm font-semibold text-ink">
-                          {index + 1}. {line.productName}
-                        </span>
-                        <span className="block text-xs text-ink-muted">{line.productCode}</span>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Hapus ${line.productName}`}
-                        onClick={() => remove(index)}
-                      >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                        Hapus
-                      </Button>
-                    </div>
-
-                    <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                      <div>
-                        <Label htmlFor={`${id}-unit`} required>
-                          Satuan
-                        </Label>
-                        <Controller
-                          control={control}
-                          name={`lines.${index}.unitId`}
-                          render={({ field }) => (
-                            <Select
-                              id={`${id}-unit`}
-                              className="mt-1"
-                              aria-invalid={Boolean(lineErrors?.unitId) || undefined}
-                              ref={field.ref}
-                              value={field.value}
-                              onChange={(event) => field.onChange(event.target.value)}
-                              onBlur={field.onBlur}
-                            >
-                              <option value="">Pilih satuan</option>
-                              {line.units.map((option) => (
-                                <option key={option.unitId} value={option.unitId}>
-                                  {option.conversionFactor > 1
-                                    ? `${option.unitName} (isi ${formatDecimalString(String(option.conversionFactor))})`
-                                    : option.unitName}
-                                </option>
-                              ))}
-                            </Select>
-                          )}
-                        />
-                        {lineErrors?.unitId && <FieldError>{lineErrors.unitId.message}</FieldError>}
-                      </div>
-                      <div>
-                        <Label htmlFor={`${id}-quantity`} required>
-                          Jumlah
-                        </Label>
-                        <Controller
-                          control={control}
-                          name={`lines.${index}.quantity`}
-                          render={({ field }) => (
-                            <QuantityInput
-                              id={`${id}-quantity`}
-                              className="mt-1"
-                              allowEmpty
-                              invalid={Boolean(lineErrors?.quantity)}
-                              value={field.value}
-                              onValueChange={field.onChange}
-                              onBlur={field.onBlur}
-                            />
-                          )}
-                        />
-                        {lineErrors?.quantity && <FieldError>{lineErrors.quantity.message}</FieldError>}
-                      </div>
-                      <div>
-                        <Label htmlFor={`${id}-total`} required>
-                          Total harga
-                        </Label>
-                        <Controller
-                          control={control}
-                          name={`lines.${index}.totalAmount`}
-                          render={({ field }) => (
-                            <MoneyInput
-                              id={`${id}-total`}
-                              className="mt-1"
-                              allowEmpty
-                              invalid={Boolean(lineErrors?.totalAmount)}
-                              value={field.value}
-                              onValueChange={field.onChange}
-                              onBlur={field.onBlur}
-                            />
-                          )}
-                        />
-                        {lineErrors?.totalAmount && <FieldError>{lineErrors.totalAmount.message}</FieldError>}
-                      </div>
-                    </div>
-                    {preview && <FieldHint>{preview}</FieldHint>}
-
-                    {line.tracksBatch && (
-                      <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                        <div>
-                          <Label htmlFor={`${id}-batch`} required>
-                            Nomor batch
-                          </Label>
-                          <Input
-                            id={`${id}-batch`}
-                            className="mt-1"
-                            autoComplete="off"
-                            maxLength={50}
-                            invalid={Boolean(lineErrors?.batchNumber)}
-                            {...register(`lines.${index}.batchNumber`)}
-                          />
-                          {lineErrors?.batchNumber && <FieldError>{lineErrors.batchNumber.message}</FieldError>}
-                        </div>
-                        <div>
-                          <Label htmlFor={`${id}-expiry`} required>
-                            Tanggal kedaluwarsa
-                          </Label>
-                          <Input
-                            id={`${id}-expiry`}
-                            className="mt-1"
-                            type="date"
-                            min={todayInJakarta()}
-                            invalid={Boolean(lineErrors?.expiryDate)}
-                            {...register(`lines.${index}.expiryDate`)}
-                          />
-                          {lineErrors?.expiryDate && <FieldError>{lineErrors.expiryDate.message}</FieldError>}
-                        </div>
-                      </div>
-                    )}
+            <CardContent className="@container space-y-3">
+              {fields.length > 0 && (
+                <div className="overflow-x-auto" onKeyDown={nextFieldOnEnter}>
+                  <div
+                    aria-hidden="true"
+                    className={`hidden border-b border-line pb-1 text-[0.6875rem] font-semibold tracking-wide text-ink-muted ${LINE_COLUMNS}`}
+                  >
+                    {LINE_HEADINGS.map((heading) => (
+                      <span key={heading}>{heading}</span>
+                    ))}
                   </div>
-                );
-              })}
+                  <div className="space-y-3 @3xl:space-y-0">
+                    {fields.map((item, index) => (
+                      <ReceiptLineRow
+                        key={item.id}
+                        id={`goods-receipt-line-${item.id}`}
+                        index={index}
+                        line={lines?.[index] ?? item}
+                        priced={amounts?.lines[index]}
+                        errors={errors.lines?.[index]}
+                        control={control}
+                        register={register}
+                        onRemove={() => remove(index)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {linesError && <FieldError>{linesError}</FieldError>}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button variant="secondary" onClick={() => setPicking(true)} disabled={fields.length >= MAX_LINES}>
-                  <Plus className="size-4" aria-hidden="true" />
-                  Tambah produk
-                </Button>
-                <p className="text-sm font-semibold text-ink tabular-nums">Total: {formatMoney(total)}</p>
+              <ProductSearchField onPick={add} disabled={fields.length >= MAX_LINES} />
+
+              <div className="ml-auto w-full max-w-xs space-y-2 text-sm tabular-nums">
+                {preview.isError && request === debounced && <Alert>{pricingMessage(preview.error)}</Alert>}
+                <dl className="space-y-1">
+                  {(
+                    [
+                      ["Subtotal", amounts?.subtotalAmount],
+                      ["PPN", amounts?.taxAmount],
+                      ["Total", amounts?.totalAmount],
+                    ] as const
+                  ).map(([name, value]) => (
+                    <div key={name} className="flex justify-between gap-3 last:font-semibold">
+                      <dt>{name}</dt>
+                      <dd>{value ? formatMoney(value) : EMPTY_PLACEHOLDER}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {amounts && amounts.discountAmount !== "0.00" && (
+                  <p className="text-xs text-ink-muted">Sudah dipotong diskon {formatMoney(amounts.discountAmount)}.</p>
+                )}
+                {taxMode !== "none" && (
+                  <div>
+                    <Label htmlFor="goods-receipt-tax-amount">PPN di faktur</Label>
+                    <Controller
+                      control={control}
+                      name="taxAmount"
+                      render={({ field }) => (
+                        <MoneyInput
+                          id="goods-receipt-tax-amount"
+                          className="mt-1"
+                          allowEmpty
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          onBlur={field.onBlur}
+                        />
+                      )}
+                    />
+                    <FieldHint>Isi hanya jika beda pembulatan dengan hitungan.</FieldHint>
+                  </div>
+                )}
               </div>
-              <FieldHint>Total harga adalah jumlah yang harus dibayar untuk baris itu, termasuk PPN.</FieldHint>
             </CardContent>
           </Card>
         </div>
       </form>
-
-      <ProductPickerDialog open={picking} onClose={() => setPicking(false)} onPick={add} />
 
       <Dialog
         open={confirming !== null}
@@ -339,8 +311,8 @@ export function GoodsReceiptForm({ cancelTo, onSubmit }: GoodsReceiptFormProps) 
       >
         {confirming && (
           <p className="text-sm text-ink">
-            {confirming.lines.length} barang dari {supplierName}, total{" "}
-            {formatMoney(sumMoney(confirming.lines.map((line) => line.totalAmount)))}. Stok dan jurnal
+            {confirming.values.lines.length} barang dari {supplierName}, total{" "}
+            {formatMoney(confirming.amounts.totalAmount)}. Stok dan jurnal
             langsung tercatat, dan penerimaan belum bisa dibatalkan.
           </p>
         )}

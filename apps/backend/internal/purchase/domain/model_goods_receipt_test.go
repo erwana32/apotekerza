@@ -24,7 +24,7 @@ func validReceipt() GoodsReceipt {
 		ClientRequestID: uuid.New(),
 		Lines: []ReceiptLine{{
 			ProductID: uuid.New(), UnitID: uuid.New(),
-			Quantity: quantity("2"), TotalAmount: amount("150000"),
+			Quantity: quantity("2"), UnitPrice: amount("75000"),
 		}},
 	}
 }
@@ -37,7 +37,6 @@ func TestGoodsReceipt_Validate(t *testing.T) {
 		field  string
 	}{
 		{name: "valid", change: func(*GoodsReceipt) {}},
-		{name: "free line", change: func(r *GoodsReceipt) { r.Lines[0].TotalAmount = amount("0") }},
 		{name: "no supplier", change: func(r *GoodsReceipt) { r.SupplierID = uuid.Nil }, code: "SUPPLIER_REQUIRED"},
 		{name: "no request id", change: func(r *GoodsReceipt) { r.ClientRequestID = uuid.Nil },
 			code: "VALIDATION_FAILED", field: "clientRequestId"},
@@ -54,10 +53,6 @@ func TestGoodsReceipt_Validate(t *testing.T) {
 			code: "VALIDATION_FAILED", field: "lines[0].quantity"},
 		{name: "five decimals", change: func(r *GoodsReceipt) { r.Lines[0].Quantity = quantity("1.00001") },
 			code: "VALIDATION_FAILED", field: "lines[0].quantity"},
-		{name: "negative total", change: func(r *GoodsReceipt) { r.Lines[0].TotalAmount = amount("-1") },
-			code: "VALIDATION_FAILED", field: "lines[0].totalAmount"},
-		{name: "three decimals", change: func(r *GoodsReceipt) { r.Lines[0].TotalAmount = amount("1.001") },
-			code: "VALIDATION_FAILED", field: "lines[0].totalAmount"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -79,6 +74,25 @@ func TestGoodsReceipt_NormalizedTrimsWithoutChangingTheOriginal(t *testing.T) {
 	}
 	if receipt.Lines[0].BatchNumber != " B-001 " {
 		t.Fatal("the original line was changed")
+	}
+}
+
+func TestGoodsReceipt_PriceUsesTheRateOfEachProduct(t *testing.T) {
+	receipt := validReceipt()
+	receipt.TaxMode = TaxExcluded
+	taxed := receipt.Lines[0]
+	taxed.ProductID, taxed.DiscountType = uuid.New(), DiscountPercent
+	receipt.Lines[0].DiscountType = DiscountPercent
+	receipt.Lines = append(receipt.Lines, taxed)
+
+	got, err := receipt.Price(map[uuid.UUID]TaxRule{
+		taxed.ProductID: {ID: uuid.New(), RatePercent: decimal.NewFromInt(11)},
+	})
+	if err != nil {
+		t.Fatalf("price: %v", err)
+	}
+	if s := summary(got); s != "150000/0/0/150000 150000/0/16500/166500 300000/0/16500/316500" {
+		t.Errorf("pricing = %s", s)
 	}
 }
 
@@ -104,7 +118,7 @@ func TestConvertLines(t *testing.T) {
 	product, box, strip := uuid.New(), uuid.New(), uuid.New()
 	products := map[uuid.UUID]bool{product: true}
 	factors := map[UnitKey]int{{ProductID: product, UnitID: box}: 100}
-	line := ReceiptLine{ProductID: product, UnitID: box, Quantity: quantity("2.5"), TotalAmount: amount("1")}
+	line := ReceiptLine{ProductID: product, UnitID: box, Quantity: quantity("2.5")}
 
 	got, err := ConvertLines([]ReceiptLine{line}, products, factors)
 	if err != nil {

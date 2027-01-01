@@ -113,7 +113,7 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	expiry := time.Now().AddDate(2, 0, 0).Format(time.DateOnly)
 	body := func(request uuid.UUID, batch string) string {
 		return fmt.Sprintf(`{"clientRequestId":%q,"supplierId":%q,"supplierReference":"SJ-9",
-			"lines":[{"productId":%q,"unitId":%q,"quantity":"3","totalAmount":"1000.50",
+			"taxMode":"excluded","lines":[{"productId":%q,"unitId":%q,"quantity":"3","unitPrice":"333.50",
 			"batchNumber":%q,"expiryDate":%q}]}`, request, supplier, product, unit, batch, expiry)
 	}
 	wantError := func(status int, got map[string]any, wantStatus int, code string) {
@@ -133,6 +133,15 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 		t.Errorf("details = %v, want the batch number of the first line", got["details"])
 	}
 
+	preview := fmt.Sprintf(`{"taxMode":"excluded","lines":[{"productId":%q,"quantity":"3","unitPrice":"333.50",
+		"discountType":"amount","discountValue":"0.50"}]}`, product)
+	status, got = a.call(http.MethodPost, path+"/preview", admin, preview)
+	if status != http.StatusOK || got["totalAmount"] != "1000.00" || got["subtotalAmount"] != "1000.00" {
+		t.Errorf("preview = %d %v", status, got)
+	}
+	status, got = a.call(http.MethodPost, path+"/preview", readOnly, preview)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+
 	request := uuid.New()
 	status, created := a.call(http.MethodPost, path, admin, body(request, "B-1"))
 	if status != http.StatusCreated || created["totalAmount"] != "1000.50" {
@@ -150,7 +159,7 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	line := detail["lines"].([]any)[0].(map[string]any)
 	for field, want := range map[string]any{
 		"productCode": "OBT-0600", "unitName": "Dus Uji", "baseUnitName": "Dus Uji",
-		"quantity": "3.0000", "baseQuantity": "3.0000", "batchNumber": "B-1", "expiryDate": expiry,
+		"quantity": "3.0000", "baseQuantity": "3.0000", "unitPrice": "333.50", "batchNumber": "B-1", "expiryDate": expiry,
 	} {
 		if line[field] != want {
 			t.Errorf("line %s = %v, want %v", field, line[field], want)

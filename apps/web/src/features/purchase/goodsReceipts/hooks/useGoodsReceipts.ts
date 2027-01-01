@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import type { ReceiveGoodsRequest } from "@/shared/api/types";
+import type { PreviewGoodsReceiptRequest, ReceiveGoodsRequest } from "@/shared/api/types";
 import { api, unwrap } from "@/shared/apiClient";
 import { historyKeys } from "@/shared/history/useEntityHistory";
 
@@ -74,4 +74,25 @@ export function useReceiveGoods() {
       void queryClient.invalidateQueries({ queryKey: historyKeys.all });
     },
   });
+}
+
+const previewReceipt = async (body: PreviewGoodsReceiptRequest) =>
+  unwrap(await api.POST("/api/v1/purchase/goods-receipts/preview", { body }));
+
+/**
+ * useReceiptPreview asks the server for the amounts of the receipt being typed.
+ * `request` is the JSON of the request, or empty while a line is incomplete.
+ */
+export function useReceiptPreview(request: string) {
+  return useQuery({
+    queryKey: [...goodsReceiptKeys.all, "preview", request],
+    queryFn: () => previewReceipt(JSON.parse(request) as PreviewGoodsReceiptRequest),
+    enabled: request !== "",
+    retry: false,
+  });
+}
+
+/** usePreviewNow computes the amounts of exactly what is about to be saved. */
+export function usePreviewNow() {
+  return useMutation({ mutationFn: previewReceipt });
 }

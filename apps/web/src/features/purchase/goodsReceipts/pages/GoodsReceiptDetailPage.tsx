@@ -22,6 +22,12 @@ import {
 
 import { useGoodsReceipt } from "../hooks/useGoodsReceipts";
 
+const TAX_MODES = {
+  excluded: "Belum termasuk PPN",
+  included: "Sudah termasuk PPN",
+  none: "Tanpa PPN",
+};
+
 const back = { to: PATHS.purchase.goodsReceipts.list, label: "Penerimaan barang" };
 
 /** GoodsReceiptDetailPage shows a posted receipt. It never changes. */
@@ -53,9 +59,7 @@ export function GoodsReceiptDetailPage() {
             <DataItem label="Tanggal">{formatDate(data.receiptDate)}</DataItem>
             <DataItem label="Pemasok">{data.supplier.name}</DataItem>
             <DataItem label="No. surat jalan/faktur">{data.supplierReference ?? EMPTY_PLACEHOLDER}</DataItem>
-            <DataItem label="Total" valueClassName="tabular-nums">
-              {formatMoney(data.totalAmount)}
-            </DataItem>
+            <DataItem label="Harga di faktur">{TAX_MODES[data.taxMode]}</DataItem>
             <DataItem label="Dibuat oleh">{data.createdBy?.displayName ?? "Sistem"}</DataItem>
             <DataItem label="Waktu simpan">{formatDateTime(data.createdAt)}</DataItem>
           </DataList>
@@ -73,9 +77,10 @@ export function GoodsReceiptDetailPage() {
                 <NumberHeaderCell />
                 <TableHeaderCell>Produk</TableHeaderCell>
                 <TableHeaderCell className="text-right">Jumlah</TableHeaderCell>
-                <TableHeaderCell className="text-right">Masuk stok</TableHeaderCell>
-                <TableHeaderCell>Nomor batch</TableHeaderCell>
-                <TableHeaderCell>Kedaluwarsa</TableHeaderCell>
+                <TableHeaderCell>Batch / kedaluwarsa</TableHeaderCell>
+                <TableHeaderCell className="text-right">Harga/satuan</TableHeaderCell>
+                <TableHeaderCell className="text-right">Diskon</TableHeaderCell>
+                <TableHeaderCell className="text-right">PPN</TableHeaderCell>
                 <TableHeaderCell className="text-right">Total harga</TableHeaderCell>
               </TableRow>
             </TableHead>
@@ -88,18 +93,45 @@ export function GoodsReceiptDetailPage() {
                     <span className="block text-xs text-ink-muted">{line.productCode}</span>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatDecimalString(line.quantity)} {line.unitName}
+                    <span className="block">
+                      {formatDecimalString(line.quantity)} {line.unitName}
+                    </span>
+                    {line.conversionFactor > 1 && (
+                      <span className="block text-xs text-ink-muted">
+                        {formatDecimalString(line.baseQuantity)} {line.baseUnitName}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <span className="block">{line.batchNumber ?? EMPTY_PLACEHOLDER}</span>
+                    {line.expiryDate && (
+                      <span className="block text-xs text-ink-muted">{formatDate(line.expiryDate)}</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {formatDecimalString(line.baseQuantity)} {line.baseUnitName}
+                    {line.unitPrice ? formatMoney(line.unitPrice) : EMPTY_PLACEHOLDER}
                   </TableCell>
-                  <TableCell>{line.batchNumber ?? EMPTY_PLACEHOLDER}</TableCell>
-                  <TableCell>{formatDate(line.expiryDate)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatMoney(line.discountAmount)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatMoney(line.taxAmount)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatMoney(line.totalAmount)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          <dl className="ml-auto max-w-xs space-y-1 p-4 text-sm tabular-nums">
+            {(
+              [
+                ["Subtotal", data.subtotalAmount],
+                ["PPN", data.taxAmount],
+                ["Total", data.totalAmount],
+              ] as const
+            ).map(([name, value]) => (
+              <div key={name} className="flex justify-between gap-3 last:font-semibold">
+                <dt>{name}</dt>
+                <dd>{formatMoney(value)}</dd>
+              </div>
+            ))}
+          </dl>
         </CardContent>
       </Card>
     </div>

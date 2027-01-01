@@ -84,11 +84,12 @@ func (f fixture) query(t *testing.T, sql string) (got string) {
 	return got
 }
 
-func line(product, unit uuid.UUID, quantity, total, batch, expiry string) domain.ReceiptLine {
+func line(product, unit uuid.UUID, quantity, price, batch, expiry string) domain.ReceiptLine {
 	l := domain.ReceiptLine{
 		ProductID: product, UnitID: unit, BatchNumber: batch,
-		Quantity:    money.Quantity{Decimal: decimal.RequireFromString(quantity)},
-		TotalAmount: money.Money{Decimal: decimal.RequireFromString(total)},
+		Quantity:     money.Quantity{Decimal: decimal.RequireFromString(quantity)},
+		UnitPrice:    money.Money{Decimal: decimal.RequireFromString(price)},
+		DiscountType: domain.DiscountPercent,
 	}
 	if expiry != "" {
 		date, err := time.Parse(time.DateOnly, expiry)
@@ -102,10 +103,10 @@ func line(product, unit uuid.UUID, quantity, total, batch, expiry string) domain
 
 func (f fixture) receipt() domain.GoodsReceipt {
 	return domain.GoodsReceipt{
-		SupplierID: f.supplier, SupplierReference: " SJ-001 ", ClientRequestID: uuid.New(),
+		SupplierID: f.supplier, SupplierReference: " SJ-001 ", ClientRequestID: uuid.New(), TaxMode: domain.TaxExcluded,
 		Lines: []domain.ReceiptLine{
-			line(f.productA, f.box, "2", "150000", "B-001", "2028-03-31"),
-			line(f.productB, f.str, "5", "60000", " K-7 ", "2028-06-30"),
+			line(f.productA, f.box, "2", "75000", "B-001", "2028-03-31"),
+			line(f.productB, f.str, "5", "12000", " K-7 ", "2028-06-30"),
 		},
 	}
 }
@@ -171,6 +172,47 @@ func TestReceiveGoods_PostsReceiptStockAndPayableJournal(t *testing.T) {
 	second, err := f.receive(f.receipt())
 	if err != nil || second.DocumentNumber != "PB/2027/01/00002" {
 		t.Fatalf("second receipt = %+v, %v", second, err)
+	}
+}
+
+func TestReceiveGoods_AddsPPNOfTheProductToTheCost(t *testing.T) {
+	f := newFixture(t)
+	rule := uuid.New()
+	f.exec(t, `INSERT INTO ms_tax_rules (id, name, rate_percent) VALUES ($1, 'PPN Uji', 11)`, rule)
+	f.exec(t, `UPDATE ms_products SET tax_rule_id = $1 WHERE id = $2`, rule, f.productA)
+	// Every product has a smallest unit; the read of a receipt names it.
+	f.exec(t, `INSERT INTO ms_product_units (id, product_id, unit_id, conversion_factor, selling_price_amount)
+		VALUES (gen_random_uuid(), $1, $2, 1, 0)`, f.productA, f.str)
+
+	// 2 boxes at 500,000 less 5% plus PPN, corrected by Rp 1 to the invoice.
+	receipt := f.receipt()
+	receipt.Lines = []domain.ReceiptLine{line(f.productA, f.box, "2", "500000", "B-001", "2028-03-31")}
+	receipt.Lines[0].DiscountValue = decimal.NewFromInt(5)
+	corrected := money.Money{Decimal: decimal.NewFromInt(104501)}
+	receipt.TaxAmount = &corrected
+	received, err := f.receive(receipt)
+	if err != nil {
+		t.Fatalf("receive: %v", err)
+	}
+
+	got := f.query(t, `SELECT concat_ws(' ', r.tax_mode, l.unit_price_amount, l.discount_amount,
+		l.tax_rate_percent, l.tax_amount, l.total_amount, b.batch_unit_cost,
+		(SELECT sum(debit_amount) FROM account_journal_lines))
+		FROM purchase_goods_receipts r
+		JOIN purchase_goods_receipt_lines l ON l.goods_receipt_id = r.id
+		JOIN stock_batches b ON b.id = l.batch_id`)
+	want := "excluded 500000.00 50000.00 11.00 104501.00 1054501.00 5272.505000 1054501.00"
+	if got != want {
+		t.Errorf("stored = %s, want %s", got, want)
+	}
+	record, err := f.service.GetGoodsReceipt(context.Background(), ids.DefaultCompanyID, received.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	sums := record.SubtotalAmount.String() + " " + record.DiscountAmount.String() + " " +
+		record.TaxAmount.String() + " " + record.TotalAmount.String()
+	if sums != "950000 50000 104501 1054501" || record.TaxMode != domain.TaxExcluded {
+		t.Errorf("record = %s %s", record.TaxMode, sums)
 	}
 }
 

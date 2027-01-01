@@ -248,6 +248,10 @@ func (h *apiHandler) ReceiveGoods(ctx context.Context, request gen.ReceiveGoodsR
 	return h.purchase.ReceiveGoods(ctx, request)
 }
 
+func (h *apiHandler) PreviewGoodsReceipt(ctx context.Context, request gen.PreviewGoodsReceiptRequestObject) (gen.PreviewGoodsReceiptResponseObject, error) {
+	return h.purchase.PreviewGoodsReceipt(ctx, request)
+}
+
 func (h *apiHandler) GetGoodsReceipt(ctx context.Context, request gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
 	return h.purchase.GetGoodsReceipt(ctx, request)
 }

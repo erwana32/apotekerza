@@ -28,6 +28,15 @@ Decided by the developer on 2027-01-01.
 - Spaces around the supplier reference and batch numbers are removed. Batch number, expiry date, and expired batches are checked by `inventory.Receive` (`docs/modules/inventory.md`).
 - A line can only be added in the transaction that posted its receipt (`purchase_goods_receipt_lines_same_transaction`).
 
+### Prices, discount, and PPN
+
+Decided by the developer on 2027-01-01, following the reference system. `ReceiveGoods` takes `taxMode`, an optional corrected `taxAmount`, and per line `unitPrice`, `discountType`, and `discountValue`; the service computes the rest (`PriceReceipt`) and never takes a total or a rate from the client. The receipt answers with `subtotalAmount` (without PPN), `discountAmount`, `taxAmount`, and `totalAmount`. Every new line must have a unit price (the database enforces it); lines saved earlier have none. `PreviewGoodsReceipt` (permission `purchase.receipt.write`) runs the same calculation for the screen and writes nothing.
+
+- Per line, rounded to 2 decimals half up: gross = quantity × unit price; discount = a percentage of the gross, or rupiah off the line; net = gross − discount.
+- PPN at the rate of the product's tax rule (no rule, no PPN). `excluded`: PPN = net × rate, total = net + PPN. `included`: PPN = net × rate ÷ (100 + rate), total = net. `none`: no PPN.
+- The PPN of the receipt may be corrected to match the supplier's invoice by **at most Rp 100**. The difference is shared by the taxed lines in proportion, and what rounding leaves goes to the largest.
+- The total of a line, PPN included, becomes the cost of the stock and the payable (the pharmacy is assumed not to be a PKP: `Needs APJ confirmation` and an accountant).
+
 ### Posting
 
 `ReceiveGoods` does all of this in one transaction, so everything is written or nothing:
@@ -54,6 +63,7 @@ Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCAT
 | `supplier_id` | A contact |
 | `supplier_reference` | Optional delivery note or invoice number of the supplier, trimmed, 1 to 50 characters |
 | `client_request_id` | Unique per company, so a repeated request cannot receive twice |
+| `tax_mode` | How the typed prices relate to PPN: `excluded`, `included`, or `none`; `none` for receipts saved before prices were recorded |
 | `created_at`, `created_by` | When and who; an empty actor means the system |
 
 #### `purchase_goods_receipt_lines`
@@ -66,7 +76,12 @@ Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCAT
 | `conversion_factor` | Whole number of smallest units in that unit, at least 1, copied at receipt time |
 | `quantity` | In the entered unit, above zero |
 | `base_quantity` | In the smallest unit; always `quantity × conversion_factor` |
-| `total_amount` | `numeric(18,2)`, never negative |
+| `total_amount` | `numeric(18,2)`, never negative: what is owed for the line, PPN included. With a unit price it equals quantity × price (2 decimals) less the discount, plus the PPN when the price excluded it |
+| `unit_price_amount` | Price of one entered unit, never negative; empty on lines saved before it was recorded |
+| `discount_type`, `discount_value` | What was typed: `percent` (0 to 100) or `amount` (rupiah off the whole line, an assumption: the reference system's rupiah discount was not tried) |
+| `discount_amount` | The discount in rupiah, never above quantity × price |
+| `tax_rule_id`, `tax_rate_percent` | The product's tax rule and its rate at receipt time; no rule means no PPN |
+| `tax_amount` | The PPN of the line, never above the total |
 | `batch_id` | The batch this line created, of the same company and product; one batch per line. Batch number and expiry date are read from it |
 
 #### `purchase_goods_receipt_sequences`
@@ -110,6 +125,7 @@ All under `/api/v1/purchase`. Prompt 2.3.
 | `GET /goods-receipts` | `ListGoodsReceipts` | `purchase.receipt.read` |
 | `POST /goods-receipts` | `ReceiveGoods` | `purchase.receipt.write` |
 | `GET /goods-receipts/{goodsReceiptId}` | `GetGoodsReceipt` | `purchase.receipt.read` |
+| `POST /goods-receipts/preview` | `PreviewGoodsReceipt` | `purchase.receipt.write` |
 
 - `ReceiveGoods` answers 201 with the new receipt. A repeated `clientRequestId` answers 200 with the first receipt and ignores the new body.
 - The list is newest first, paged with `limit` and `cursor`, with a search on document number, supplier reference, and supplier name, and a `supplierId` filter.
@@ -121,8 +137,8 @@ In `apps/web/src/features/purchase/`, under the sidebar group "Pembelian".
 | Screen | Route | Permission | Notes |
 |---|---|---|---|
 | Penerimaan barang (list) | `/purchase/goods-receipts` | `purchase.receipt.read` | Newest first, server search (number, supplier, reference), supplier filter (only with `ms.contact.read`), pager, CSV export of the loaded rows, print. No sorting |
-| Penerimaan barang baru | `/purchase/goods-receipts/new` | `purchase.receipt.write` (also `ms.contact.read` and `ms.product.read` for the pickers) | Active suppliers; products are added through a search dialog. A line has a unit (chosen by the user when there are several), a quantity, and a total price, with a preview of the stock and the price per unit. Batch number and expiry date appear only for a batch-tracked product. Saving asks for confirmation, then opens the detail. One `clientRequestId` per form; a replayed answer is said so |
-| Detail penerimaan barang | `/purchase/goods-receipts/:goodsReceiptId` | `purchase.receipt.read` | Read-only header and lines. History arrives in Prompt 2.6 |
+| Penerimaan barang baru | `/purchase/goods-receipts/new` | `purchase.receipt.write` (also `ms.contact.read` and `ms.product.read` for the pickers) | Active suppliers and the price mode ("Belum termasuk PPN" at first). Lines are invoice-like rows (boxes below 768 px): batch, expiry date, quantity, unit, price per unit, discount (% or Rp), line total. A product is searched in the field under the rows (arrows and Enter); Enter moves to the next field. The amounts and the summary come from `PreviewGoodsReceipt`; "PPN di faktur" corrects the PPN. Saving computes once more, asks for confirmation with that total, then opens the detail. One `clientRequestId` per form; a replayed answer is said so |
+| Detail penerimaan barang | `/purchase/goods-receipts/:goodsReceiptId` | `purchase.receipt.read` | Read-only header, lines (price, discount, PPN, amount), and subtotal, discount, PPN, total. Older receipts show no unit price. History arrives in Prompt 2.6 |
 
 ## Permissions
 

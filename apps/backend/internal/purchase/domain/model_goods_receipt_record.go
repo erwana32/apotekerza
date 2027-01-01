@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/platform/money"
 )
@@ -20,9 +21,15 @@ type ReceiptRecord struct {
 	SupplierName      string
 	SupplierReference *string
 	TotalAmount       money.Money
-	CreatedAt         time.Time
-	CreatedBy         *UserRef
-	Lines             []ReceiptRecordLine
+	// TaxMode and the three sums below are empty in a list. SubtotalAmount is
+	// the total without PPN.
+	TaxMode        TaxMode
+	SubtotalAmount money.Money
+	DiscountAmount money.Money
+	TaxAmount      money.Money
+	CreatedAt      time.Time
+	CreatedBy      *UserRef
+	Lines          []ReceiptRecordLine
 }
 
 // ReceiptRecordLine is one line of a posted receipt with the names a screen
@@ -38,9 +45,16 @@ type ReceiptRecordLine struct {
 	Quantity         money.Quantity
 	BaseQuantity     money.Quantity
 	BaseUnitName     string
-	TotalAmount      money.Money
-	BatchNumber      *string
-	ExpiryDate       *time.Time
+	// UnitPrice is nil on lines saved before prices were recorded.
+	UnitPrice      *money.Money
+	DiscountType   DiscountType
+	DiscountValue  decimal.Decimal
+	DiscountAmount money.Money
+	TaxRatePercent decimal.Decimal
+	TaxAmount      money.Money
+	TotalAmount    money.Money
+	BatchNumber    *string
+	ExpiryDate     *time.Time
 }
 
 // UserRef is who created a document.

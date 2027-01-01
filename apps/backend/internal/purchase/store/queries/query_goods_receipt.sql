@@ -9,10 +9,12 @@ SELECT name, is_supplier, is_active FROM ms_contacts WHERE id = sqlc.arg(id);
 -- The same lock inventory.Receive takes, taken before the units are read: the
 -- smallest unit cannot change under a first receipt. In id order, so two
 -- movements cannot deadlock here.
-SELECT id FROM ms_products
-WHERE id = ANY(sqlc.arg(product_ids)::uuid[])
-ORDER BY id
-FOR SHARE;
+SELECT p.id, p.tax_rule_id, coalesce(t.rate_percent, 0)::numeric(5,2) AS tax_rate_percent
+FROM ms_products p
+LEFT JOIN ms_tax_rules t ON t.id = p.tax_rule_id
+WHERE p.id = ANY(sqlc.arg(product_ids)::uuid[])
+ORDER BY p.id
+FOR SHARE OF p;
 
 -- name: ListProductUnits :many
 SELECT product_id, unit_id, conversion_factor FROM ms_product_units
@@ -28,20 +30,24 @@ RETURNING last_number;
 -- name: InsertGoodsReceipt :exec
 INSERT INTO purchase_goods_receipts
     (id, company_id, document_number, receipt_date, supplier_id, supplier_reference,
-     client_request_id, created_by)
+     client_request_id, created_by, tax_mode)
 VALUES
     (sqlc.arg(id), sqlc.arg(company_id), sqlc.arg(document_number), sqlc.arg(receipt_date),
      sqlc.arg(supplier_id), sqlc.narg(supplier_reference), sqlc.arg(client_request_id),
-     sqlc.narg(created_by));
+     sqlc.narg(created_by), sqlc.arg(tax_mode));
 
 -- name: InsertGoodsReceiptLine :exec
 INSERT INTO purchase_goods_receipt_lines
     (id, company_id, goods_receipt_id, line_no, product_id, unit_id, conversion_factor,
-     quantity, base_quantity, total_amount, batch_id)
+     quantity, base_quantity, total_amount, batch_id, unit_price_amount, discount_type,
+     discount_value, discount_amount, tax_rule_id, tax_rate_percent, tax_amount)
 VALUES
     (sqlc.arg(id), sqlc.arg(company_id), sqlc.arg(goods_receipt_id), sqlc.arg(line_no),
      sqlc.arg(product_id), sqlc.arg(unit_id), sqlc.arg(conversion_factor), sqlc.arg(quantity),
-     sqlc.arg(base_quantity), sqlc.arg(total_amount), sqlc.arg(batch_id));
+     sqlc.arg(base_quantity), sqlc.arg(total_amount), sqlc.arg(batch_id),
+     sqlc.arg(unit_price_amount)::numeric, sqlc.arg(discount_type), sqlc.arg(discount_value),
+     sqlc.arg(discount_amount), sqlc.narg(tax_rule_id), sqlc.arg(tax_rate_percent),
+     sqlc.arg(tax_amount));
 
 -- name: ListGoodsReceipts :many
 -- Newest first: ids are UUIDv7, so id order is creation order. Pass the last id
@@ -65,7 +71,8 @@ LIMIT sqlc.arg('page_size')::int;
 
 -- name: GetGoodsReceiptByID :one
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
-       r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name
+       r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
+       u.display_name AS created_by_name
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
@@ -74,7 +81,10 @@ WHERE r.id = sqlc.arg(id) AND r.company_id = sqlc.arg(company_id);
 -- name: ListGoodsReceiptLines :many
 SELECT l.line_no, l.product_id, p.code AS product_code, p.name AS product_name,
        l.unit_id, unit.name AS unit_name, l.conversion_factor, l.quantity, l.base_quantity,
-       base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date
+       base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date,
+       (l.unit_price_amount IS NOT NULL)::boolean AS has_unit_price,
+       coalesce(l.unit_price_amount, 0)::numeric(18,2) AS unit_price, l.discount_type, l.discount_value, l.discount_amount,
+       l.tax_rate_percent, l.tax_amount
 FROM purchase_goods_receipt_lines l
 JOIN ms_products p ON p.id = l.product_id
 JOIN ms_units unit ON unit.id = l.unit_id
