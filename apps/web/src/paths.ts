@@ -25,6 +25,13 @@ export const PATHS = {
       edit: (accessGroupId: string) => `/identity/access-groups/${accessGroupId}/edit`,
     },
   },
+  purchase: {
+    goodsReceipts: {
+      list: "/purchase/goods-receipts",
+      create: "/purchase/goods-receipts/new",
+      detail: (goodsReceiptId: string) => `/purchase/goods-receipts/${goodsReceiptId}`,
+    },
+  },
   masterdata: {
     products: {
       list: "/masterdata/products",

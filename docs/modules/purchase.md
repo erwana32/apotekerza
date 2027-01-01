@@ -2,7 +2,7 @@
 
 Purchase orders (SP, per type), goods receipt, supplier invoices, returns, and supplier payments.
 
-- **Status:** In progress (Prompt 2.3: goods receipt only; the API works; there is no screen yet)
+- **Status:** In progress (Prompt 2.3: goods receipt only; the API and the list, new, and detail screens work)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `purchase_` (one schema, ADR-0001)
 
@@ -113,6 +113,16 @@ All under `/api/v1/purchase`. Prompt 2.3.
 
 - `ReceiveGoods` answers 201 with the new receipt. A repeated `clientRequestId` answers 200 with the first receipt and ignores the new body.
 - The list is newest first, paged with `limit` and `cursor`, with a search on document number, supplier reference, and supplier name, and a `supplierId` filter.
+
+## Screens
+
+In `apps/web/src/features/purchase/`, under the sidebar group "Pembelian".
+
+| Screen | Route | Permission | Notes |
+|---|---|---|---|
+| Penerimaan barang (list) | `/purchase/goods-receipts` | `purchase.receipt.read` | Newest first, server search (number, supplier, reference), supplier filter (only with `ms.contact.read`), pager, CSV export of the loaded rows, print. No sorting |
+| Penerimaan barang baru | `/purchase/goods-receipts/new` | `purchase.receipt.write` (also `ms.contact.read` and `ms.product.read` for the pickers) | Active suppliers; products are added through a search dialog. A line has a unit (chosen by the user when there are several), a quantity, and a total price, with a preview of the stock and the price per unit. Batch number and expiry date appear only for a batch-tracked product. Saving asks for confirmation, then opens the detail. One `clientRequestId` per form; a replayed answer is said so |
+| Detail penerimaan barang | `/purchase/goods-receipts/:goodsReceiptId` | `purchase.receipt.read` | Read-only header and lines. History arrives in Prompt 2.6 |
 
 ## Permissions
 
