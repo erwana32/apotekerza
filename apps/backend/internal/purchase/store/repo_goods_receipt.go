@@ -1,0 +1,154 @@
+// Package store is the data access of the purchase module.
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/shopspring/decimal"
+
+	"github.com/erwana32/apotekerza/internal/platform/money"
+	"github.com/erwana32/apotekerza/internal/purchase/domain"
+	"github.com/erwana32/apotekerza/internal/purchase/store/gen"
+)
+
+// requestIDKey is the unique constraint that stops a repeated request.
+const requestIDKey = "purchase_goods_receipts_company_id_client_request_id_key"
+
+// ErrRequestAlreadyPosted is returned when another transaction posted the same
+// client request first.
+var ErrRequestAlreadyPosted = errors.New("store: the request is already posted")
+
+// Queries wraps the sqlc code of the module.
+type Queries struct{ *gen.Queries }
+
+// New returns the queries on db.
+func New(db gen.DBTX) *Queries { return &Queries{gen.New(db)} }
+
+// PostedRequest returns the receipt a client request posted, if any.
+func (q *Queries) PostedRequest(ctx context.Context, companyID, requestID uuid.UUID) (id uuid.UUID, number string, found bool, err error) {
+	row, err := q.GetGoodsReceiptByRequestID(ctx, gen.GetGoodsReceiptByRequestIDParams{
+		CompanyID: companyID, ClientRequestID: requestID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, "", false, nil
+	}
+	if err != nil {
+		return uuid.Nil, "", false, fmt.Errorf("store: get goods receipt by request: %w", err)
+	}
+	return row.ID, row.DocumentNumber, true, nil
+}
+
+// Supplier returns the contact and its name, or nil when there is none.
+func (q *Queries) Supplier(ctx context.Context, contactID uuid.UUID) (*domain.Supplier, string, error) {
+	row, err := q.GetSupplierByID(ctx, contactID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, "", nil
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("store: get supplier: %w", err)
+	}
+	return &domain.Supplier{IsSupplier: row.IsSupplier, IsActive: row.IsActive}, row.Name, nil
+}
+
+// Units locks the products and returns which exist and the factor of each of
+// their units. The lock lasts until the transaction ends.
+func (q *Queries) Units(ctx context.Context, productIDs []uuid.UUID) (map[uuid.UUID]bool, map[domain.UnitKey]int, error) {
+	locked, err := q.LockProducts(ctx, productIDs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: lock products: %w", err)
+	}
+	products := make(map[uuid.UUID]bool, len(locked))
+	for _, id := range locked {
+		products[id] = true
+	}
+	rows, err := q.ListProductUnits(ctx, productIDs)
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: list product units: %w", err)
+	}
+	factors := make(map[domain.UnitKey]int, len(rows))
+	for _, row := range rows {
+		factors[domain.UnitKey{ProductID: row.ProductID, UnitID: row.UnitID}] = int(row.ConversionFactor)
+	}
+	return products, factors, nil
+}
+
+// InsertReceipt inserts a header. A client request posted meanwhile is
+// ErrRequestAlreadyPosted.
+func (q *Queries) InsertReceipt(ctx context.Context, params gen.InsertGoodsReceiptParams) error {
+	err := q.InsertGoodsReceipt(ctx, params)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == requestIDKey {
+		return ErrRequestAlreadyPosted
+	}
+	if err != nil {
+		return fmt.Errorf("store: insert goods receipt: %w", err)
+	}
+	return nil
+}
+
+// List returns up to PageSize receipts, newest first, without their lines.
+func (q *Queries) List(ctx context.Context, params gen.ListGoodsReceiptsParams) ([]domain.ReceiptRecord, error) {
+	rows, err := q.ListGoodsReceipts(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("store: list goods receipts: %w", err)
+	}
+	records := make([]domain.ReceiptRecord, len(rows))
+	for i, row := range rows {
+		records[i] = domain.ReceiptRecord{
+			ID: row.ID, DocumentNumber: row.DocumentNumber, Status: row.Status,
+			ReceiptDate: row.ReceiptDate, SupplierID: row.SupplierID, SupplierName: row.SupplierName,
+			SupplierReference: row.SupplierReference, TotalAmount: money.Money{Decimal: row.TotalAmount},
+			CreatedAt: row.CreatedAt, CreatedBy: userRef(row.CreatedBy, row.CreatedByName),
+		}
+	}
+	return records, nil
+}
+
+// Receipt returns one receipt of the company with its lines.
+func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (domain.ReceiptRecord, error) {
+	row, err := q.GetGoodsReceiptByID(ctx, gen.GetGoodsReceiptByIDParams{ID: receiptID, CompanyID: companyID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ReceiptRecord{}, domain.ErrGoodsReceiptNotFound
+	}
+	if err != nil {
+		return domain.ReceiptRecord{}, fmt.Errorf("store: get goods receipt: %w", err)
+	}
+	lines, err := q.ListGoodsReceiptLines(ctx, receiptID)
+	if err != nil {
+		return domain.ReceiptRecord{}, fmt.Errorf("store: list goods receipt lines: %w", err)
+	}
+	record := domain.ReceiptRecord{
+		ID: row.ID, DocumentNumber: row.DocumentNumber, Status: row.Status,
+		ReceiptDate: row.ReceiptDate, SupplierID: row.SupplierID, SupplierName: row.SupplierName,
+		SupplierReference: row.SupplierReference, CreatedAt: row.CreatedAt,
+		CreatedBy: userRef(row.CreatedBy, row.CreatedByName),
+		Lines:     make([]domain.ReceiptRecordLine, len(lines)),
+	}
+	total := decimal.Zero
+	for i, l := range lines {
+		total = total.Add(l.TotalAmount)
+		record.Lines[i] = domain.ReceiptRecordLine{
+			LineNo: int(l.LineNo), ProductID: l.ProductID, ProductCode: l.ProductCode,
+			ProductName: l.ProductName, UnitID: l.UnitID, UnitName: l.UnitName,
+			ConversionFactor: int(l.ConversionFactor),
+			Quantity:         money.Quantity{Decimal: l.Quantity},
+			BaseQuantity:     money.Quantity{Decimal: l.BaseQuantity},
+			BaseUnitName:     l.BaseUnitName, TotalAmount: money.Money{Decimal: l.TotalAmount},
+			BatchNumber: l.BatchNumber, ExpiryDate: l.ExpiryDate,
+		}
+	}
+	record.TotalAmount = money.Money{Decimal: total}
+	return record, nil
+}
+
+func userRef(id *uuid.UUID, name *string) *domain.UserRef {
+	if id == nil || name == nil {
+		return nil
+	}
+	return &domain.UserRef{ID: *id, DisplayName: *name}
+}

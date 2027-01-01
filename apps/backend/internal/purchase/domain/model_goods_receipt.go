@@ -1,0 +1,184 @@
+package domain
+
+import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/erwana32/apotekerza/internal/platform/money"
+)
+
+// MaxReceiptLines bounds one goods receipt, and with it one transaction.
+const MaxReceiptLines = 100
+
+// maxSupplierReferenceLength matches the CHECK on purchase_goods_receipts.
+const maxSupplierReferenceLength = 50
+
+// The names a goods receipt has in the stock book, the journal, and the audit
+// trail.
+const (
+	SourceGoodsReceipt = "goods_receipt"
+	EntityGoodsReceipt = "goods_receipt"
+	ActionCreate       = "create"
+)
+
+// maxJournalDescriptionLength is the limit finance puts on a description.
+const maxJournalDescriptionLength = 200
+
+// jakarta is WIB, which has no daylight saving time.
+var jakarta = time.FixedZone("WIB", 7*60*60)
+
+// GoodsReceipt is a goods receipt as entered, before it is posted.
+type GoodsReceipt struct {
+	SupplierID uuid.UUID
+	// SupplierReference is the supplier's delivery note or invoice number, or
+	// empty.
+	SupplierReference string
+	// ClientRequestID makes a repeated request return the first receipt.
+	ClientRequestID uuid.UUID
+	Lines           []ReceiptLine
+}
+
+// ReceiptLine is one received lot as entered: a quantity in one of the
+// product's units and the price of the whole line. Whether a batch number and
+// expiry date are required is checked by inventory.Receive.
+type ReceiptLine struct {
+	ProductID   uuid.UUID
+	UnitID      uuid.UUID
+	Quantity    money.Quantity
+	TotalAmount money.Money
+	BatchNumber string
+	ExpiryDate  *time.Time
+}
+
+// ConvertedLine is a line with its quantity in the product's smallest unit.
+type ConvertedLine struct {
+	ReceiptLine
+	ConversionFactor int
+	BaseQuantity     money.Quantity
+}
+
+// UnitKey names one unit of one product.
+type UnitKey struct {
+	ProductID, UnitID uuid.UUID
+}
+
+// Supplier is what a receipt needs to know about a contact.
+type Supplier struct {
+	IsSupplier bool
+	IsActive   bool
+}
+
+// Normalized returns the receipt with surrounding spaces removed from the typed
+// texts.
+func (r GoodsReceipt) Normalized() GoodsReceipt {
+	r.SupplierReference = strings.TrimSpace(r.SupplierReference)
+	lines := make([]ReceiptLine, len(r.Lines))
+	for i, line := range r.Lines {
+		line.BatchNumber = strings.TrimSpace(line.BatchNumber)
+		lines[i] = line
+	}
+	r.Lines = lines
+	return r
+}
+
+// Validate checks what needs no database. Values are never rounded: too many
+// decimals are the caller's mistake.
+func (r GoodsReceipt) Validate() error {
+	if r.SupplierID == uuid.Nil {
+		return ErrSupplierRequired
+	}
+	if r.ClientRequestID == uuid.Nil {
+		return ErrValidation("clientRequestId", "is required")
+	}
+	if utf8.RuneCountInString(r.SupplierReference) > maxSupplierReferenceLength {
+		return ErrValidation("supplierReference", "must be at most 50 characters")
+	}
+	if len(r.Lines) == 0 {
+		return ErrValidation("lines", "at least one line is required")
+	}
+	if len(r.Lines) > MaxReceiptLines {
+		return ErrValidation("lines", "at most 100 lines")
+	}
+	for i, line := range r.Lines {
+		switch {
+		case line.ProductID == uuid.Nil:
+			return ErrValidation(lineField(i, "productId"), "is required")
+		case line.UnitID == uuid.Nil:
+			return ErrValidation(lineField(i, "unitId"), "is required")
+		case !line.Quantity.IsPositive():
+			return ErrValidation(lineField(i, "quantity"), "must be above zero")
+		case !line.Quantity.Equal(line.Quantity.Round(money.QuantityScale)):
+			return ErrValidation(lineField(i, "quantity"), "must have at most 4 decimals")
+		case line.TotalAmount.IsNegative():
+			return ErrValidation(lineField(i, "totalAmount"), "must not be negative")
+		case !line.TotalAmount.Equal(line.TotalAmount.Round(money.MoneyScale)):
+			return ErrValidation(lineField(i, "totalAmount"), "must have at most 2 decimals")
+		}
+	}
+	return nil
+}
+
+// CheckSupplier checks the contact of a receipt; nil means there is none.
+func CheckSupplier(supplier *Supplier) error {
+	if supplier == nil || !supplier.IsSupplier || !supplier.IsActive {
+		return ErrSupplierRequired
+	}
+	return nil
+}
+
+// ConvertLines turns each line's quantity into the product's smallest unit.
+// products holds every product of the lines that exists, and factors the
+// conversion factor of each of their units.
+func ConvertLines(lines []ReceiptLine, products map[uuid.UUID]bool, factors map[UnitKey]int) ([]ConvertedLine, error) {
+	converted := make([]ConvertedLine, len(lines))
+	for i, line := range lines {
+		if !products[line.ProductID] {
+			return nil, ErrProductNotFound.withDetail("field", lineField(i, "productId"))
+		}
+		factor := factors[UnitKey{ProductID: line.ProductID, UnitID: line.UnitID}]
+		if factor < 1 {
+			return nil, ErrValidation(lineField(i, "unitId"), "is not a unit of the product")
+		}
+		converted[i] = ConvertedLine{
+			ReceiptLine:      line,
+			ConversionFactor: factor,
+			BaseQuantity:     line.Quantity.MultipliedBy(factor),
+		}
+	}
+	return converted, nil
+}
+
+func lineField(i int, name string) string { return fmt.Sprintf("lines[%d].%s", i, name) }
+
+// ReceiptPeriod is the first day of the month of a receipt date, the key of the
+// number counter.
+func ReceiptPeriod(receiptDate time.Time) time.Time {
+	year, month, _ := receiptDate.Date()
+	return time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
+}
+
+// ReceiptNumber formats a document number, PB/YYYY/MM/NNNNN. A month with more
+// than 99999 receipts gets a longer number, never a shortened one.
+func ReceiptNumber(receiptDate time.Time, sequence int32) string {
+	return fmt.Sprintf("PB/%s/%05d", receiptDate.Format("2006/01"), sequence)
+}
+
+// ReceiptDate is the calendar date of a moment in Asia/Jakarta, as a UTC
+// midnight, which is how dates are stored.
+func ReceiptDate(now time.Time) time.Time {
+	year, month, day := now.In(jakarta).Date()
+	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
+// JournalDescription is the Indonesian text of a receipt's journal.
+func JournalDescription(number, supplierName string) string {
+	text := []rune(fmt.Sprintf("Penerimaan barang %s - %s", number, supplierName))
+	if len(text) > maxJournalDescriptionLength {
+		text = text[:maxJournalDescriptionLength]
+	}
+	return strings.TrimSpace(string(text))
+}

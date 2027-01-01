@@ -614,6 +614,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase/goods-receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List goods receipts
+         * @description One page, newest first. A filter that is absent means no filter.
+         */
+        get: operations["ListGoodsReceipts"];
+        put?: never;
+        /**
+         * Receive goods from a supplier
+         * @description Posts a goods receipt at once: the stock, its batches, and the payable journal are written in one transaction, dated today in Asia/Jakarta. Repeating a clientRequestId returns the first receipt with 200 and ignores the new body.
+         */
+        post: operations["ReceiveGoods"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase/goods-receipts/{goodsReceiptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one goods receipt with its lines */
+        get: operations["GetGoodsReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1168,6 +1209,96 @@ export interface components {
             email?: string;
             isActive: boolean;
         };
+        ReceiveGoodsLine: {
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: uuid
+             * @description One of the product's units
+             */
+            unitId: string;
+            quantity: components["schemas"]["Quantity"];
+            totalAmount: components["schemas"]["Money"];
+            /** @description Required for a batch-tracked product, absent otherwise */
+            batchNumber?: string;
+            /**
+             * Format: date
+             * @description Required for a batch-tracked product, absent otherwise
+             */
+            expiryDate?: string;
+        };
+        ReceiveGoodsRequest: {
+            /** Format: uuid */
+            clientRequestId: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** @description The supplier's delivery note or invoice number */
+            supplierReference?: string;
+            lines: components["schemas"]["ReceiveGoodsLine"][];
+        };
+        GoodsReceiptSupplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        GoodsReceiptSummary: {
+            /** Format: uuid */
+            id: string;
+            /** @example PB/2027/01/00001 */
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            receiptDate: string;
+            supplier: components["schemas"]["GoodsReceiptSupplier"];
+            supplierReference?: string;
+            totalAmount: components["schemas"]["Money"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+        };
+        GoodsReceiptLine: {
+            lineNo: number;
+            /** Format: uuid */
+            productId: string;
+            productCode: string;
+            productName: string;
+            /** Format: uuid */
+            unitId: string;
+            unitName: string;
+            /** @description Smallest units in one unit, as it was when the goods were received */
+            conversionFactor: number;
+            quantity: components["schemas"]["Quantity"];
+            baseQuantity: components["schemas"]["Quantity"];
+            /** @description Name of the product's smallest unit */
+            baseUnitName: string;
+            totalAmount: components["schemas"]["Money"];
+            batchNumber?: string;
+            /** Format: date */
+            expiryDate?: string;
+        };
+        GoodsReceipt: {
+            /** Format: uuid */
+            id: string;
+            /** @example PB/2027/01/00001 */
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            receiptDate: string;
+            supplier: components["schemas"]["GoodsReceiptSupplier"];
+            supplierReference?: string;
+            totalAmount: components["schemas"]["Money"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            lines: components["schemas"]["GoodsReceiptLine"][];
+        };
+        GoodsReceiptList: {
+            items: components["schemas"]["GoodsReceiptSummary"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
+        };
     };
     responses: {
         /** @description The request failed */
@@ -1195,6 +1326,7 @@ export interface components {
         ContactId: string;
         TaxRuleId: string;
         CompanyId: string;
+        GoodsReceiptId: string;
     };
     requestBodies: never;
     headers: never;
@@ -2415,6 +2547,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Company"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ListGoodsReceipts: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Part of the document number, the supplier reference, or the supplier name */
+                search?: string;
+                supplierId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of goods receipts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceiptList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    ReceiveGoods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiveGoodsRequest"];
+            };
+        };
+        responses: {
+            /** @description The receipt that this clientRequestId posted before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            /** @description The posted receipt */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetGoodsReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goodsReceiptId: components["parameters"]["GoodsReceiptId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goods receipt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoodsReceipt"];
                 };
             };
             default: components["responses"]["Error"];

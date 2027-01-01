@@ -265,6 +265,39 @@ type MsWarehouse struct {
 	UpdatedBy pgtype.UUID
 }
 
+type PurchaseGoodsReceipt struct {
+	ID                uuid.UUID
+	CompanyID         uuid.UUID
+	DocumentNumber    string
+	Status            string
+	ReceiptDate       pgtype.Date
+	SupplierID        uuid.UUID
+	SupplierReference *string
+	ClientRequestID   uuid.UUID
+	CreatedAt         time.Time
+	CreatedBy         pgtype.UUID
+}
+
+type PurchaseGoodsReceiptLine struct {
+	ID               uuid.UUID
+	CompanyID        uuid.UUID
+	GoodsReceiptID   uuid.UUID
+	LineNo           int32
+	ProductID        uuid.UUID
+	UnitID           uuid.UUID
+	ConversionFactor int32
+	Quantity         pgtype.Numeric
+	BaseQuantity     pgtype.Numeric
+	TotalAmount      pgtype.Numeric
+	BatchID          uuid.UUID
+}
+
+type PurchaseGoodsReceiptSequence struct {
+	CompanyID  uuid.UUID
+	Period     pgtype.Date
+	LastNumber int32
+}
+
 type StockBatch struct {
 	ID            uuid.UUID
 	CompanyID     uuid.UUID

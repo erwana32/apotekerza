@@ -2,7 +2,7 @@
 
 Purchase orders (SP, per type), goods receipt, supplier invoices, returns, and supplier payments.
 
-- **Status:** Planned
+- **Status:** In progress (Prompt 2.3: goods receipt only; the API works; there is no screen yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `purchase_` (one schema, ADR-0001)
 
@@ -13,6 +13,65 @@ Purchase orders (SP, per type), goods receipt, supplier invoices, returns, and s
 - **Supplier invoice (faktur PBF)** matched to the receipt; payable in `finance`.
 - **Returns** to the supplier create reversing stock movements.
 - **Payments** to suppliers through `finance`.
+
+## Goods receipt (minimal, Prompt 2.3)
+
+Decided by the developer on 2027-01-01.
+
+- Saving a receipt **posts** it: there is no draft. Cancelling is not built yet, so a wrong receipt stays in stock and in the ledger.
+- The price is entered as the **total of each line**; a price per unit is only a preview. Zero is allowed (bonus goods).
+- **PPN on purchases:** the line total is the full amount owed, PPN included, and all of it becomes stock cost. This is an assumption, `Needs APJ confirmation` (and an accountant): it overstates stock cost if the pharmacy is a PKP that credits input VAT, which would need a *PPN Masukan* account.
+- The receipt date is the server's date in Asia/Jakarta.
+- The document number is `PB/YYYY/MM/NNNNN`, per company and month, without gaps.
+- The supplier must be an active contact marked as a supplier; otherwise `SUPPLIER_REQUIRED`.
+- A receipt has 1 to 100 lines. A line names a product, one of that product's units, a quantity above zero (at most 4 decimals), and a total of zero or more (at most 2 decimals). The quantity is stored in the entered unit and in the smallest unit.
+- Spaces around the supplier reference and batch numbers are removed. Batch number, expiry date, and expired batches are checked by `inventory.Receive` (`docs/modules/inventory.md`).
+- A line can only be added in the transaction that posted its receipt (`purchase_goods_receipt_lines_same_transaction`).
+
+### Posting
+
+`ReceiveGoods` does all of this in one transaction, so everything is written or nothing:
+
+1. A `clientRequestId` that already posted a receipt returns that receipt; the new input is ignored. If the same request arrives twice at once, the second one rolls back completely and returns the first.
+2. Check the input and the supplier.
+3. Lock the products (`FOR SHARE`, in id order), then read their unit factors.
+4. Take the next number of the month.
+5. Insert the header, call `inventory.Receive` (batches, movements, and the journal to accounts payable, described "Penerimaan barang <number> - <supplier>"), and insert the lines.
+6. Write one audit entry (entity `goods_receipt`, action `create`: number, supplier name, supplier reference, total).
+
+### Data model
+
+Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`. Before go-live only, `docs/runbooks/reset-trial-data.md` erases them.
+
+#### `purchase_goods_receipts`
+
+| Column | Rule |
+|---|---|
+| `id`, `company_id` | UUIDv7; the company |
+| `document_number` | `PB/YYYY/MM/NNNNN`, unique per company |
+| `status` | Always `posted`; `cancelled` arrives with cancelling |
+| `receipt_date` | Date in Asia/Jakarta |
+| `supplier_id` | A contact |
+| `supplier_reference` | Optional delivery note or invoice number of the supplier, trimmed, 1 to 50 characters |
+| `client_request_id` | Unique per company, so a repeated request cannot receive twice |
+| `created_at`, `created_by` | When and who; an empty actor means the system |
+
+#### `purchase_goods_receipt_lines`
+
+| Column | Rule |
+|---|---|
+| `id`, `company_id`, `goods_receipt_id` | The company must be that of the header |
+| `line_no` | Above zero, unique per receipt |
+| `product_id`, `unit_id` | The product and the unit as entered |
+| `conversion_factor` | Whole number of smallest units in that unit, at least 1, copied at receipt time |
+| `quantity` | In the entered unit, above zero |
+| `base_quantity` | In the smallest unit; always `quantity × conversion_factor` |
+| `total_amount` | `numeric(18,2)`, never negative |
+| `batch_id` | The batch this line created, of the same company and product; one batch per line. Batch number and expiry date are read from it |
+
+#### `purchase_goods_receipt_sequences`
+
+One row per `company_id` and `period` (first day of a month) with `last_number`.
 
 ## SP approval (not in version 1)
 
@@ -42,13 +101,37 @@ Purchase report (by period, supplier, product, order type).
 
 `CreatePurchaseOrder`, `ReceiveGoods`, `RegisterSupplierInvoice`, `ReturnToSupplier`, `ListDefecta`, `AddToDefectaCart`, `SaveDefectaCart`, `ConvertPlanToOrders`.
 
+## Endpoints
+
+All under `/api/v1/purchase`. Prompt 2.3.
+
+| Method and path | `operationId` | Permission |
+|---|---|---|
+| `GET /goods-receipts` | `ListGoodsReceipts` | `purchase.receipt.read` |
+| `POST /goods-receipts` | `ReceiveGoods` | `purchase.receipt.write` |
+| `GET /goods-receipts/{goodsReceiptId}` | `GetGoodsReceipt` | `purchase.receipt.read` |
+
+- `ReceiveGoods` answers 201 with the new receipt. A repeated `clientRequestId` answers 200 with the first receipt and ignores the new body.
+- The list is newest first, paged with `limit` and `cursor`, with a search on document number, supplier reference, and supplier name, and a `supplierId` filter.
+
 ## Permissions
 
 `purchase.order.read|write`, `purchase.receipt.read|write`, `purchase.invoice.read|write`, `purchase.report.read`, `purchase.defecta.read`, `purchase.plan.read|write`.
 
+Granted to Administrator so far: `purchase.receipt.read` and `purchase.receipt.write` (migration `20270101091000_purchase_grant_receipt_permissions.sql`).
+
 ## Error codes
 
-`BATCH_REQUIRED`, `EXPIRY_REQUIRED`, `ORDER_TYPE_INVALID`, `SUPPLIER_REQUIRED`, `PLAN_ALREADY_CONVERTED`.
+| Code | Status | Meaning |
+|---|---|---|
+| `SUPPLIER_REQUIRED` | 422 | No supplier, or the contact is unknown, inactive, or not a supplier. |
+| `PRODUCT_NOT_FOUND` | 404 | A line names a product that does not exist. |
+| `GOODS_RECEIPT_NOT_FOUND` | 404 | The company has no such receipt. |
+| `VALIDATION_FAILED` | 422 | Other invalid input; `details.field` names it. |
+
+A goods receipt also returns the codes of `inventory.Receive`: `BATCH_REQUIRED`, `EXPIRY_REQUIRED`, `BATCH_EXPIRED`, `WAREHOUSE_NOT_FOUND`.
+
+Planned for later phases: `ORDER_TYPE_INVALID`, `PLAN_ALREADY_CONVERTED`.
 
 ## Deferred
 

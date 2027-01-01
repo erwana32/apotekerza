@@ -70,6 +70,8 @@ export const ERROR_MESSAGES = {
 
   // inventory (docs/modules/inventory.md)
   INSUFFICIENT_STOCK: "Stok yang bisa dijual tidak cukup. Kurangi jumlahnya; stok kedaluwarsa tidak ikut dihitung.",
+  SUPPLIER_REQUIRED: "Pilih pemasok yang aktif.",
+  GOODS_RECEIPT_NOT_FOUND: "Penerimaan barang tidak ditemukan. Kembali ke daftar dan pilih lagi.",
   BATCH_REQUIRED: "Nomor batch wajib diisi untuk produk ini.",
   EXPIRY_REQUIRED: "Tanggal kedaluwarsa wajib diisi untuk produk ini.",
   BATCH_EXPIRED: "Batch ini sudah kedaluwarsa dan tidak bisa diterima.",

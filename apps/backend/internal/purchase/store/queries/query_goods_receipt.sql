@@ -1,0 +1,85 @@
+-- name: GetGoodsReceiptByRequestID :one
+SELECT id, document_number FROM purchase_goods_receipts
+WHERE company_id = sqlc.arg(company_id) AND client_request_id = sqlc.arg(client_request_id);
+
+-- name: GetSupplierByID :one
+SELECT name, is_supplier, is_active FROM ms_contacts WHERE id = sqlc.arg(id);
+
+-- name: LockProducts :many
+-- The same lock inventory.Receive takes, taken before the units are read: the
+-- smallest unit cannot change under a first receipt. In id order, so two
+-- movements cannot deadlock here.
+SELECT id FROM ms_products
+WHERE id = ANY(sqlc.arg(product_ids)::uuid[])
+ORDER BY id
+FOR SHARE;
+
+-- name: ListProductUnits :many
+SELECT product_id, unit_id, conversion_factor FROM ms_product_units
+WHERE product_id = ANY(sqlc.arg(product_ids)::uuid[]);
+
+-- name: NextGoodsReceiptNumber :one
+-- The row stays locked until the posting transaction ends, so numbers have no gaps.
+INSERT INTO purchase_goods_receipt_sequences AS s (company_id, period, last_number)
+VALUES (sqlc.arg(company_id), sqlc.arg(period), 1)
+ON CONFLICT (company_id, period) DO UPDATE SET last_number = s.last_number + 1
+RETURNING last_number;
+
+-- name: InsertGoodsReceipt :exec
+INSERT INTO purchase_goods_receipts
+    (id, company_id, document_number, receipt_date, supplier_id, supplier_reference,
+     client_request_id, created_by)
+VALUES
+    (sqlc.arg(id), sqlc.arg(company_id), sqlc.arg(document_number), sqlc.arg(receipt_date),
+     sqlc.arg(supplier_id), sqlc.narg(supplier_reference), sqlc.arg(client_request_id),
+     sqlc.narg(created_by));
+
+-- name: InsertGoodsReceiptLine :exec
+INSERT INTO purchase_goods_receipt_lines
+    (id, company_id, goods_receipt_id, line_no, product_id, unit_id, conversion_factor,
+     quantity, base_quantity, total_amount, batch_id)
+VALUES
+    (sqlc.arg(id), sqlc.arg(company_id), sqlc.arg(goods_receipt_id), sqlc.arg(line_no),
+     sqlc.arg(product_id), sqlc.arg(unit_id), sqlc.arg(conversion_factor), sqlc.arg(quantity),
+     sqlc.arg(base_quantity), sqlc.arg(total_amount), sqlc.arg(batch_id));
+
+-- name: ListGoodsReceipts :many
+-- Newest first: ids are UUIDv7, so id order is creation order. Pass the last id
+-- of the previous page as after_id (NULL on the first page).
+SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
+       r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name,
+       (SELECT coalesce(sum(l.total_amount), 0) FROM purchase_goods_receipt_lines l
+        WHERE l.goods_receipt_id = r.id)::numeric(18,2) AS total_amount
+FROM purchase_goods_receipts r
+JOIN ms_contacts c ON c.id = r.supplier_id
+LEFT JOIN id_users u ON u.id = r.created_by
+WHERE r.company_id = sqlc.arg(company_id)
+  AND (sqlc.narg('search')::text IS NULL
+        OR r.document_number ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR r.supplier_reference ILIKE '%' || sqlc.narg('search')::text || '%'
+        OR c.name ILIKE '%' || sqlc.narg('search')::text || '%')
+  AND (sqlc.narg('supplier_id')::uuid IS NULL OR r.supplier_id = sqlc.narg('supplier_id')::uuid)
+  AND (sqlc.narg('after_id')::uuid IS NULL OR r.id < sqlc.narg('after_id')::uuid)
+ORDER BY r.id DESC
+LIMIT sqlc.arg('page_size')::int;
+
+-- name: GetGoodsReceiptByID :one
+SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
+       r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name
+FROM purchase_goods_receipts r
+JOIN ms_contacts c ON c.id = r.supplier_id
+LEFT JOIN id_users u ON u.id = r.created_by
+WHERE r.id = sqlc.arg(id) AND r.company_id = sqlc.arg(company_id);
+
+-- name: ListGoodsReceiptLines :many
+SELECT l.line_no, l.product_id, p.code AS product_code, p.name AS product_name,
+       l.unit_id, unit.name AS unit_name, l.conversion_factor, l.quantity, l.base_quantity,
+       base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date
+FROM purchase_goods_receipt_lines l
+JOIN ms_products p ON p.id = l.product_id
+JOIN ms_units unit ON unit.id = l.unit_id
+JOIN ms_product_units smallest ON smallest.product_id = l.product_id AND smallest.conversion_factor = 1
+JOIN ms_units base ON base.id = smallest.unit_id
+JOIN stock_batches b ON b.id = l.batch_id
+WHERE l.goods_receipt_id = sqlc.arg(goods_receipt_id)
+ORDER BY l.line_no;
