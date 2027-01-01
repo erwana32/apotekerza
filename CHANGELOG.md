@@ -10,7 +10,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 - The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock (#48).
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
 - "Pembelian > Penerimaan barang": receiving goods from a supplier, laid out like the supplier's invoice, with batch and expiry date, price, discounts, PPN, other costs, cashback, cash or credit with a term, and the warehouse. Stock and the journal are recorded when it is saved (#50).
-- Cancelling a goods receipt, with a required reason: reversing stock movements and a reversing journal, dated the day of the cancellation. Refused when any of its stock has been used. A new permission, `purchase.receipt.cancel`, held by Administrator.
+- Cancelling a goods receipt, with a required reason: reversing stock movements and a reversing journal, dated the day of the cancellation. Refused when any of its stock has been used. A new permission, `purchase.receipt.cancel`, held by Administrator (#52).
 - A default tax rule for new products, in the general settings.
 - A new receipt or product that is not saved is kept as a draft in the browser.
 

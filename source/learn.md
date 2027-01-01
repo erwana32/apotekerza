@@ -952,7 +952,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3) and can be cancelled (Prompt 2.7). Next is Prompt 2.4, the POS sale, in `source/start-setup.md`.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3) and can be cancelled (Prompt 2.7, PR #52). Next is Prompt 2.4, the POS sale, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.
