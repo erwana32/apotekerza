@@ -277,27 +277,40 @@ type PurchaseGoodsReceipt struct {
 	CreatedAt         time.Time
 	CreatedBy         pgtype.UUID
 	TaxMode           string
+	OrderReference    *string
+	InvoiceDate       pgtype.Date
+	WarehouseID       pgtype.UUID
+	Notes             *string
+	PaymentMethod     string
+	TermDays          *int32
+	DueDate           pgtype.Date
+	DiscountType      string
+	DiscountValue     pgtype.Numeric
+	OtherCostAmount   pgtype.Numeric
+	CashbackAmount    pgtype.Numeric
 }
 
 type PurchaseGoodsReceiptLine struct {
-	ID               uuid.UUID
-	CompanyID        uuid.UUID
-	GoodsReceiptID   uuid.UUID
-	LineNo           int32
-	ProductID        uuid.UUID
-	UnitID           uuid.UUID
-	ConversionFactor int32
-	Quantity         pgtype.Numeric
-	BaseQuantity     pgtype.Numeric
-	TotalAmount      pgtype.Numeric
-	BatchID          uuid.UUID
-	UnitPriceAmount  pgtype.Numeric
-	DiscountType     string
-	DiscountValue    pgtype.Numeric
-	DiscountAmount   pgtype.Numeric
-	TaxRuleID        pgtype.UUID
-	TaxRatePercent   pgtype.Numeric
-	TaxAmount        pgtype.Numeric
+	ID                    uuid.UUID
+	CompanyID             uuid.UUID
+	GoodsReceiptID        uuid.UUID
+	LineNo                int32
+	ProductID             uuid.UUID
+	UnitID                uuid.UUID
+	ConversionFactor      int32
+	Quantity              pgtype.Numeric
+	BaseQuantity          pgtype.Numeric
+	TotalAmount           pgtype.Numeric
+	BatchID               uuid.UUID
+	UnitPriceAmount       pgtype.Numeric
+	DiscountType          string
+	DiscountValue         pgtype.Numeric
+	DiscountAmount        pgtype.Numeric
+	TaxRuleID             pgtype.UUID
+	TaxRatePercent        pgtype.Numeric
+	TaxAmount             pgtype.Numeric
+	InvoiceDiscountAmount pgtype.Numeric
+	OtherAmount           pgtype.Numeric
 }
 
 type PurchaseGoodsReceiptSequence struct {

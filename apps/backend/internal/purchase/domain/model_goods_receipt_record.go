@@ -25,11 +25,22 @@ type ReceiptRecord struct {
 	// the total without PPN.
 	TaxMode        TaxMode
 	SubtotalAmount money.Money
-	DiscountAmount money.Money
-	TaxAmount      money.Money
-	CreatedAt      time.Time
-	CreatedBy      *UserRef
-	Lines          []ReceiptRecordLine
+	// The header terms; nil or empty on receipts saved before they were kept.
+	OrderReference        *string
+	InvoiceDate           time.Time
+	WarehouseName         *string
+	Notes                 *string
+	PaymentMethod         PaymentMethod
+	TermDays              *int
+	DueDate               *time.Time
+	InvoiceDiscountAmount money.Money
+	OtherCostAmount       money.Money
+	CashbackAmount        money.Money
+	DiscountAmount        money.Money
+	TaxAmount             money.Money
+	CreatedAt             time.Time
+	CreatedBy             *UserRef
+	Lines                 []ReceiptRecordLine
 }
 
 // ReceiptRecordLine is one line of a posted receipt with the names a screen
@@ -53,6 +64,7 @@ type ReceiptRecordLine struct {
 	TaxRatePercent decimal.Decimal
 	TaxAmount      money.Money
 	TotalAmount    money.Money
+	CostAmount     money.Money
 	BatchNumber    *string
 	ExpiryDate     *time.Time
 }

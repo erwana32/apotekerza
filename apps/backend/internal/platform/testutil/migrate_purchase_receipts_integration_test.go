@@ -141,7 +141,7 @@ func TestGoodsReceipt_EnforcesShape(t *testing.T) {
 	// A negative total also breaks the price checks, and PostgreSQL reports the
 	// first in name order.
 	wantConstraint(t, lines(receiptLine{1, 1, "1", "1", "-1", batch}),
-		"purchase_goods_receipt_lines_discount_amount_range")
+		"purchase_goods_receipt_lines_cost_non_negative")
 	wantConstraint(t, lines(receiptLine{1, 1, "1", "1", "0", newID(t)}),
 		"purchase_goods_receipt_lines_batch_id_fkey")
 

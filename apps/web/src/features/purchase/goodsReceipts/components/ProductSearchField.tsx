@@ -55,8 +55,10 @@ export function ProductSearchField({
   };
 
   return (
-    <div className="max-w-md">
-      <Label htmlFor={id}>Tambah produk</Label>
+    <div className="relative max-w-xs">
+      <Label htmlFor={id} className="md:sr-only">
+        Tambah produk
+      </Label>
       <Input
         id={id}
         className="mt-1"
@@ -66,7 +68,7 @@ export function ProductSearchField({
         aria-activedescendant={open && products[active] ? `${id}-${products[active].id}` : undefined}
         value={search}
         disabled={disabled}
-        placeholder="Ketik nama, SKU, atau barcode"
+        placeholder="Pilih produk (nama, SKU, barcode)"
         autoComplete="off"
         onChange={(event) => {
           setSearch(event.target.value);
@@ -75,7 +77,7 @@ export function ProductSearchField({
         onKeyDown={onKeyDown}
       />
       {open && (
-        <div className="mt-1 rounded-lg border border-line bg-surface">
+        <div className="absolute top-full right-0 left-0 z-20 mt-1 rounded-lg border border-line bg-surface shadow-md">
           {query.isError ? (
             <ListError error={query.error} onRetry={() => void query.refetch()} />
           ) : !ready ? (

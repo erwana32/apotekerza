@@ -18,6 +18,8 @@ const lineSchema = z
     productName: z.string(),
     productCode: z.string(),
     tracksBatch: z.boolean(),
+    /** Whether the product has a tax rule; shown, not sent. */
+    taxed: z.boolean(),
     units: z.array(z.object({ unitId: z.string(), unitName: z.string(), conversionFactor: z.number() })),
     unitId: z.string(),
     quantity: z.string(),
@@ -65,22 +67,72 @@ export const goodsReceiptFormSchema = z.object({
   taxMode: z.enum(["excluded", "included", "none"]),
   /** The PPN written on the invoice when it differs by rounding, or empty. */
   taxAmount: z.string(),
+  orderReference: z.string().trim().max(50, "Paling banyak 50 karakter."),
+  receiptDate: z.string(),
+  invoiceDate: z.string(),
+  /** Empty means the default warehouse. */
+  warehouseId: z.string(),
+  paymentMethod: z.enum(["credit", "cash"]),
+  termDays: z.string(),
+  discountType: z.enum(["percent", "amount"]),
+  discountValue: z.string(),
+  otherCostAmount: z.string(),
+  cashbackAmount: z.string(),
+  notes: z.string().trim().max(500, "Paling banyak 500 karakter."),
   lines: z
     .array(lineSchema)
     .min(1, "Tambahkan minimal satu barang.")
     .max(MAX_LINES, `Paling banyak ${MAX_LINES} barang dalam satu penerimaan.`),
-});
+})
+  .superRefine((values, context) => {
+    const fail = (path: string, message: string) => context.addIssue({ code: "custom", path: [path], message });
+    for (const field of ["receiptDate", "invoiceDate"] as const) {
+      if (!values[field]) {
+        fail(field, "Isi tanggal.");
+      } else if (values[field] > todayInJakarta()) {
+        fail(field, "Tanggal tidak boleh setelah hari ini.");
+      }
+    }
+    const term = Number(values.termDays);
+    if (values.paymentMethod === "credit" && !(term >= 1 && term <= 365)) {
+      fail("termDays", "Isi tempo 1 sampai 365 hari.");
+    }
+    if (values.discountType === "percent" && isAbove100(values.discountValue)) {
+      fail("discountValue", "Diskon paling banyak 100%.");
+    }
+  });
+
+/** The day a credit purchase falls due, or empty. Calendar arithmetic in UTC. */
+export function dueDate(invoiceDate: string, termDays: string): string {
+  const day = Date.parse(`${invoiceDate}T00:00:00Z`);
+  const term = Number(termDays);
+  return Number.isNaN(day) || !(term >= 1) ? "" : new Date(day + term * 86_400_000).toISOString().slice(0, 10);
+}
 
 export type GoodsReceiptFormValues = z.infer<typeof goodsReceiptFormSchema>;
 export type GoodsReceiptFormLine = GoodsReceiptFormValues["lines"][number];
 
-export const defaultGoodsReceiptFormValues: GoodsReceiptFormValues = {
-  supplierId: "",
-  supplierReference: "",
-  taxMode: "excluded",
-  taxAmount: "",
-  lines: [],
-};
+/** A new receipt: dated today, on credit, with no term until one is typed. */
+export function defaultGoodsReceiptFormValues(): GoodsReceiptFormValues {
+  return {
+    supplierId: "",
+    supplierReference: "",
+    taxMode: "excluded",
+    taxAmount: "",
+    orderReference: "",
+    receiptDate: todayInJakarta(),
+    invoiceDate: todayInJakarta(),
+    warehouseId: "",
+    paymentMethod: "credit",
+    termDays: "",
+    discountType: "percent",
+    discountValue: "",
+    otherCostAmount: "",
+    cashbackAmount: "",
+    notes: "",
+    lines: [],
+  };
+}
 
 /** A new line of a product. With several units the user must choose one. */
 export function lineForProduct(product: Product): GoodsReceiptFormLine {
@@ -89,6 +141,7 @@ export function lineForProduct(product: Product): GoodsReceiptFormLine {
     productName: product.name,
     productCode: product.code,
     tracksBatch: product.tracksBatch,
+    taxed: Boolean(product.taxRuleId),
     units: [...product.units]
       .sort((a, b) => b.conversionFactor - a.conversionFactor)
       .map(({ unitId, unitName, conversionFactor }) => ({ unitId, unitName, conversionFactor })),
@@ -108,6 +161,19 @@ const pricedFields = (line: GoodsReceiptFormLine) => ({
   discountValue: line.discountValue || "0",
 });
 
+type Amounts = Pick<
+  GoodsReceiptFormValues,
+  "discountType" | "discountValue" | "otherCostAmount" | "cashbackAmount"
+>;
+
+/** The amounts of the whole invoice; what is empty is not sent. */
+const amountFields = (values: Amounts) => ({
+  discountType: values.discountType,
+  discountValue: values.discountValue || undefined,
+  otherCostAmount: values.otherCostAmount || undefined,
+  cashbackAmount: values.cashbackAmount || undefined,
+});
+
 const taxFields = (values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount">) => ({
   taxMode: values.taxMode,
   taxAmount: values.taxMode !== "none" && values.taxAmount !== "" ? values.taxAmount : undefined,
@@ -115,7 +181,7 @@ const taxFields = (values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount">
 
 /** The request of a preview, or null while a line has no quantity or price. */
 export function toPreviewRequest(
-  values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount" | "lines">,
+  values: Pick<GoodsReceiptFormValues, "taxMode" | "taxAmount" | "lines"> & Amounts,
 ): PreviewGoodsReceiptRequest | null {
   const complete = values.lines.every((line) => isPositive(line.quantity) && line.unitPrice !== "");
   if (values.lines.length === 0 || !complete) {
@@ -123,6 +189,7 @@ export function toPreviewRequest(
   }
   return {
     ...taxFields(values),
+    ...amountFields(values),
     lines: values.lines.map((line) => ({
       productId: line.productId,
       quantity: line.quantity,
@@ -140,6 +207,14 @@ export function toReceiveGoodsRequest(
     supplierId: values.supplierId,
     supplierReference: values.supplierReference.trim() || undefined,
     ...taxFields(values),
+    ...amountFields(values),
+    orderReference: values.orderReference.trim() || undefined,
+    receiptDate: values.receiptDate,
+    invoiceDate: values.invoiceDate,
+    warehouseId: values.warehouseId || undefined,
+    notes: values.notes.trim() || undefined,
+    paymentMethod: values.paymentMethod,
+    termDays: values.paymentMethod === "credit" ? Number(values.termDays) : undefined,
     lines: values.lines.map((line) => ({
       productId: line.productId,
       unitId: line.unitId,

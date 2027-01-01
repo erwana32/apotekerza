@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { baseQuantity, isAbove100, isPositive } from "./receiptMath";
+import { baseQuantity, isAbove100, isPositive, unitCost } from "./receiptMath";
 
 describe("receiptMath", () => {
   it("converts to the smallest unit", () => {
@@ -18,5 +18,13 @@ describe("receiptMath", () => {
   it("tells a quantity above zero", () => {
     expect(isPositive("0.0001")).toBe(true);
     expect(isPositive("0")).toBe(false);
+  });
+});
+
+describe("unitCost", () => {
+  it("is the total per smallest unit, rounded half up", () => {
+    expect(unitCost("1054500.00", "200.0000")).toBe("5272.50");
+    expect(unitCost("10000.00", "3.0000")).toBe("3333.33");
+    expect(unitCost("100.00", "0.0000")).toBe("");
   });
 });

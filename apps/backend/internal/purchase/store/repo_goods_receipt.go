@@ -23,6 +23,12 @@ const requestIDKey = "purchase_goods_receipts_company_id_client_request_id_key"
 // client request first.
 var ErrRequestAlreadyPosted = errors.New("store: the request is already posted")
 
+// warehouseKey is the foreign key that refuses another company's warehouse.
+const warehouseKey = "purchase_goods_receipts_warehouse_id_company_id_fkey"
+
+// ErrUnknownWarehouse is returned when the company has no such warehouse.
+var ErrUnknownWarehouse = errors.New("store: unknown warehouse")
+
 // Queries wraps the sqlc code of the module.
 type Queries struct{ *gen.Queries }
 
@@ -90,6 +96,9 @@ func (q *Queries) InsertReceipt(ctx context.Context, params gen.InsertGoodsRecei
 	if errors.As(err, &pgErr) && pgErr.ConstraintName == requestIDKey {
 		return ErrRequestAlreadyPosted
 	}
+	if errors.As(err, &pgErr) && pgErr.ConstraintName == warehouseKey {
+		return ErrUnknownWarehouse
+	}
 	if err != nil {
 		return fmt.Errorf("store: insert goods receipt: %w", err)
 	}
@@ -131,13 +140,29 @@ func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (
 		ID: row.ID, DocumentNumber: row.DocumentNumber, Status: row.Status,
 		ReceiptDate: row.ReceiptDate, SupplierID: row.SupplierID, SupplierName: row.SupplierName,
 		SupplierReference: row.SupplierReference, CreatedAt: row.CreatedAt,
-		TaxMode:   domain.TaxMode(row.TaxMode),
-		CreatedBy: userRef(row.CreatedBy, row.CreatedByName),
-		Lines:     make([]domain.ReceiptRecordLine, len(lines)),
+		TaxMode:        domain.TaxMode(row.TaxMode),
+		OrderReference: row.OrderReference, InvoiceDate: row.InvoiceDate,
+		WarehouseName: row.WarehouseName, Notes: row.Notes,
+		PaymentMethod: domain.PaymentMethod(row.PaymentMethod), DueDate: row.DueDate,
+		OtherCostAmount: money.Money{Decimal: row.OtherCostAmount},
+		CashbackAmount:  money.Money{Decimal: row.CashbackAmount},
+		CreatedBy:       userRef(row.CreatedBy, row.CreatedByName),
+		Lines:           make([]domain.ReceiptRecordLine, len(lines)),
+	}
+	if row.TermDays != nil {
+		days := int(*row.TermDays)
+		record.TermDays = &days
 	}
 	total, discount, tax := decimal.Zero, decimal.Zero, decimal.Zero
+	subtotal, invoiceDiscount := decimal.Zero, decimal.Zero
 	for i, l := range lines {
-		total = total.Add(l.TotalAmount)
+		total = total.Add(l.TotalAmount).Add(l.OtherAmount)
+		subtotal = subtotal.Add(l.TotalAmount).Add(l.InvoiceDiscountAmount)
+		// With PPN on top, the typed prices did not hold it.
+		if record.TaxMode == domain.TaxExcluded {
+			subtotal = subtotal.Sub(l.TaxAmount)
+		}
+		invoiceDiscount = invoiceDiscount.Add(l.InvoiceDiscountAmount)
 		discount = discount.Add(l.DiscountAmount)
 		tax = tax.Add(l.TaxAmount)
 		var unitPrice *money.Money
@@ -154,11 +179,13 @@ func (q *Queries) Receipt(ctx context.Context, companyID, receiptID uuid.UUID) (
 			UnitPrice: unitPrice, DiscountType: domain.DiscountType(l.DiscountType),
 			DiscountValue: l.DiscountValue, DiscountAmount: money.Money{Decimal: l.DiscountAmount},
 			TaxRatePercent: l.TaxRatePercent, TaxAmount: money.Money{Decimal: l.TaxAmount},
+			CostAmount:  money.Money{Decimal: l.TotalAmount.Add(l.OtherAmount)},
 			BatchNumber: l.BatchNumber, ExpiryDate: l.ExpiryDate,
 		}
 	}
 	record.TotalAmount = money.Money{Decimal: total}
-	record.SubtotalAmount = money.Money{Decimal: total.Sub(tax)}
+	record.SubtotalAmount = money.Money{Decimal: subtotal}
+	record.InvoiceDiscountAmount = money.Money{Decimal: invoiceDiscount}
 	record.DiscountAmount = money.Money{Decimal: discount}
 	record.TaxAmount = money.Money{Decimal: tax}
 	return record, nil

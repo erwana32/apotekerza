@@ -113,7 +113,7 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	expiry := time.Now().AddDate(2, 0, 0).Format(time.DateOnly)
 	body := func(request uuid.UUID, batch string) string {
 		return fmt.Sprintf(`{"clientRequestId":%q,"supplierId":%q,"supplierReference":"SJ-9",
-			"taxMode":"excluded","lines":[{"productId":%q,"unitId":%q,"quantity":"3","unitPrice":"333.50",
+			"taxMode":"excluded","paymentMethod":"credit","termDays":30,"lines":[{"productId":%q,"unitId":%q,"quantity":"3","unitPrice":"333.50",
 			"batchNumber":%q,"expiryDate":%q}]}`, request, supplier, product, unit, batch, expiry)
 	}
 	wantError := func(status int, got map[string]any, wantStatus int, code string) {

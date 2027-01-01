@@ -278,27 +278,40 @@ type PurchaseGoodsReceipt struct {
 	CreatedAt         time.Time
 	CreatedBy         *uuid.UUID
 	TaxMode           string
+	OrderReference    *string
+	InvoiceDate       *time.Time
+	WarehouseID       *uuid.UUID
+	Notes             *string
+	PaymentMethod     string
+	TermDays          *int32
+	DueDate           *time.Time
+	DiscountType      string
+	DiscountValue     decimal.Decimal
+	OtherCostAmount   decimal.Decimal
+	CashbackAmount    decimal.Decimal
 }
 
 type PurchaseGoodsReceiptLine struct {
-	ID               uuid.UUID
-	CompanyID        uuid.UUID
-	GoodsReceiptID   uuid.UUID
-	LineNo           int32
-	ProductID        uuid.UUID
-	UnitID           uuid.UUID
-	ConversionFactor int32
-	Quantity         decimal.Decimal
-	BaseQuantity     decimal.Decimal
-	TotalAmount      decimal.Decimal
-	BatchID          uuid.UUID
-	UnitPriceAmount  pgtype.Numeric
-	DiscountType     string
-	DiscountValue    decimal.Decimal
-	DiscountAmount   decimal.Decimal
-	TaxRuleID        *uuid.UUID
-	TaxRatePercent   decimal.Decimal
-	TaxAmount        decimal.Decimal
+	ID                    uuid.UUID
+	CompanyID             uuid.UUID
+	GoodsReceiptID        uuid.UUID
+	LineNo                int32
+	ProductID             uuid.UUID
+	UnitID                uuid.UUID
+	ConversionFactor      int32
+	Quantity              decimal.Decimal
+	BaseQuantity          decimal.Decimal
+	TotalAmount           decimal.Decimal
+	BatchID               uuid.UUID
+	UnitPriceAmount       pgtype.Numeric
+	DiscountType          string
+	DiscountValue         decimal.Decimal
+	DiscountAmount        decimal.Decimal
+	TaxRuleID             *uuid.UUID
+	TaxRatePercent        decimal.Decimal
+	TaxAmount             decimal.Decimal
+	InvoiceDiscountAmount decimal.Decimal
+	OtherAmount           decimal.Decimal
 }
 
 type PurchaseGoodsReceiptSequence struct {

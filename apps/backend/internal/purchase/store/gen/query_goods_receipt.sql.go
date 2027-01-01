@@ -16,10 +16,13 @@ import (
 const getGoodsReceiptByID = `-- name: GetGoodsReceiptByID :one
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
        r.created_at, r.created_by, r.tax_mode, c.name AS supplier_name,
-       u.display_name AS created_by_name
+       u.display_name AS created_by_name, r.order_reference,
+       coalesce(r.invoice_date, r.receipt_date)::date AS invoice_date, w.name AS warehouse_name, r.notes,
+       r.payment_method, r.term_days, r.due_date, r.other_cost_amount, r.cashback_amount
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id
 LEFT JOIN id_users u ON u.id = r.created_by
+LEFT JOIN ms_warehouses w ON w.id = r.warehouse_id
 WHERE r.id = $1 AND r.company_id = $2
 `
 
@@ -40,6 +43,15 @@ type GetGoodsReceiptByIDRow struct {
 	TaxMode           string
 	SupplierName      string
 	CreatedByName     *string
+	OrderReference    *string
+	InvoiceDate       time.Time
+	WarehouseName     *string
+	Notes             *string
+	PaymentMethod     string
+	TermDays          *int32
+	DueDate           *time.Time
+	OtherCostAmount   decimal.Decimal
+	CashbackAmount    decimal.Decimal
 }
 
 func (q *Queries) GetGoodsReceiptByID(ctx context.Context, arg GetGoodsReceiptByIDParams) (GetGoodsReceiptByIDRow, error) {
@@ -57,6 +69,15 @@ func (q *Queries) GetGoodsReceiptByID(ctx context.Context, arg GetGoodsReceiptBy
 		&i.TaxMode,
 		&i.SupplierName,
 		&i.CreatedByName,
+		&i.OrderReference,
+		&i.InvoiceDate,
+		&i.WarehouseName,
+		&i.Notes,
+		&i.PaymentMethod,
+		&i.TermDays,
+		&i.DueDate,
+		&i.OtherCostAmount,
+		&i.CashbackAmount,
 	)
 	return i, err
 }
@@ -103,11 +124,16 @@ func (q *Queries) GetSupplierByID(ctx context.Context, id uuid.UUID) (GetSupplie
 const insertGoodsReceipt = `-- name: InsertGoodsReceipt :exec
 INSERT INTO purchase_goods_receipts
     (id, company_id, document_number, receipt_date, supplier_id, supplier_reference,
-     client_request_id, created_by, tax_mode)
+     client_request_id, created_by, tax_mode, order_reference, invoice_date, warehouse_id, notes,
+     payment_method, term_days, due_date, discount_type, discount_value, other_cost_amount,
+     cashback_amount)
 VALUES
     ($1, $2, $3, $4,
      $5, $6, $7,
-     $8, $9)
+     $8, $9, $10, $11::date,
+     $12, $13, $14, $15,
+     $16, $17, $18,
+     $19, $20)
 `
 
 type InsertGoodsReceiptParams struct {
@@ -120,6 +146,17 @@ type InsertGoodsReceiptParams struct {
 	ClientRequestID   uuid.UUID
 	CreatedBy         *uuid.UUID
 	TaxMode           string
+	OrderReference    *string
+	InvoiceDate       time.Time
+	WarehouseID       *uuid.UUID
+	Notes             *string
+	PaymentMethod     string
+	TermDays          *int32
+	DueDate           *time.Time
+	DiscountType      string
+	DiscountValue     decimal.Decimal
+	OtherCostAmount   decimal.Decimal
+	CashbackAmount    decimal.Decimal
 }
 
 func (q *Queries) InsertGoodsReceipt(ctx context.Context, arg InsertGoodsReceiptParams) error {
@@ -133,6 +170,17 @@ func (q *Queries) InsertGoodsReceipt(ctx context.Context, arg InsertGoodsReceipt
 		arg.ClientRequestID,
 		arg.CreatedBy,
 		arg.TaxMode,
+		arg.OrderReference,
+		arg.InvoiceDate,
+		arg.WarehouseID,
+		arg.Notes,
+		arg.PaymentMethod,
+		arg.TermDays,
+		arg.DueDate,
+		arg.DiscountType,
+		arg.DiscountValue,
+		arg.OtherCostAmount,
+		arg.CashbackAmount,
 	)
 	return err
 }
@@ -141,35 +189,38 @@ const insertGoodsReceiptLine = `-- name: InsertGoodsReceiptLine :exec
 INSERT INTO purchase_goods_receipt_lines
     (id, company_id, goods_receipt_id, line_no, product_id, unit_id, conversion_factor,
      quantity, base_quantity, total_amount, batch_id, unit_price_amount, discount_type,
-     discount_value, discount_amount, tax_rule_id, tax_rate_percent, tax_amount)
+     discount_value, discount_amount, tax_rule_id, tax_rate_percent, tax_amount,
+     invoice_discount_amount, other_amount)
 VALUES
     ($1, $2, $3, $4,
      $5, $6, $7, $8,
      $9, $10, $11,
      $12::numeric, $13, $14,
      $15, $16, $17,
-     $18)
+     $18, $19, $20)
 `
 
 type InsertGoodsReceiptLineParams struct {
-	ID               uuid.UUID
-	CompanyID        uuid.UUID
-	GoodsReceiptID   uuid.UUID
-	LineNo           int32
-	ProductID        uuid.UUID
-	UnitID           uuid.UUID
-	ConversionFactor int32
-	Quantity         decimal.Decimal
-	BaseQuantity     decimal.Decimal
-	TotalAmount      decimal.Decimal
-	BatchID          uuid.UUID
-	UnitPriceAmount  decimal.Decimal
-	DiscountType     string
-	DiscountValue    decimal.Decimal
-	DiscountAmount   decimal.Decimal
-	TaxRuleID        *uuid.UUID
-	TaxRatePercent   decimal.Decimal
-	TaxAmount        decimal.Decimal
+	ID                    uuid.UUID
+	CompanyID             uuid.UUID
+	GoodsReceiptID        uuid.UUID
+	LineNo                int32
+	ProductID             uuid.UUID
+	UnitID                uuid.UUID
+	ConversionFactor      int32
+	Quantity              decimal.Decimal
+	BaseQuantity          decimal.Decimal
+	TotalAmount           decimal.Decimal
+	BatchID               uuid.UUID
+	UnitPriceAmount       decimal.Decimal
+	DiscountType          string
+	DiscountValue         decimal.Decimal
+	DiscountAmount        decimal.Decimal
+	TaxRuleID             *uuid.UUID
+	TaxRatePercent        decimal.Decimal
+	TaxAmount             decimal.Decimal
+	InvoiceDiscountAmount decimal.Decimal
+	OtherAmount           decimal.Decimal
 }
 
 func (q *Queries) InsertGoodsReceiptLine(ctx context.Context, arg InsertGoodsReceiptLineParams) error {
@@ -192,6 +243,8 @@ func (q *Queries) InsertGoodsReceiptLine(ctx context.Context, arg InsertGoodsRec
 		arg.TaxRuleID,
 		arg.TaxRatePercent,
 		arg.TaxAmount,
+		arg.InvoiceDiscountAmount,
+		arg.OtherAmount,
 	)
 	return err
 }
@@ -202,7 +255,7 @@ SELECT l.line_no, l.product_id, p.code AS product_code, p.name AS product_name,
        base.name AS base_unit_name, l.total_amount, b.batch_number, b.expiry_date,
        (l.unit_price_amount IS NOT NULL)::boolean AS has_unit_price,
        coalesce(l.unit_price_amount, 0)::numeric(18,2) AS unit_price, l.discount_type, l.discount_value, l.discount_amount,
-       l.tax_rate_percent, l.tax_amount
+       l.tax_rate_percent, l.tax_amount, l.invoice_discount_amount, l.other_amount
 FROM purchase_goods_receipt_lines l
 JOIN ms_products p ON p.id = l.product_id
 JOIN ms_units unit ON unit.id = l.unit_id
@@ -214,26 +267,28 @@ ORDER BY l.line_no
 `
 
 type ListGoodsReceiptLinesRow struct {
-	LineNo           int32
-	ProductID        uuid.UUID
-	ProductCode      string
-	ProductName      string
-	UnitID           uuid.UUID
-	UnitName         string
-	ConversionFactor int32
-	Quantity         decimal.Decimal
-	BaseQuantity     decimal.Decimal
-	BaseUnitName     string
-	TotalAmount      decimal.Decimal
-	BatchNumber      *string
-	ExpiryDate       *time.Time
-	HasUnitPrice     bool
-	UnitPrice        decimal.Decimal
-	DiscountType     string
-	DiscountValue    decimal.Decimal
-	DiscountAmount   decimal.Decimal
-	TaxRatePercent   decimal.Decimal
-	TaxAmount        decimal.Decimal
+	LineNo                int32
+	ProductID             uuid.UUID
+	ProductCode           string
+	ProductName           string
+	UnitID                uuid.UUID
+	UnitName              string
+	ConversionFactor      int32
+	Quantity              decimal.Decimal
+	BaseQuantity          decimal.Decimal
+	BaseUnitName          string
+	TotalAmount           decimal.Decimal
+	BatchNumber           *string
+	ExpiryDate            *time.Time
+	HasUnitPrice          bool
+	UnitPrice             decimal.Decimal
+	DiscountType          string
+	DiscountValue         decimal.Decimal
+	DiscountAmount        decimal.Decimal
+	TaxRatePercent        decimal.Decimal
+	TaxAmount             decimal.Decimal
+	InvoiceDiscountAmount decimal.Decimal
+	OtherAmount           decimal.Decimal
 }
 
 func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid.UUID) ([]ListGoodsReceiptLinesRow, error) {
@@ -266,6 +321,8 @@ func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid
 			&i.DiscountAmount,
 			&i.TaxRatePercent,
 			&i.TaxAmount,
+			&i.InvoiceDiscountAmount,
+			&i.OtherAmount,
 		); err != nil {
 			return nil, err
 		}
@@ -280,7 +337,7 @@ func (q *Queries) ListGoodsReceiptLines(ctx context.Context, goodsReceiptID uuid
 const listGoodsReceipts = `-- name: ListGoodsReceipts :many
 SELECT r.id, r.document_number, r.status, r.receipt_date, r.supplier_id, r.supplier_reference,
        r.created_at, r.created_by, c.name AS supplier_name, u.display_name AS created_by_name,
-       (SELECT coalesce(sum(l.total_amount), 0) FROM purchase_goods_receipt_lines l
+       (SELECT coalesce(sum(l.total_amount + l.other_amount), 0) FROM purchase_goods_receipt_lines l
         WHERE l.goods_receipt_id = r.id)::numeric(18,2) AS total_amount
 FROM purchase_goods_receipts r
 JOIN ms_contacts c ON c.id = r.supplier_id

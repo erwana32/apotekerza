@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { flash } from "@/shared/list/flashState";
 
@@ -13,8 +14,9 @@ import { toReceiveGoodsRequest } from "../schemas/goodsReceiptFormSchema";
 export function GoodsReceiptCreatePage() {
   const navigate = useNavigate();
   const receiveGoods = useReceiveGoods();
+  const { user, hasPermission } = useAuth();
   // One id for the life of the form, so a retry cannot receive the goods twice.
-  const [clientRequestId] = useState(() => crypto.randomUUID());
+  const [clientRequestId, setClientRequestId] = useState<string>(() => crypto.randomUUID());
 
   return (
     <div>
@@ -24,6 +26,11 @@ export function GoodsReceiptCreatePage() {
       />
       <GoodsReceiptForm
         cancelTo={PATHS.purchase.goodsReceipts.list}
+        draftKey={user ? `apotekerza.draft.goodsReceipt.${user.companyId}.${user.id}` : undefined}
+        canAddSupplier={hasPermission("ms.contact.write")}
+        canPickWarehouse={hasPermission("ms.warehouse.read")}
+        requestId={clientRequestId}
+        onResumeRequestId={setClientRequestId}
         onSubmit={async (values) => {
           const { receipt, replayed } = await receiveGoods.mutateAsync(
             toReceiveGoodsRequest(values, clientRequestId),

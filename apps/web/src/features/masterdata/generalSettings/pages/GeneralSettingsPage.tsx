@@ -13,14 +13,18 @@ import { messageForError } from "@/shared/errorMessages";
 import { HistoryPanel } from "@/shared/history/HistoryPanel";
 import { EDIT_HISTORY_LIMIT } from "@/shared/history/historyLimits";
 import { FlashNotice } from "@/shared/list/FlashNotice";
+import { ListError } from "@/shared/list/ListError";
 import { Alert } from "@/shared/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { DataItem, DataList } from "@/shared/ui/DataList";
 import { FieldError, FieldHint } from "@/shared/ui/FieldMessage";
 import { IntegerInput } from "@/shared/ui/IntegerInput";
 import { Label } from "@/shared/ui/Label";
+import { Select } from "@/shared/ui/Select";
+import { Spinner } from "@/shared/ui/Spinner";
 import { useUnsavedChangesWarning } from "@/shared/useUnsavedChangesWarning";
 
+import { useTaxRuleList } from "../../taxRules/hooks/useTaxRules";
 import { useGeneralSettings, useUpdateGeneralSettings } from "../hooks/useGeneralSettings";
 import {
   generalSettingsFormSchema,
@@ -54,6 +58,7 @@ function formValues(settings: GeneralSettings): GeneralSettingsFormValues {
     receiptMinExpiryMonths: String(settings.receiptMinExpiryMonths),
     blockSaleNearExpiry: settings.blockSaleNearExpiry,
     saleMinExpiryMonths: String(settings.saleMinExpiryMonths),
+    defaultTaxRuleId: settings.defaultTaxRuleId ?? "",
   };
 }
 
@@ -97,6 +102,8 @@ export function GeneralSettingsPage() {
 
 function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
   const update = useUpdateGeneralSettings();
+  const taxes = useTaxRuleList();
+  const activeRules = (taxes.data?.items ?? []).filter((rule) => rule.isActive);
   const [notice, setNotice] = useState("");
   const {
     control,
@@ -120,6 +127,8 @@ function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
         receiptMinExpiryMonths: Number(values.receiptMinExpiryMonths),
         blockSaleNearExpiry: values.blockSaleNearExpiry,
         saleMinExpiryMonths: Number(values.saleMinExpiryMonths),
+        // A rule that was deactivated since is no longer offered, and not kept.
+        defaultTaxRuleId: activeRules.find((rule) => rule.id === values.defaultTaxRuleId)?.id,
       });
       reset(formValues(saved));
       setNotice("Pengaturan disimpan.");
@@ -158,6 +167,42 @@ function GeneralSettingsForm({ settings }: { settings: GeneralSettings }) {
             </div>
           ))}
           <FieldHint>{ALWAYS}</FieldHint>
+        </CardContent>
+      </Card>
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Pajak</CardTitle>
+        </CardHeader>
+        <CardContent className="max-w-sm">
+          {taxes.data ? (
+            <Controller
+              control={control}
+              name="defaultTaxRuleId"
+              render={({ field }) => (
+                <>
+                  <Label htmlFor="default-tax-rule">Pajak bawaan produk baru</Label>
+                  <Select
+                    id="default-tax-rule"
+                    className="mt-1"
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                  >
+                    <option value="">Tidak ada (pilih per produk)</option>
+                    {activeRules.map((rule) => (
+                      <option key={rule.id} value={rule.id}>
+                        {rule.name}
+                      </option>
+                    ))}
+                  </Select>
+                </>
+              )}
+            />
+          ) : taxes.isError ? (
+            <ListError error={taxes.error} onRetry={() => void taxes.refetch()} />
+          ) : (
+            <Spinner label="Memuat aturan pajak…" />
+          )}
+          <FieldHint>Terpilih otomatis saat menambah produk. Produk lama tidak diubah.</FieldHint>
         </CardContent>
       </Card>
     </form>

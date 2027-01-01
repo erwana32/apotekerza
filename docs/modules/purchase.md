@@ -37,6 +37,18 @@ Decided by the developer on 2027-01-01, following the reference system. `Receive
 - The PPN of the receipt may be corrected to match the supplier's invoice by **at most Rp 100**. The difference is shared by the taxed lines in proportion, and what rounding leaves goes to the largest.
 - The total of a line, PPN included, becomes the cost of the stock and the payable (the pharmacy is assumed not to be a PKP: `Needs APJ confirmation` and an accountant).
 
+### Invoice header and payment
+
+Decided by the developer on 2027-01-01.
+
+- `orderReference` (number of the SP, free text until SPs exist), `notes`, `invoiceDate` (the receipt date if absent) and `receiptDate` (today if absent). Neither date may be after today. The receipt date is the date of the stock, the journal, and the month of the number, so a receipt may be entered for an earlier day. There is no closed period yet.
+- `warehouseId`: an active warehouse of the company; the default one if absent (`WAREHOUSE_NOT_FOUND`).
+- `paymentMethod`: `credit` credits Hutang Dagang and needs `termDays` (1 to 365; due date = invoice date + term); `cash` credits Kas at once. Nothing checks that Kas has enough. Suppliers have no stored term yet, so it is typed.
+- Invoice discount (`percent` or `amount`): shared over the lines in proportion, **before** PPN.
+- Other costs and cashback: their difference is shared over the lines in proportion to their amount **after** PPN. A line's `costAmount` = `totalAmount` + share; it is the cost of the stock and what is owed. Treating cashback as a reduction: `Needs APJ confirmation` and an accountant.
+- `subtotalAmount` is the lines after their own discounts, as typed.
+- Columns: `order_reference`, `invoice_date`, `warehouse_id`, `notes`, `payment_method`, `term_days`, `due_date`, `discount_type`, `discount_value`, `other_cost_amount`, `cashback_amount`; on lines `invoice_discount_amount`, `other_amount`. Receipts saved earlier have them empty.
+
 ### Posting
 
 `ReceiveGoods` does all of this in one transaction, so everything is written or nothing:
@@ -58,7 +70,7 @@ Header and lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCAT
 |---|---|
 | `id`, `company_id` | UUIDv7; the company |
 | `document_number` | `PB/YYYY/MM/NNNNN`, unique per company |
-| `status` | Always `posted`; `cancelled` arrives with cancelling |
+| `status` | Always `posted`; `cancelled` arrives with cancelling (not planned in any prompt yet) |
 | `receipt_date` | Date in Asia/Jakarta |
 | `supplier_id` | A contact |
 | `supplier_reference` | Optional delivery note or invoice number of the supplier, trimmed, 1 to 50 characters |
@@ -137,7 +149,7 @@ In `apps/web/src/features/purchase/`, under the sidebar group "Pembelian".
 | Screen | Route | Permission | Notes |
 |---|---|---|---|
 | Penerimaan barang (list) | `/purchase/goods-receipts` | `purchase.receipt.read` | Newest first, server search (number, supplier, reference), supplier filter (only with `ms.contact.read`), pager, CSV export of the loaded rows, print. No sorting |
-| Penerimaan barang baru | `/purchase/goods-receipts/new` | `purchase.receipt.write` (also `ms.contact.read` and `ms.product.read` for the pickers) | Active suppliers and the price mode ("Belum termasuk PPN" at first). Lines are invoice-like rows (boxes below 768 px): batch, expiry date, quantity, unit, price per unit, discount (% or Rp), line total. A product is searched in the field under the rows (arrows and Enter); Enter moves to the next field. The amounts and the summary come from `PreviewGoodsReceipt`; "PPN di faktur" corrects the PPN. Saving computes once more, asks for confirmation with that total, then opens the detail. One `clientRequestId` per form; a replayed answer is said so |
+| Penerimaan barang baru | `/purchase/goods-receipts/new` | `purchase.receipt.write` (also `ms.contact.read` and `ms.product.read` for the pickers) | Active suppliers and the price mode ("Belum termasuk PPN" at first). One panel like a supplier's invoice: supplier (with "+" to add one, needs `ms.contact.write`), number, price mode; then invoice-like rows (boxes below 768 px): product, expiry date, batch, quantity, unit, purchase price, discount (% or Rp), tax, cost per smallest unit, sub total; then sub total and PPN on the right and the total in a bar at the bottom. A product is searched in the field under the rows (arrows and Enter); Enter moves to the next field. The amounts and the summary come from `PreviewGoodsReceipt`; "PPN di faktur" corrects the PPN. Saving computes once more, asks for confirmation with that total, then opens the detail. One `clientRequestId` per form; a replayed answer is said so. The supplier is searched by typing. Unsaved input is kept as a draft in this browser and offered again; Batal and saving discard it |
 | Detail penerimaan barang | `/purchase/goods-receipts/:goodsReceiptId` | `purchase.receipt.read` | Read-only header, lines (price, discount, PPN, amount), and subtotal, discount, PPN, total. Older receipts show no unit price. History arrives in Prompt 2.6 |
 
 ## Permissions

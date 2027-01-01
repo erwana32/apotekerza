@@ -55,6 +55,7 @@ const FIELD_LABELS: Record<string, string> = {
   receiptMinExpiryMonths: "Jarak ED penerimaan (bulan)",
   blockSaleNearExpiry: "Cegah penjualan hampir kadaluarsa",
   saleMinExpiryMonths: "Jarak ED penjualan (bulan)",
+  defaultTaxRule: "Pajak bawaan produk",
   // Aturan pajak
   ratePercent: "Tarif",
   // Kontak

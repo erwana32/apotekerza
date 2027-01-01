@@ -13,11 +13,24 @@ func (h *Handler) ListTaxRules(ctx context.Context, _ gen.ListTaxRulesRequestObj
 	if err != nil {
 		return nil, err
 	}
-	items := make([]gen.TaxRule, 0, len(rules))
-	for _, rule := range rules {
-		items = append(items, toAPITaxRule(rule))
+	// Sent with the list so the product form needs no right to read settings.
+	actor, err := actorFrom(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return gen.ListTaxRules200JSONResponse(gen.TaxRuleList{Items: items}), nil
+	settings, err := h.module.Service().GetGeneralSettings(ctx, actor.CompanyID)
+	if err != nil {
+		return nil, err
+	}
+	list := gen.TaxRuleList{Items: make([]gen.TaxRule, 0, len(rules))}
+	for _, rule := range rules {
+		list.Items = append(list.Items, toAPITaxRule(rule))
+		// A deactivated rule is no longer a default.
+		if settings.DefaultTaxRuleID != nil && rule.ID == *settings.DefaultTaxRuleID && rule.IsActive {
+			list.DefaultTaxRuleId = settings.DefaultTaxRuleID
+		}
+	}
+	return gen.ListTaxRules200JSONResponse(list), nil
 }
 
 // CreateTaxRule creates a VAT rule.

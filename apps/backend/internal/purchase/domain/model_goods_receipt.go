@@ -44,6 +44,65 @@ type GoodsReceipt struct {
 	// TaxAmount corrects the computed PPN to the supplier's, or is nil.
 	TaxAmount *money.Money
 	Lines     []ReceiptLine
+
+	// OrderReference is the number of the purchase order, or empty.
+	OrderReference string
+	Notes          string
+	// ReceiptDate and InvoiceDate are calendar dates; zero means today for the
+	// first and the receipt date for the second.
+	ReceiptDate time.Time
+	InvoiceDate time.Time
+	// WarehouseID is zero for the default warehouse.
+	WarehouseID   uuid.UUID
+	PaymentMethod PaymentMethod
+	// TermDays is how long a credit purchase may stay unpaid; zero for cash.
+	TermDays int
+	// The amounts of the whole invoice.
+	DiscountType  DiscountType
+	DiscountValue decimal.Decimal
+	OtherCost     money.Money
+	Cashback      money.Money
+}
+
+// PaymentMethod says whether the goods are owed or already paid.
+type PaymentMethod string
+
+// The values match the CHECK on purchase_goods_receipts.payment_method.
+const (
+	PaymentCash   PaymentMethod = "cash"
+	PaymentCredit PaymentMethod = "credit"
+)
+
+const (
+	maxNotesLength = 500
+	maxTermDays    = 365
+)
+
+// Dated fills the two dates that were left empty and checks them: neither may be
+// after today.
+func (r GoodsReceipt) Dated(today time.Time) (GoodsReceipt, error) {
+	if r.ReceiptDate.IsZero() {
+		r.ReceiptDate = today
+	}
+	if r.InvoiceDate.IsZero() {
+		r.InvoiceDate = r.ReceiptDate
+	}
+	if r.ReceiptDate.After(today) {
+		return r, ErrValidation("receiptDate", "must not be after today")
+	}
+	if r.InvoiceDate.After(today) {
+		return r, ErrValidation("invoiceDate", "must not be after today")
+	}
+	return r, nil
+}
+
+// DueDate is when a credit purchase must be paid, or nil for cash.
+func (r GoodsReceipt) DueDate() *time.Time {
+	if r.PaymentMethod != PaymentCredit {
+		return nil
+	}
+	due := r.InvoiceDate.AddDate(0, 0, r.TermDays)
+	return &due
 }
 
 // ReceiptLine is one received lot as entered: a quantity in one of the
@@ -77,7 +136,10 @@ func (r GoodsReceipt) Price(taxRules map[uuid.UUID]TaxRule) (Pricing, error) {
 			TaxRatePercent: taxRules[line.ProductID].RatePercent,
 		}
 	}
-	return PriceReceipt(r.TaxMode, lines, r.TaxAmount)
+	return PriceReceipt(r.TaxMode, lines, r.TaxAmount, InvoiceAmounts{
+		DiscountType: r.DiscountType, DiscountValue: r.DiscountValue,
+		OtherCost: r.OtherCost, Cashback: r.Cashback,
+	})
 }
 
 // ConvertedLine is a line with its quantity in the product's smallest unit.
@@ -102,6 +164,8 @@ type Supplier struct {
 // texts.
 func (r GoodsReceipt) Normalized() GoodsReceipt {
 	r.SupplierReference = strings.TrimSpace(r.SupplierReference)
+	r.OrderReference = strings.TrimSpace(r.OrderReference)
+	r.Notes = strings.TrimSpace(r.Notes)
 	lines := make([]ReceiptLine, len(r.Lines))
 	for i, line := range r.Lines {
 		line.BatchNumber = strings.TrimSpace(line.BatchNumber)
@@ -122,6 +186,24 @@ func (r GoodsReceipt) Validate() error {
 	}
 	if utf8.RuneCountInString(r.SupplierReference) > maxSupplierReferenceLength {
 		return ErrValidation("supplierReference", "must be at most 50 characters")
+	}
+	if utf8.RuneCountInString(r.OrderReference) > maxSupplierReferenceLength {
+		return ErrValidation("orderReference", "must be at most 50 characters")
+	}
+	if utf8.RuneCountInString(r.Notes) > maxNotesLength {
+		return ErrValidation("notes", "must be at most 500 characters")
+	}
+	switch r.PaymentMethod {
+	case PaymentCash:
+		if r.TermDays != 0 {
+			return ErrValidation("termDays", "belongs to a credit purchase only")
+		}
+	case PaymentCredit:
+		if r.TermDays < 1 || r.TermDays > maxTermDays {
+			return ErrValidation("termDays", "must be from 1 to 365")
+		}
+	default:
+		return ErrValidation("paymentMethod", "must be cash or credit")
 	}
 	if err := r.ValidatePricing(); err != nil {
 		return err

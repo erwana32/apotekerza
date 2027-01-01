@@ -130,8 +130,57 @@ func TestPriceReceipt_Rejects(t *testing.T) {
 // priceReceipt passes an empty correction as none.
 func priceReceipt(mode TaxMode, lines []PriceLine, correction string) (Pricing, error) {
 	if correction == "" {
-		return PriceReceipt(mode, lines, nil)
+		return PriceReceipt(mode, lines, nil, InvoiceAmounts{})
 	}
 	wanted := amount(correction)
-	return PriceReceipt(mode, lines, &wanted)
+	return PriceReceipt(mode, lines, &wanted, InvoiceAmounts{})
+}
+
+func TestPriceReceipt_SharesTheInvoiceAmounts(t *testing.T) {
+	lines := []PriceLine{
+		priceOf("1", "1000", DiscountPercent, "0", "11"),
+		priceOf("1", "2000", DiscountPercent, "0", "11"),
+	}
+	got, err := PriceReceipt(TaxExcluded, lines, nil, InvoiceAmounts{
+		DiscountType: DiscountAmount, DiscountValue: decimal.NewFromInt(300),
+		OtherCost: amount("100"), Cashback: amount("0"),
+	})
+	if err != nil {
+		t.Fatalf("price: %v", err)
+	}
+	// PPN comes after the discount; the other cost after PPN, by amount.
+	want := "900/99/999/33.33/1032.33 1800/198/1998/66.67/2064.67"
+	parts := make([]string, len(got.Lines))
+	for i, l := range got.Lines {
+		parts[i] = fmt.Sprintf("%s/%s/%s/%s/%s", l.Total.Sub(l.Tax.Decimal), l.Tax, l.Total, l.Other, l.Cost)
+	}
+	if s := strings.Join(parts, " "); s != want {
+		t.Errorf("lines = %s, want %s", s, want)
+	}
+	if got.Total.String() != "3097" || got.InvoiceDiscount.String() != "300" || got.Tax.String() != "297" {
+		t.Errorf("sums = total %s, discount %s, tax %s", got.Total, got.InvoiceDiscount, got.Tax)
+	}
+}
+
+func TestPriceReceipt_RejectsWrongInvoiceAmounts(t *testing.T) {
+	line := []PriceLine{priceOf("1", "1000", DiscountPercent, "0", "0")}
+	free := []PriceLine{priceOf("1", "0", DiscountPercent, "0", "0")}
+	tests := map[string]struct {
+		lines   []PriceLine
+		invoice InvoiceAmounts
+		field   string
+	}{
+		"discount above the lines": {line,
+			InvoiceAmounts{DiscountType: DiscountAmount, DiscountValue: decimal.NewFromInt(1001)}, "discountValue"},
+		"over 100 percent": {line,
+			InvoiceAmounts{DiscountType: DiscountPercent, DiscountValue: decimal.NewFromInt(101)}, "discountValue"},
+		"cost with nothing priced": {free, InvoiceAmounts{OtherCost: amount("1")}, "otherCostAmount"},
+		"cashback above the total": {line, InvoiceAmounts{Cashback: amount("1001")}, "cashbackAmount"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := PriceReceipt(TaxExcluded, test.lines, nil, test.invoice)
+			wantError(t, err, "VALIDATION_FAILED", test.field)
+		})
+	}
 }

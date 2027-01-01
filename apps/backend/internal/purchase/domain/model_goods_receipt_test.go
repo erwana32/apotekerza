@@ -22,6 +22,8 @@ func validReceipt() GoodsReceipt {
 	return GoodsReceipt{
 		SupplierID:      uuid.New(),
 		ClientRequestID: uuid.New(),
+		PaymentMethod:   PaymentCredit,
+		TermDays:        30,
 		Lines: []ReceiptLine{{
 			ProductID: uuid.New(), UnitID: uuid.New(),
 			Quantity: quantity("2"), UnitPrice: amount("75000"),
@@ -37,6 +39,17 @@ func TestGoodsReceipt_Validate(t *testing.T) {
 		field  string
 	}{
 		{name: "valid", change: func(*GoodsReceipt) {}},
+		{name: "cash", change: func(r *GoodsReceipt) { r.PaymentMethod, r.TermDays = PaymentCash, 0 }},
+		{name: "credit without a term", change: func(r *GoodsReceipt) { r.TermDays = 0 },
+			code: "VALIDATION_FAILED", field: "termDays"},
+		{name: "cash with a term", change: func(r *GoodsReceipt) { r.PaymentMethod = PaymentCash },
+			code: "VALIDATION_FAILED", field: "termDays"},
+		{name: "no payment method", change: func(r *GoodsReceipt) { r.PaymentMethod = "" },
+			code: "VALIDATION_FAILED", field: "paymentMethod"},
+		{name: "long order number", change: func(r *GoodsReceipt) { r.OrderReference = strings.Repeat("x", 51) },
+			code: "VALIDATION_FAILED", field: "orderReference"},
+		{name: "long notes", change: func(r *GoodsReceipt) { r.Notes = strings.Repeat("x", 501) },
+			code: "VALIDATION_FAILED", field: "notes"},
 		{name: "no supplier", change: func(r *GoodsReceipt) { r.SupplierID = uuid.Nil }, code: "SUPPLIER_REQUIRED"},
 		{name: "no request id", change: func(r *GoodsReceipt) { r.ClientRequestID = uuid.Nil },
 			code: "VALIDATION_FAILED", field: "clientRequestId"},
@@ -187,4 +200,23 @@ func wantError(t *testing.T, err error, code, field string) {
 	if field != "" && domainErr.Detail()["field"] != field {
 		t.Fatalf("field = %v, want %s", domainErr.Detail()["field"], field)
 	}
+}
+
+func TestGoodsReceipt_DatesAndDueDate(t *testing.T) {
+	today := time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC)
+	got, err := GoodsReceipt{PaymentMethod: PaymentCredit, TermDays: 30}.Dated(today)
+	if err != nil || !got.ReceiptDate.Equal(today) || !got.InvoiceDate.Equal(today) {
+		t.Fatalf("defaults = %+v, %v", got, err)
+	}
+	if due := got.DueDate(); due == nil || due.Format(time.DateOnly) != "2027-02-09" {
+		t.Errorf("due = %v", got.DueDate())
+	}
+	if (GoodsReceipt{PaymentMethod: PaymentCash}).DueDate() != nil {
+		t.Error("cash has a due date")
+	}
+	tomorrow := today.AddDate(0, 0, 1)
+	_, err = GoodsReceipt{ReceiptDate: tomorrow}.Dated(today)
+	wantError(t, err, "VALIDATION_FAILED", "receiptDate")
+	_, err = GoodsReceipt{InvoiceDate: tomorrow}.Dated(today)
+	wantError(t, err, "VALIDATION_FAILED", "invoiceDate")
 }

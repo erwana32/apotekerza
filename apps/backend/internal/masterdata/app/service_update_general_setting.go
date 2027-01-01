@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/erwana32/apotekerza/internal/masterdata/domain"
@@ -25,10 +27,11 @@ func (s *Service) UpdateGeneralSettings(ctx context.Context, actor Actor, in Gen
 			return GeneralSettings{}, domain.ErrValidation(field, "must be from 0 to "+strconv.Itoa(domain.MaxExpiryMonths))
 		}
 	}
-	values := []struct {
+	type settingValue struct {
 		definition domain.SettingDefinition
 		value      string
-	}{
+	}
+	values := []settingValue{
 		{domain.SettingBlockReceiptNearExpiry, strconv.FormatBool(in.BlockReceiptNearExpiry)},
 		{domain.SettingReceiptMinExpiryMonths, strconv.Itoa(in.ReceiptMinExpiryMonths)},
 		{domain.SettingBlockSaleNearExpiry, strconv.FormatBool(in.BlockSaleNearExpiry)},
@@ -40,6 +43,38 @@ func (s *Service) UpdateGeneralSettings(ctx context.Context, actor Actor, in Gen
 		before, err := readGeneralSettings(ctx, queries, actor.CompanyID)
 		if err != nil {
 			return err
+		}
+		ruleName := func(id *uuid.UUID) (string, bool, error) {
+			if id == nil {
+				return "", false, nil
+			}
+			rule, err := queries.GetTaxRuleByID(ctx, *id)
+			if errors.Is(err, store.ErrTaxRuleNotFound) {
+				return "", false, nil
+			}
+			return rule.Name, rule.IsActive, err
+		}
+		previousRule, _, err := ruleName(before.DefaultTaxRuleID)
+		if err != nil {
+			return err
+		}
+		nextRule, active, err := ruleName(in.DefaultTaxRuleID)
+		if err != nil {
+			return err
+		}
+		if in.DefaultTaxRuleID == nil {
+			definition := domain.SettingDefaultTaxRuleID
+			if err := queries.DeleteSetting(ctx, gen.DeleteSettingParams{
+				CompanyID: actor.CompanyID, SettingGroup: definition.Group,
+				SettingName: definition.Name, Platform: string(domain.PlatformAll),
+			}); err != nil {
+				return err
+			}
+		} else {
+			if !active {
+				return domain.ErrValidation("defaultTaxRuleId", "is not an active tax rule")
+			}
+			values = append(values, settingValue{domain.SettingDefaultTaxRuleID, in.DefaultTaxRuleID.String()})
 		}
 		for _, setting := range values {
 			id, err := ids.New()
@@ -60,6 +95,7 @@ func (s *Service) UpdateGeneralSettings(ctx context.Context, actor Actor, in Gen
 		change(changes, "receiptMinExpiryMonths", before.ReceiptMinExpiryMonths, in.ReceiptMinExpiryMonths)
 		change(changes, "blockSaleNearExpiry", before.BlockSaleNearExpiry, in.BlockSaleNearExpiry)
 		change(changes, "saleMinExpiryMonths", before.SaleMinExpiryMonths, in.SaleMinExpiryMonths)
+		change(changes, "defaultTaxRule", previousRule, nextRule)
 		if len(changes) == 0 {
 			return nil
 		}

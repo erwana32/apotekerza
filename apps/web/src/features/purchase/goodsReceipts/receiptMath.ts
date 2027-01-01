@@ -32,3 +32,12 @@ export function baseQuantity(quantity: string, factor: number): string {
 export function isAbove100(value: string): boolean {
   return scaled(value, 2) > 10_000n;
 }
+
+/** The cost of one smallest unit for display, rounded half up to 2 decimals; empty without a quantity. */
+export function unitCost(total: string, baseQuantity: string): string {
+  const units = scaled(baseQuantity, 4);
+  if (units === 0n) {
+    return "";
+  }
+  return unscaled((scaled(total, 2) * 10_000n * 2n + units) / (units * 2n), 2);
+}

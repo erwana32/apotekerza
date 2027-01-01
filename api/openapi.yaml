@@ -1317,6 +1317,10 @@ components:
       type: object
       required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: Tax rule chosen in the form of a new product; absent means none
         blockReceiptNearExpiry:
           type: boolean
           description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
@@ -1336,6 +1340,10 @@ components:
       type: object
       required: [blockReceiptNearExpiry, receiptMinExpiryMonths, blockSaleNearExpiry, saleMinExpiryMonths]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: Tax rule chosen in the form of a new product; absent means none
         blockReceiptNearExpiry:
           type: boolean
           description: Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only
@@ -2308,6 +2316,10 @@ components:
       type: object
       required: [items]
       properties:
+        defaultTaxRuleId:
+          type: string
+          format: uuid
+          description: The active rule set as the default of new products, if any
         items:
           type: array
           items:
@@ -2389,6 +2401,11 @@ components:
         How the typed prices relate to PPN: PPN is added to them, is already in
         them, or does not apply
 
+    GoodsReceiptPaymentMethod:
+      type: string
+      enum: [cash, credit]
+      description: Cash is paid from Kas at once; credit is owed (Hutang Dagang)
+
     GoodsReceiptDiscountType:
       type: string
       enum: [percent, amount]
@@ -2429,6 +2446,14 @@ components:
           $ref: '#/components/schemas/GoodsReceiptTaxMode'
         taxAmount:
           $ref: '#/components/schemas/Money'
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
         lines:
           type: array
           minItems: 1
@@ -2451,14 +2476,14 @@ components:
 
     GoodsReceiptPreview:
       type: object
-      required: [lines, subtotalAmount, discountAmount, taxAmount, totalAmount]
+      required: [lines, subtotalAmount, discountAmount, invoiceDiscountAmount, taxAmount, totalAmount]
       properties:
         lines:
           type: array
           description: In the order of the request
           items:
             type: object
-            required: [discountAmount, taxRatePercent, taxAmount, totalAmount]
+            required: [discountAmount, taxRatePercent, taxAmount, totalAmount, costAmount]
             properties:
               discountAmount:
                 $ref: '#/components/schemas/Money'
@@ -2468,11 +2493,15 @@ components:
                 $ref: '#/components/schemas/Money'
               totalAmount:
                 $ref: '#/components/schemas/Money'
+              costAmount:
+                $ref: '#/components/schemas/Money'
         subtotalAmount:
           allOf:
             - $ref: '#/components/schemas/Money'
-          description: Total without PPN, after discounts
+          description: The lines after their own discounts, as typed, before the invoice discount
         discountAmount:
+          $ref: '#/components/schemas/Money'
+        invoiceDiscountAmount:
           $ref: '#/components/schemas/Money'
         taxAmount:
           $ref: '#/components/schemas/Money'
@@ -2481,7 +2510,7 @@ components:
 
     ReceiveGoodsRequest:
       type: object
-      required: [clientRequestId, supplierId, taxMode, lines]
+      required: [clientRequestId, supplierId, taxMode, paymentMethod, lines]
       properties:
         clientRequestId:
           type: string
@@ -2501,6 +2530,40 @@ components:
           description: >-
             The PPN on the supplier's invoice, if it differs from the computed
             one by rounding. At most Rp 100 apart
+        orderReference:
+          type: string
+          maxLength: 50
+          description: Number of the purchase order (SP)
+        receiptDate:
+          type: string
+          format: date
+          description: Day of the stock and the journal; today if absent, never later than today
+        invoiceDate:
+          type: string
+          format: date
+          description: The receipt date if absent, never later than today
+        warehouseId:
+          type: string
+          format: uuid
+          description: The default warehouse if absent
+        notes:
+          type: string
+          maxLength: 500
+        paymentMethod:
+          $ref: '#/components/schemas/GoodsReceiptPaymentMethod'
+        termDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          description: Required for credit, absent for cash; due date is the invoice date plus this
+        discountType:
+          $ref: '#/components/schemas/GoodsReceiptDiscountType'
+        discountValue:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
         lines:
           type: array
           minItems: 1
@@ -2551,7 +2614,7 @@ components:
       required:
         [lineNo, productId, productCode, productName, unitId, unitName, conversionFactor, quantity,
          baseQuantity, baseUnitName, discountType, discountValue, discountAmount, taxRatePercent,
-         taxAmount, totalAmount]
+         taxAmount, totalAmount, costAmount]
       properties:
         lineNo:
           type: integer
@@ -2594,6 +2657,10 @@ components:
           $ref: '#/components/schemas/Money'
         totalAmount:
           $ref: '#/components/schemas/Money'
+        costAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: The total with its share of other costs less cashback; the cost of the stock
         batchNumber:
           type: string
         expiryDate:
@@ -2604,7 +2671,8 @@ components:
       type: object
       required:
         [id, documentNumber, status, receiptDate, supplier, taxMode, subtotalAmount, discountAmount,
-         taxAmount, totalAmount, createdAt, lines]
+         taxAmount, totalAmount, createdAt, lines, invoiceDate, paymentMethod, invoiceDiscountAmount,
+         otherCostAmount, cashbackAmount]
       properties:
         id:
           type: string
@@ -2622,12 +2690,34 @@ components:
           $ref: '#/components/schemas/GoodsReceiptSupplier'
         supplierReference:
           type: string
+        orderReference:
+          type: string
+        invoiceDate:
+          type: string
+          format: date
+        warehouseName:
+          type: string
+        notes:
+          type: string
+        paymentMethod:
+          $ref: '#/components/schemas/GoodsReceiptPaymentMethod'
+        termDays:
+          type: integer
+        dueDate:
+          type: string
+          format: date
+        invoiceDiscountAmount:
+          $ref: '#/components/schemas/Money'
+        otherCostAmount:
+          $ref: '#/components/schemas/Money'
+        cashbackAmount:
+          $ref: '#/components/schemas/Money'
         taxMode:
           $ref: '#/components/schemas/GoodsReceiptTaxMode'
         subtotalAmount:
           allOf:
             - $ref: '#/components/schemas/Money'
-          description: Total without PPN, after discounts
+          description: The lines after their own discounts, as typed, before the invoice discount
         discountAmount:
           $ref: '#/components/schemas/Money'
         taxAmount:

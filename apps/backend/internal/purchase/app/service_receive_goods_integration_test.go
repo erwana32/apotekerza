@@ -104,6 +104,7 @@ func line(product, unit uuid.UUID, quantity, price, batch, expiry string) domain
 func (f fixture) receipt() domain.GoodsReceipt {
 	return domain.GoodsReceipt{
 		SupplierID: f.supplier, SupplierReference: " SJ-001 ", ClientRequestID: uuid.New(), TaxMode: domain.TaxExcluded,
+		PaymentMethod: domain.PaymentCredit, TermDays: 30,
 		Lines: []domain.ReceiptLine{
 			line(f.productA, f.box, "2", "75000", "B-001", "2028-03-31"),
 			line(f.productB, f.str, "5", "12000", " K-7 ", "2028-06-30"),
@@ -216,6 +217,48 @@ func TestReceiveGoods_AddsPPNOfTheProductToTheCost(t *testing.T) {
 	}
 }
 
+func TestReceiveGoods_PaysCashIntoTheChosenWarehouseOnAnEarlierDay(t *testing.T) {
+	f := newFixture(t)
+	warehouse := uuid.New()
+	f.exec(t, `INSERT INTO ms_warehouses (id, company_id, name) VALUES ($1, $2, 'Gudang Uji')`,
+		warehouse, ids.DefaultCompanyID)
+	// Every product has a smallest unit; the read of a receipt names it.
+	f.exec(t, `INSERT INTO ms_product_units (id, product_id, unit_id, conversion_factor, selling_price_amount)
+		VALUES (gen_random_uuid(), $1, $3, 1, 0), (gen_random_uuid(), $2, $4, 1, 0)`,
+		f.productA, f.productB, f.str, f.box)
+
+	receipt := f.receipt()
+	receipt.PaymentMethod, receipt.TermDays = domain.PaymentCash, 0
+	receipt.WarehouseID, receipt.OrderReference, receipt.Notes = warehouse, " SP-7 ", "Titipan"
+	receipt.ReceiptDate = time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	receipt.OtherCost = money.Money{Decimal: decimal.NewFromInt(21000)}
+	received, err := f.receive(receipt)
+	if err != nil {
+		t.Fatalf("receive: %v", err)
+	}
+	if received.DocumentNumber != "PB/2026/12/00001" {
+		t.Errorf("number = %s, want the month of the receipt date", received.DocumentNumber)
+	}
+
+	got := f.query(t, `SELECT concat_ws(' ', r.receipt_date, r.invoice_date, r.payment_method,
+		coalesce(r.due_date::text, '-'), r.order_reference, r.notes,
+		(SELECT count(*) FROM stock_movements WHERE warehouse_id = r.warehouse_id AND movement_date = r.receipt_date),
+		(SELECT string_agg(a.system_key || ' ' || l.credit_amount, '') FROM account_journal_lines l
+			JOIN account_accounts a ON a.id = l.account_id WHERE l.credit_amount > 0))
+		FROM purchase_goods_receipts r`)
+	if want := "2026-12-20 2026-12-20 cash - SP-7 Titipan 2 cash 231000.00"; got != want {
+		t.Errorf("stored = %s, want %s", got, want)
+	}
+	record, err := f.service.GetGoodsReceipt(context.Background(), ids.DefaultCompanyID, received.ID)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if record.TotalAmount.String() != "231000" || record.SubtotalAmount.String() != "210000" ||
+		record.WarehouseName == nil || *record.WarehouseName != "Gudang Uji" {
+		t.Errorf("record = %s %s %v", record.TotalAmount, record.SubtotalAmount, record.WarehouseName)
+	}
+}
+
 func TestReceiveGoods_RejectsAndWritesNothing(t *testing.T) {
 	f := newFixture(t)
 	customer := uuid.New()
@@ -230,6 +273,10 @@ func TestReceiveGoods_RejectsAndWritesNothing(t *testing.T) {
 		"expired batch": {func(r *domain.GoodsReceipt) {
 			r.Lines[1] = line(f.productB, f.str, "1", "1", "X", "2026-12-31")
 		}, inventory.ErrBatchExpired},
+		"receipt date after today": {func(r *domain.GoodsReceipt) {
+			r.ReceiptDate = time.Date(2027, 1, 2, 0, 0, 0, 0, time.UTC)
+		}, domain.ErrValidation("", "")},
+		"unknown warehouse":    {func(r *domain.GoodsReceipt) { r.WarehouseID = uuid.New() }, inventory.ErrWarehouseNotFound},
 		"customer as supplier": {func(r *domain.GoodsReceipt) { r.SupplierID = customer }, domain.ErrSupplierRequired},
 		"unknown supplier":     {func(r *domain.GoodsReceipt) { r.SupplierID = uuid.New() }, domain.ErrSupplierRequired},
 		"unit of another product": {func(r *domain.GoodsReceipt) { r.Lines[1].UnitID = f.box },

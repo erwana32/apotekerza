@@ -35,6 +35,7 @@ func (h *Handler) UpdateGeneralSettings(ctx context.Context, request gen.UpdateG
 		ReceiptMinExpiryMonths: request.Body.ReceiptMinExpiryMonths,
 		BlockSaleNearExpiry:    request.Body.BlockSaleNearExpiry,
 		SaleMinExpiryMonths:    request.Body.SaleMinExpiryMonths,
+		DefaultTaxRuleID:       request.Body.DefaultTaxRuleId,
 	})
 	if err != nil {
 		return nil, err

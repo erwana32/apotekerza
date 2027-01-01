@@ -56,9 +56,17 @@ export function GoodsReceiptDetailPage() {
         </CardHeader>
         <CardContent>
           <DataList>
-            <DataItem label="Tanggal">{formatDate(data.receiptDate)}</DataItem>
+            <DataItem label="Tanggal penerimaan">{formatDate(data.receiptDate)}</DataItem>
+            <DataItem label="Tanggal faktur">{formatDate(data.invoiceDate)}</DataItem>
             <DataItem label="Pemasok">{data.supplier.name}</DataItem>
             <DataItem label="No. surat jalan/faktur">{data.supplierReference ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="No. Surat Pesanan">{data.orderReference ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Gudang penerima">{data.warehouseName ?? EMPTY_PLACEHOLDER}</DataItem>
+            <DataItem label="Jenis pembayaran">{data.paymentMethod === "cash" ? "Tunai" : "Kredit"}</DataItem>
+            <DataItem label="Jatuh tempo">
+              {data.dueDate ? `${formatDate(data.dueDate)} (${data.termDays} hari)` : EMPTY_PLACEHOLDER}
+            </DataItem>
+            <DataItem label="Catatan">{data.notes ?? EMPTY_PLACEHOLDER}</DataItem>
             <DataItem label="Harga di faktur">{TAX_MODES[data.taxMode]}</DataItem>
             <DataItem label="Dibuat oleh">{data.createdBy?.displayName ?? "Sistem"}</DataItem>
             <DataItem label="Waktu simpan">{formatDateTime(data.createdAt)}</DataItem>
@@ -121,8 +129,11 @@ export function GoodsReceiptDetailPage() {
           <dl className="ml-auto max-w-xs space-y-1 p-4 text-sm tabular-nums">
             {(
               [
-                ["Subtotal", data.subtotalAmount],
-                ["PPN", data.taxAmount],
+                ["Sub total", data.subtotalAmount],
+                ["Diskon faktur", data.invoiceDiscountAmount],
+                [data.taxMode === "included" ? "PPN (sudah termasuk)" : "PPN", data.taxAmount],
+                ["Biaya lainnya", data.otherCostAmount],
+                ["Cashback", data.cashbackAmount],
                 ["Total", data.totalAmount],
               ] as const
             ).map(([name, value]) => (

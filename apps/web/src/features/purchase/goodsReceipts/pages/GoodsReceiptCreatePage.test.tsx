@@ -25,6 +25,20 @@ vi.mock("../hooks/useGoodsReceipts", () => ({
   usePreviewNow: () => ({ mutateAsync: previewNow, isPending: false }),
 }));
 
+vi.mock("@/shared/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "u1", companyId: "c1" }, hasPermission: () => true }),
+}));
+
+const createContact = vi.hoisted(() => vi.fn());
+
+vi.mock("@/features/masterdata/contacts/hooks/useContacts", () => ({
+  useCreateContact: () => ({ mutateAsync: createContact, isPending: false }),
+}));
+
+vi.mock("@/features/masterdata/warehouses/hooks/useWarehouses", () => ({
+  useWarehouseList: () => ({ data: { pages: [{ items: [{ id: "w1", name: "Gudang Depan", isDefault: true }] }] } }),
+}));
+
 vi.mock("../hooks/useSuppliers", () => ({
   useSuppliers: () => ({
     suppliers: [{ id: "s1", name: "PBF Contoh", isActive: true }],
@@ -51,6 +65,7 @@ const product = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.localStorage.clear();
   useProductList.mockReturnValue({
     isLoading: false,
     isError: false,
@@ -66,7 +81,9 @@ async function addProduct(user: ReturnType<typeof userEvent.setup>) {
 }
 
 async function fill(user: ReturnType<typeof userEvent.setup>) {
-  await user.selectOptions(screen.getByLabelText("Pemasok"), "s1");
+  await user.click(screen.getByRole("combobox", { name: "Pemasok" }));
+  await user.click(screen.getByRole("option", { name: "PBF Contoh" }));
+  await user.type(screen.getByLabelText("Tempo pembayaran"), "30");
   await addProduct(user);
   await user.selectOptions(screen.getByLabelText("Satuan"), "box");
   await user.type(screen.getByLabelText("Jumlah"), "2");
@@ -90,7 +107,7 @@ describe("GoodsReceiptCreatePage", () => {
     await user.type(screen.getByLabelText("Tanggal kedaluwarsa"), "2099-03-31");
 
     expect(screen.getByText("200 Tablet")).toBeInTheDocument();
-    expect(screen.getByText("PPN Rp 16.500,00")).toBeInTheDocument();
+    expect(screen.getByText("TOTAL Rp 166.500,00")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Simpan" }));
     expect(mutateAsync).not.toHaveBeenCalled();
@@ -104,6 +121,17 @@ describe("GoodsReceiptCreatePage", () => {
       supplierReference: undefined,
       taxMode: "excluded",
       taxAmount: undefined,
+      discountType: "percent",
+      discountValue: undefined,
+      otherCostAmount: undefined,
+      cashbackAmount: undefined,
+      orderReference: undefined,
+      receiptDate: expect.any(String),
+      invoiceDate: expect.any(String),
+      warehouseId: undefined,
+      notes: undefined,
+      paymentMethod: "credit",
+      termDays: 30,
       lines: [
         {
           productId: "p1",
@@ -170,8 +198,87 @@ describe("GoodsReceiptCreatePage", () => {
 
     await user.type(screen.getByLabelText("Nomor batch"), "B-001{Enter}");
 
-    expect(screen.getByLabelText("Tanggal kedaluwarsa")).toHaveFocus();
+    expect(screen.getByLabelText("Jumlah")).toHaveFocus();
     expect(screen.queryByText("Tanggal kedaluwarsa wajib diisi untuk produk ini.")).not.toBeInTheDocument();
+  });
+
+  it("keeps the input when the screen is left and offers it again", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await fill(user);
+    unmount();
+
+    renderPage();
+    const dialog = screen.getByRole("dialog", { name: "Lanjutkan isian sebelumnya?" });
+    await user.click(within(dialog).getByRole("button", { name: "Lanjutkan" }));
+
+    expect(screen.getByLabelText("Jumlah")).toHaveValue("2");
+    expect(screen.getByLabelText("Pemasok")).toHaveValue("PBF Contoh");
+  });
+
+  it("forgets the input on Buang", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderPage();
+    await fill(user);
+    unmount();
+
+    const second = renderPage();
+    await user.click(screen.getByRole("button", { name: "Buang" }));
+    second.unmount();
+    renderPage();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("searches the supplier by typing and picks with Enter", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const supplier = screen.getByRole("combobox", { name: "Pemasok" });
+
+    await user.type(supplier, "zzz");
+    expect(screen.getByText("Tidak ada yang cocok.")).toBeInTheDocument();
+    await user.clear(supplier);
+    await user.type(supplier, "contoh{Enter}");
+
+    expect(supplier).toHaveValue("PBF Contoh");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("adds a supplier from the form and selects it", async () => {
+    createContact.mockResolvedValue({ id: "s1" });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Tambah pemasok baru" }));
+    const dialog = screen.getByRole("dialog", { name: "Tambah pemasok" });
+    await user.type(within(dialog).getByLabelText("Nama pemasok"), " PBF Baru ");
+    await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+
+    expect(createContact).toHaveBeenCalledWith({
+      name: "PBF Baru",
+      phone: undefined,
+      isSupplier: true,
+      isCustomer: false,
+      isPbf: false,
+      isActive: true,
+    });
+    expect(screen.getByLabelText("Pemasok")).toHaveValue("PBF Contoh");
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("needs no term when paid in cash", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await fill(user);
+    await user.type(screen.getByLabelText("Nomor batch"), "B-001");
+    await user.type(screen.getByLabelText("Tanggal kedaluwarsa"), "2099-03-31");
+    await user.selectOptions(screen.getByLabelText("Jenis pembayaran"), "cash");
+
+    await user.click(screen.getByRole("button", { name: "Simpan" }));
+    await user.click(await screen.findByRole("button", { name: "Ya, simpan" }));
+
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ paymentMethod: "cash" });
+    expect(mutateAsync.mock.calls[0][0].termDays).toBeUndefined();
   });
 
   it("needs a supplier and at least one product", async () => {

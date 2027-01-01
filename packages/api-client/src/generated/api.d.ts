@@ -703,6 +703,11 @@ export interface components {
          */
         Quantity: string;
         GeneralSettings: {
+            /**
+             * Format: uuid
+             * @description Tax rule chosen in the form of a new product; absent means none
+             */
+            defaultTaxRuleId?: string;
             /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
             blockReceiptNearExpiry: boolean;
             receiptMinExpiryMonths: number;
@@ -711,6 +716,11 @@ export interface components {
             saleMinExpiryMonths: number;
         };
         UpdateGeneralSettingsRequest: {
+            /**
+             * Format: uuid
+             * @description Tax rule chosen in the form of a new product; absent means none
+             */
+            defaultTaxRuleId?: string;
             /** @description Refuse to receive stock that expires within receiptMinExpiryMonths; off means warn only */
             blockReceiptNearExpiry: boolean;
             receiptMinExpiryMonths: number;
@@ -1187,6 +1197,11 @@ export interface components {
             isActive: boolean;
         };
         TaxRuleList: {
+            /**
+             * Format: uuid
+             * @description The active rule set as the default of new products, if any
+             */
+            defaultTaxRuleId?: string;
             items: components["schemas"]["TaxRule"][];
         };
         Company: {
@@ -1235,6 +1250,11 @@ export interface components {
          */
         GoodsReceiptTaxMode: "excluded" | "included" | "none";
         /**
+         * @description Cash is paid from Kas at once; credit is owed (Hutang Dagang)
+         * @enum {string}
+         */
+        GoodsReceiptPaymentMethod: "cash" | "credit";
+        /**
          * @description A percentage, or rupiah off the whole line
          * @enum {string}
          */
@@ -1262,6 +1282,10 @@ export interface components {
         PreviewGoodsReceiptRequest: {
             taxMode: components["schemas"]["GoodsReceiptTaxMode"];
             taxAmount?: components["schemas"]["Money"];
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
+            otherCostAmount?: components["schemas"]["Money"];
+            cashbackAmount?: components["schemas"]["Money"];
             lines: {
                 /** Format: uuid */
                 productId: string;
@@ -1278,10 +1302,12 @@ export interface components {
                 taxRatePercent: string;
                 taxAmount: components["schemas"]["Money"];
                 totalAmount: components["schemas"]["Money"];
+                costAmount: components["schemas"]["Money"];
             }[];
-            /** @description Total without PPN, after discounts */
+            /** @description The lines after their own discounts, as typed, before the invoice discount */
             subtotalAmount: components["schemas"]["Money"];
             discountAmount: components["schemas"]["Money"];
+            invoiceDiscountAmount: components["schemas"]["Money"];
             taxAmount: components["schemas"]["Money"];
             totalAmount: components["schemas"]["Money"];
         };
@@ -1295,6 +1321,31 @@ export interface components {
             taxMode: components["schemas"]["GoodsReceiptTaxMode"];
             /** @description The PPN on the supplier's invoice, if it differs from the computed one by rounding. At most Rp 100 apart */
             taxAmount?: components["schemas"]["Money"];
+            /** @description Number of the purchase order (SP) */
+            orderReference?: string;
+            /**
+             * Format: date
+             * @description Day of the stock and the journal; today if absent, never later than today
+             */
+            receiptDate?: string;
+            /**
+             * Format: date
+             * @description The receipt date if absent, never later than today
+             */
+            invoiceDate?: string;
+            /**
+             * Format: uuid
+             * @description The default warehouse if absent
+             */
+            warehouseId?: string;
+            notes?: string;
+            paymentMethod: components["schemas"]["GoodsReceiptPaymentMethod"];
+            /** @description Required for credit, absent for cash; due date is the invoice date plus this */
+            termDays?: number;
+            discountType?: components["schemas"]["GoodsReceiptDiscountType"];
+            discountValue?: components["schemas"]["Money"];
+            otherCostAmount?: components["schemas"]["Money"];
+            cashbackAmount?: components["schemas"]["Money"];
             lines: components["schemas"]["ReceiveGoodsLine"][];
         };
         GoodsReceiptSupplier: {
@@ -1342,6 +1393,8 @@ export interface components {
             taxRatePercent: string;
             taxAmount: components["schemas"]["Money"];
             totalAmount: components["schemas"]["Money"];
+            /** @description The total with its share of other costs less cashback; the cost of the stock */
+            costAmount: components["schemas"]["Money"];
             batchNumber?: string;
             /** Format: date */
             expiryDate?: string;
@@ -1357,8 +1410,20 @@ export interface components {
             receiptDate: string;
             supplier: components["schemas"]["GoodsReceiptSupplier"];
             supplierReference?: string;
+            orderReference?: string;
+            /** Format: date */
+            invoiceDate: string;
+            warehouseName?: string;
+            notes?: string;
+            paymentMethod: components["schemas"]["GoodsReceiptPaymentMethod"];
+            termDays?: number;
+            /** Format: date */
+            dueDate?: string;
+            invoiceDiscountAmount: components["schemas"]["Money"];
+            otherCostAmount: components["schemas"]["Money"];
+            cashbackAmount: components["schemas"]["Money"];
             taxMode: components["schemas"]["GoodsReceiptTaxMode"];
-            /** @description Total without PPN, after discounts */
+            /** @description The lines after their own discounts, as typed, before the invoice discount */
             subtotalAmount: components["schemas"]["Money"];
             discountAmount: components["schemas"]["Money"];
             taxAmount: components["schemas"]["Money"];

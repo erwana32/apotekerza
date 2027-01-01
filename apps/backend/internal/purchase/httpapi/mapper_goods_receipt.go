@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
+	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 	"github.com/erwana32/apotekerza/internal/platform/money"
@@ -26,6 +27,29 @@ func toGoodsReceipt(body *gen.ReceiveGoodsRequest) (domain.GoodsReceipt, error) 
 		return domain.GoodsReceipt{}, err
 	}
 	receipt.TaxAmount = tax
+	receipt.PaymentMethod = domain.PaymentMethod(body.PaymentMethod)
+	if body.OrderReference != nil {
+		receipt.OrderReference = *body.OrderReference
+	}
+	if body.Notes != nil {
+		receipt.Notes = *body.Notes
+	}
+	if body.ReceiptDate != nil {
+		receipt.ReceiptDate = body.ReceiptDate.Time
+	}
+	if body.InvoiceDate != nil {
+		receipt.InvoiceDate = body.InvoiceDate.Time
+	}
+	if body.WarehouseId != nil {
+		receipt.WarehouseID = uuid.UUID(*body.WarehouseId)
+	}
+	if body.TermDays != nil {
+		receipt.TermDays = *body.TermDays
+	}
+	if err := setInvoiceAmounts(&receipt, body.DiscountType, body.DiscountValue,
+		body.OtherCostAmount, body.CashbackAmount); err != nil {
+		return domain.GoodsReceipt{}, err
+	}
 	if body.SupplierReference != nil {
 		receipt.SupplierReference = *body.SupplierReference
 	}
@@ -56,6 +80,35 @@ func parseTaxAmount(value *string) (*money.Money, error) {
 		return nil, domain.ErrValidation("taxAmount", "must be a decimal string")
 	}
 	return &tax, nil
+}
+
+// setInvoiceAmounts maps the amounts of the whole invoice, shared by posting
+// and preview.
+func setInvoiceAmounts(receipt *domain.GoodsReceipt, discountType *gen.GoodsReceiptDiscountType,
+	discountValue, otherCost, cashback *string) error {
+	receipt.DiscountType = domain.DiscountPercent
+	if discountType != nil {
+		receipt.DiscountType = domain.DiscountType(*discountType)
+	}
+	for _, amount := range []struct {
+		field  string
+		value  *string
+		target *decimal.Decimal
+	}{
+		{"discountValue", discountValue, &receipt.DiscountValue},
+		{"otherCostAmount", otherCost, &receipt.OtherCost.Decimal},
+		{"cashbackAmount", cashback, &receipt.Cashback.Decimal},
+	} {
+		if amount.value == nil {
+			continue
+		}
+		parsed, err := money.NewMoney(*amount.value)
+		if err != nil {
+			return domain.ErrValidation(amount.field, "must be a decimal string")
+		}
+		*amount.target = parsed.Decimal
+	}
+	return nil
 }
 
 // toReceiptLine maps the priced part of a line, shared by posting and preview.
@@ -99,6 +152,10 @@ func toPricingInput(body *gen.PreviewGoodsReceiptRequest) (domain.GoodsReceipt, 
 		TaxMode: domain.TaxMode(body.TaxMode), TaxAmount: tax,
 		Lines: make([]domain.ReceiptLine, len(body.Lines)),
 	}
+	if err := setInvoiceAmounts(&receipt, body.DiscountType, body.DiscountValue,
+		body.OtherCostAmount, body.CashbackAmount); err != nil {
+		return domain.GoodsReceipt{}, err
+	}
 	for i, line := range body.Lines {
 		receipt.Lines[i], err = toReceiptLine(i, line.ProductId, line.Quantity, line.UnitPrice,
 			line.DiscountType, line.DiscountValue)
@@ -111,10 +168,11 @@ func toPricingInput(body *gen.PreviewGoodsReceiptRequest) (domain.GoodsReceipt, 
 
 func toAPIPreview(p domain.Pricing) gen.GoodsReceiptPreview {
 	preview := gen.GoodsReceiptPreview{
-		SubtotalAmount: p.Total.Sub(p.Tax.Decimal).StringFixed(money.MoneyScale),
-		DiscountAmount: p.Discount.StringFixed(money.MoneyScale),
-		TaxAmount:      p.Tax.StringFixed(money.MoneyScale),
-		TotalAmount:    p.Total.StringFixed(money.MoneyScale),
+		SubtotalAmount:        p.Gross.Sub(p.Discount.Decimal).StringFixed(money.MoneyScale),
+		InvoiceDiscountAmount: p.InvoiceDiscount.StringFixed(money.MoneyScale),
+		DiscountAmount:        p.Discount.StringFixed(money.MoneyScale),
+		TaxAmount:             p.Tax.StringFixed(money.MoneyScale),
+		TotalAmount:           p.Total.StringFixed(money.MoneyScale),
 	}
 	// The generated line type is anonymous; growing the slice avoids naming it.
 	preview.Lines = slices.Grow(preview.Lines, len(p.Lines))[:len(p.Lines)]
@@ -123,6 +181,7 @@ func toAPIPreview(p domain.Pricing) gen.GoodsReceiptPreview {
 		preview.Lines[i].TaxRatePercent = line.TaxRatePercent.StringFixed(money.MoneyScale)
 		preview.Lines[i].TaxAmount = line.Tax.StringFixed(money.MoneyScale)
 		preview.Lines[i].TotalAmount = line.Total.StringFixed(money.MoneyScale)
+		preview.Lines[i].CostAmount = line.Cost.StringFixed(money.MoneyScale)
 	}
 	return preview
 }
@@ -154,6 +213,7 @@ func toAPIGoodsReceipt(r domain.ReceiptRecord) gen.GoodsReceipt {
 			BaseQuantity:     l.BaseQuantity.StringFixed(money.QuantityScale),
 			BaseUnitName:     l.BaseUnitName,
 			TotalAmount:      l.TotalAmount.StringFixed(money.MoneyScale),
+			CostAmount:       l.CostAmount.StringFixed(money.MoneyScale),
 			BatchNumber:      l.BatchNumber,
 			DiscountType:     gen.GoodsReceiptDiscountType(l.DiscountType),
 			DiscountValue:    l.DiscountValue.StringFixed(money.MoneyScale),
@@ -170,8 +230,14 @@ func toAPIGoodsReceipt(r domain.ReceiptRecord) gen.GoodsReceipt {
 		}
 	}
 	summary := toAPIGoodsReceiptSummary(r)
-	return gen.GoodsReceipt{
-		Id: summary.Id, DocumentNumber: summary.DocumentNumber,
+	receipt := gen.GoodsReceipt{
+		OrderReference: r.OrderReference, WarehouseName: r.WarehouseName, Notes: r.Notes, TermDays: r.TermDays,
+		InvoiceDate:           openapi_types.Date{Time: r.InvoiceDate},
+		PaymentMethod:         gen.GoodsReceiptPaymentMethod(r.PaymentMethod),
+		InvoiceDiscountAmount: r.InvoiceDiscountAmount.StringFixed(money.MoneyScale),
+		OtherCostAmount:       r.OtherCostAmount.StringFixed(money.MoneyScale),
+		CashbackAmount:        r.CashbackAmount.StringFixed(money.MoneyScale),
+		Id:                    summary.Id, DocumentNumber: summary.DocumentNumber,
 		Status:      gen.GoodsReceiptStatus(r.Status),
 		ReceiptDate: summary.ReceiptDate, Supplier: summary.Supplier,
 		SupplierReference: summary.SupplierReference, TotalAmount: summary.TotalAmount,
@@ -181,6 +247,10 @@ func toAPIGoodsReceipt(r domain.ReceiptRecord) gen.GoodsReceipt {
 		TaxAmount:      r.TaxAmount.StringFixed(money.MoneyScale),
 		CreatedAt:      summary.CreatedAt, CreatedBy: summary.CreatedBy, Lines: lines,
 	}
+	if r.DueDate != nil {
+		receipt.DueDate = &openapi_types.Date{Time: *r.DueDate}
+	}
+	return receipt
 }
 
 func toAPIUserRef(ref *domain.UserRef) *gen.UserRef {

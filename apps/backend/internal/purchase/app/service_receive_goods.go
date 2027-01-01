@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -61,6 +62,11 @@ func (s *Service) ReceiveGoods(ctx context.Context, actor Actor, input domain.Go
 
 func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, actor Actor, input domain.GoodsReceipt) (ReceivedGoods, error) {
 	none := ReceivedGoods{}
+	today := domain.ReceiptDate(s.clock.Now())
+	input, err := input.Dated(today)
+	if err != nil {
+		return none, err
+	}
 	if err := input.Validate(); err != nil {
 		return none, err
 	}
@@ -93,7 +99,7 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 	if err != nil {
 		return none, err
 	}
-	date := domain.ReceiptDate(s.clock.Now())
+	date := input.ReceiptDate
 	sequence, err := queries.NextGoodsReceiptNumber(ctx, gen.NextGoodsReceiptNumberParams{
 		CompanyID: actor.CompanyID, Period: domain.ReceiptPeriod(date),
 	})
@@ -110,24 +116,34 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 		ID: receiptID, CompanyID: actor.CompanyID, DocumentNumber: number, ReceiptDate: date,
 		SupplierID: input.SupplierID, SupplierReference: reference,
 		ClientRequestID: input.ClientRequestID, CreatedBy: actor.userID(),
-		TaxMode: string(input.TaxMode),
-	}); err != nil {
+		TaxMode: string(input.TaxMode), OrderReference: optional(input.OrderReference),
+		InvoiceDate: input.InvoiceDate, WarehouseID: optionalID(input.WarehouseID), Notes: optional(input.Notes),
+		PaymentMethod: string(input.PaymentMethod), TermDays: optionalDays(input.TermDays), DueDate: input.DueDate(),
+		DiscountType: string(discountTypeOf(input)), DiscountValue: input.DiscountValue,
+		OtherCostAmount: input.OtherCost.Decimal, CashbackAmount: input.Cashback.Decimal,
+	}); errors.Is(err, store.ErrUnknownWarehouse) {
+		return none, inventory.ErrWarehouseNotFound
+	} else if err != nil {
 		return none, err
 	}
 
 	stock := make([]inventory.ReceiptLine, len(lines))
 	for i, line := range lines {
 		stock[i] = inventory.ReceiptLine{
-			ProductID: line.ProductID, Quantity: line.BaseQuantity, TotalValue: pricing.Lines[i].Total,
+			ProductID: line.ProductID, Quantity: line.BaseQuantity, TotalValue: pricing.Lines[i].Cost,
 			BatchNumber: line.BatchNumber, ExpiryDate: line.ExpiryDate,
 		}
 	}
-	// inventory writes the batches, the movements, and the payable journal.
+	// inventory writes the batches, the movements, and the journal.
+	credit := finance.AccountsPayable
+	if input.PaymentMethod == domain.PaymentCash {
+		credit = finance.Cash
+	}
 	result, err := inventory.Receive(ctx, tx, inventory.Receipt{
 		CompanyID: actor.CompanyID, Date: date,
 		SourceType: domain.SourceGoodsReceipt, SourceID: receiptID,
 		Description:   domain.JournalDescription(number, supplierName),
-		CreditAccount: finance.AccountsPayable, Lines: stock,
+		CreditAccount: credit, WarehouseID: input.WarehouseID, Lines: stock,
 	}, actor.userID())
 	if err != nil {
 		return none, err
@@ -151,6 +167,7 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 			UnitPriceAmount: line.UnitPrice.Decimal, DiscountType: string(line.DiscountType),
 			DiscountValue: line.DiscountValue, DiscountAmount: priced.Discount.Decimal,
 			TaxRuleID: taxRuleID, TaxRatePercent: priced.TaxRatePercent, TaxAmount: priced.Tax.Decimal,
+			InvoiceDiscountAmount: priced.InvoiceDiscount.Decimal, OtherAmount: priced.Other.Decimal,
 		}); err != nil {
 			return none, fmt.Errorf("insert line: %w", err)
 		}
@@ -163,6 +180,8 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 		"supplierReference": input.SupplierReference,
 		"taxAmount":         pricing.Tax.StringFixed(money.MoneyScale),
 		"totalAmount":       pricing.Total.StringFixed(money.MoneyScale),
+		"receiptDate":       date.Format(time.DateOnly),
+		"paymentMethod":     string(input.PaymentMethod),
 	} {
 		if value != "" {
 			changes[field] = map[string]any{"from": nil, "to": value}
@@ -176,4 +195,34 @@ func (s *Service) post(ctx context.Context, tx pgx.Tx, queries *store.Queries, a
 		return none, fmt.Errorf("record audit: %w", err)
 	}
 	return ReceivedGoods{ID: receiptID, DocumentNumber: number}, nil
+}
+
+func optional(text string) *string {
+	if text == "" {
+		return nil
+	}
+	return &text
+}
+
+func optionalID(id uuid.UUID) *uuid.UUID {
+	if id == uuid.Nil {
+		return nil
+	}
+	return &id
+}
+
+func optionalDays(days int) *int32 {
+	if days == 0 {
+		return nil
+	}
+	value := int32(days)
+	return &value
+}
+
+// discountTypeOf is the stored type: percent when no discount was typed.
+func discountTypeOf(input domain.GoodsReceipt) domain.DiscountType {
+	if input.DiscountType == "" {
+		return domain.DiscountPercent
+	}
+	return input.DiscountType
 }

@@ -19,7 +19,7 @@ export type FormToolbarProps = {
   submitLabel?: string;
   /** Where "Batal" goes. Without it there is no cancel button. */
   cancelTo?: string;
-  /** "Batal" of a page that goes nowhere: it undoes the changes. Ignored when `cancelTo` is given. */
+  /** Runs on "Batal": with `cancelTo` before leaving, without it to undo the changes. */
   onCancel?: () => void;
   /** Limits the width of the content row, for a narrow form (for example `max-w-2xl`). */
   className?: string;
@@ -92,7 +92,9 @@ export function FormToolbar({
       )}
       {cancelTo && (
         <Button asChild variant="secondary">
-          <Link to={cancelTo}>Batal</Link>
+          <Link to={cancelTo} onClick={onCancel}>
+            Batal
+          </Link>
         </Button>
       )}
       {!cancelTo && onCancel && (
