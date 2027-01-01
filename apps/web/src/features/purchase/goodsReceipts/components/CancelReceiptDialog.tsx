@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 
+import { isApiError } from "@/shared/apiClient";
 import { messageForError } from "@/shared/errorMessages";
 import { Alert } from "@/shared/ui/Alert";
 import { Button } from "@/shared/ui/Button";
@@ -17,6 +18,8 @@ export type CancelReceiptDialogProps = {
   documentNumber: string;
   /** A cash receipt puts the money back into Kas, which the dialog says. */
   paidInCash: boolean;
+  /** The receipt's lines, to name the product that blocks a cancellation. */
+  lines: { productId: string; productName: string }[];
   onClose: () => void;
   onCancelReceipt: (reason: string) => Promise<void>;
 };
@@ -26,6 +29,7 @@ export function CancelReceiptDialog({
   open,
   documentNumber,
   paidInCash,
+  lines,
   onClose,
   onCancelReceipt,
 }: CancelReceiptDialogProps) {
@@ -51,7 +55,15 @@ export function CancelReceiptDialog({
       await onCancelReceipt(reason);
       onClose();
     } catch (error) {
-      setError("root", { message: messageForError(error) });
+      const used =
+        isApiError(error) && error.code === "STOCK_ALREADY_USED"
+          ? lines.find((line) => line.productId === error.details.productId)
+          : undefined;
+      setError("root", {
+        message: used
+          ? `Stok ${used.productName} dari penerimaan ini sudah dipakai, sehingga tidak bisa dibatalkan.`
+          : messageForError(error),
+      });
     }
   });
 

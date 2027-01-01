@@ -2619,6 +2619,7 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+          pattern: '\S'
           description: Why it is cancelled; surrounding spaces are removed
 
     GoodsReceiptSummary:

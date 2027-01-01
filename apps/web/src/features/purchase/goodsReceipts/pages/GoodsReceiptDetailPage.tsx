@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { isApiError } from "@/shared/apiClient";
 import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -73,8 +74,12 @@ export function GoodsReceiptDetailPage() {
           )
         }
       />
-      <FlashNotice />
-      <FlashNotice message={notice} onDismiss={() => setNotice("")} />
+      {/* One notice at a time: a cancellation replaces the one of the save. */}
+      {notice ? (
+        <FlashNotice key="cancel" message={notice} onDismiss={() => setNotice("")} />
+      ) : (
+        <FlashNotice key="save" />
+      )}
 
       {data.status === "cancelled" && (
         <Card>
@@ -193,9 +198,19 @@ export function GoodsReceiptDetailPage() {
         open={confirming}
         documentNumber={data.documentNumber}
         paidInCash={data.paymentMethod === "cash"}
+        lines={data.lines}
         onClose={() => setConfirming(false)}
         onCancelReceipt={async (reason) => {
-          await cancel.mutateAsync(reason);
+          try {
+            await cancel.mutateAsync(reason);
+          } catch (error) {
+            // Someone else was first: the page has reloaded and shows their cancellation.
+            if (!isApiError(error) || error.code !== "GOODS_RECEIPT_ALREADY_CANCELLED") {
+              throw error;
+            }
+            setNotice(`Penerimaan ${data.documentNumber} sudah dibatalkan sebelumnya.`);
+            return;
+          }
           setNotice(`Penerimaan ${data.documentNumber} dibatalkan.`);
         }}
       />

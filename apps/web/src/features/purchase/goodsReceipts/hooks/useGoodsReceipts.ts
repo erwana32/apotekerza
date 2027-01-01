@@ -90,10 +90,12 @@ export function useCancelGoodsReceipt(goodsReceiptId: string) {
           body: { reason },
         }),
       ),
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: goodsReceiptKeys.all });
-      void queryClient.invalidateQueries({ queryKey: historyKeys.all });
-    },
+    // Returned, so the caller waits until the screen shows the new status.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: goodsReceiptKeys.all }),
+        queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+      ]),
   });
 }
 

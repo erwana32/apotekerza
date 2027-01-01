@@ -38,10 +38,10 @@ const receipt = {
   lines: [],
 };
 
-function show(data: object) {
+function show(data: object, state?: object) {
   useGoodsReceipt.mockReturnValue({ isError: false, data });
   return render(
-    <MemoryRouter initialEntries={["/r1"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/r1", state }]}>
       <Routes>
         <Route path="/:goodsReceiptId" element={<GoodsReceiptDetailPage />} />
       </Routes>
@@ -95,6 +95,56 @@ describe("GoodsReceiptDetailPage", () => {
     await user.click(dialog.getByRole("button", { name: "Batalkan penerimaan" }));
 
     expect(dialog.getByText(/sudah dipakai/)).toBeInTheDocument();
+  });
+
+  it("names the product whose stock was used", async () => {
+    mutateAsync.mockRejectedValue(new ApiError("STOCK_ALREADY_USED", 409, { productId: "p1" }));
+    show({
+      ...receipt,
+      lines: [
+        {
+          lineNo: 1,
+          productId: "p1",
+          productName: "Obat Uji",
+          quantity: "1",
+          conversionFactor: 1,
+          discountAmount: "0.00",
+          taxAmount: "0.00",
+          totalAmount: "0.00",
+        },
+      ],
+    });
+    const { user, dialog } = await openDialog();
+
+    await user.type(dialog.getByLabelText("Alasan pembatalan"), "Salah");
+    await user.click(dialog.getByRole("button", { name: "Batalkan penerimaan" }));
+
+    expect(dialog.getByText(/Stok Obat Uji dari penerimaan ini sudah dipakai/)).toBeInTheDocument();
+  });
+
+  it("closes the dialog when someone else cancelled first", async () => {
+    mutateAsync.mockRejectedValue(new ApiError("GOODS_RECEIPT_ALREADY_CANCELLED", 409));
+    show(receipt);
+    const { user, dialog } = await openDialog();
+
+    await user.type(dialog.getByLabelText("Alasan pembatalan"), "Salah");
+    await user.click(dialog.getByRole("button", { name: "Batalkan penerimaan" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText("Penerimaan PB/2027/01/00001 sudah dibatalkan sebelumnya.")).toBeInTheDocument();
+  });
+
+  it("replaces the notice of the save with that of the cancellation", async () => {
+    show(receipt, { notice: "Penerimaan PB/2027/01/00001 disimpan." });
+    expect(screen.getByText(/disimpan/)).toBeInTheDocument();
+    const { user, dialog } = await openDialog();
+
+    await user.type(dialog.getByLabelText("Alasan pembatalan"), "Salah");
+    await user.click(dialog.getByRole("button", { name: "Batalkan penerimaan" }));
+
+    expect(screen.queryByText(/disimpan/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tutup" }));
+    expect(screen.queryByText(/disimpan|dibatalkan\./)).not.toBeInTheDocument();
   });
 
   it("shows who cancelled and why, and offers no second cancellation", () => {

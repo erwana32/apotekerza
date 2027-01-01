@@ -51,6 +51,9 @@ const FIELD_LABELS: Record<string, string> = {
   units: "Satuan",
   unitsAdded: "Satuan ditambah",
   unitsRemoved: "Satuan dihapus",
+  // Penerimaan barang
+  status: "Status dokumen",
+  cancelReason: "Alasan pembatalan",
   // Pengaturan > Umum
   blockReceiptNearExpiry: "Cegah penerimaan hampir kadaluarsa",
   receiptMinExpiryMonths: "Jarak ED penerimaan (bulan)",
@@ -94,6 +97,11 @@ const DRUG_CLASSES: Record<string, string> = {
   psychotropic: "Psikotropika",
   narcotic: "Narkotika",
   precursor: "Prekursor",
+};
+
+const DOCUMENT_STATUSES: Record<string, string> = {
+  posted: "Diposting",
+  cancelled: "Dibatalkan",
 };
 
 const MONEY_FIELDS = new Set(["referenceCostAmount", "hetAmount"]);
@@ -154,6 +162,9 @@ export function formatChangeValue(
   if (typeof value === "string" && field === "ratePercent") {
     const rate = formatDecimalString(value, 2);
     return rate === EMPTY_PLACEHOLDER ? rate : `${rate}%`;
+  }
+  if (typeof value === "string" && field === "status") {
+    return DOCUMENT_STATUSES[value] ?? value;
   }
   if (typeof value === "string" && field === "productType") {
     return PRODUCT_TYPES[value] ?? value;
