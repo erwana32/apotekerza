@@ -60,6 +60,15 @@ func InsufficientStock(productID uuid.UUID) *Error {
 	return ErrInsufficientStock.withDetail("productId", productID.String())
 }
 
+// ErrStockAlreadyUsed is returned when stock of a receipt that is to be reversed
+// has moved since.
+var ErrStockAlreadyUsed = newError("STOCK_ALREADY_USED", http.StatusConflict, "stock of the receipt has been used")
+
+// StockAlreadyUsed is ErrStockAlreadyUsed naming a product whose stock moved.
+func StockAlreadyUsed(productID uuid.UUID) *Error {
+	return ErrStockAlreadyUsed.withDetail("productId", productID.String())
+}
+
 // ErrBatchRequired is returned when a batch-tracked product is received without
 // a batch number.
 var ErrBatchRequired = newError("BATCH_REQUIRED", http.StatusUnprocessableEntity, "batch number is required")

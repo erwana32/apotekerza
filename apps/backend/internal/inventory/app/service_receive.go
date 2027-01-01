@@ -22,6 +22,8 @@ import (
 const (
 	reasonReceipt = "receipt"
 	reasonIssue   = "issue"
+
+	reasonReceiptReversal = "receipt_reversal"
 )
 
 // Receipt is stock coming in because of one document.

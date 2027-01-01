@@ -86,28 +86,31 @@ func (q *Queries) InsertBatch(ctx context.Context, arg InsertBatchParams) error 
 const insertMovement = `-- name: InsertMovement :exec
 INSERT INTO stock_movements
     (id, company_id, warehouse_id, product_id, batch_id, quantity, batch_unit_cost,
-     value_amount, reason, movement_date, source_type, source_id, created_by)
+     value_amount, reason, movement_date, source_type, source_id, created_by,
+     reverses_movement_id)
 VALUES
     ($1, $2, $3, $4,
      $5, $6, $7,
      $8, $9, $10,
-     $11, $12, $13)
+     $11, $12, $13,
+     $14)
 `
 
 type InsertMovementParams struct {
-	ID            uuid.UUID
-	CompanyID     uuid.UUID
-	WarehouseID   uuid.UUID
-	ProductID     uuid.UUID
-	BatchID       uuid.UUID
-	Quantity      decimal.Decimal
-	BatchUnitCost decimal.Decimal
-	ValueAmount   decimal.Decimal
-	Reason        string
-	MovementDate  time.Time
-	SourceType    string
-	SourceID      uuid.UUID
-	CreatedBy     *uuid.UUID
+	ID                 uuid.UUID
+	CompanyID          uuid.UUID
+	WarehouseID        uuid.UUID
+	ProductID          uuid.UUID
+	BatchID            uuid.UUID
+	Quantity           decimal.Decimal
+	BatchUnitCost      decimal.Decimal
+	ValueAmount        decimal.Decimal
+	Reason             string
+	MovementDate       time.Time
+	SourceType         string
+	SourceID           uuid.UUID
+	CreatedBy          *uuid.UUID
+	ReversesMovementID *uuid.UUID
 }
 
 func (q *Queries) InsertMovement(ctx context.Context, arg InsertMovementParams) error {
@@ -125,6 +128,7 @@ func (q *Queries) InsertMovement(ctx context.Context, arg InsertMovementParams) 
 		arg.SourceType,
 		arg.SourceID,
 		arg.CreatedBy,
+		arg.ReversesMovementID,
 	)
 	return err
 }
@@ -162,6 +166,163 @@ func (q *Queries) ListBatchStock(ctx context.Context, arg ListBatchStockParams) 
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listReceiptMovements = `-- name: ListReceiptMovements :many
+SELECT id, warehouse_id, product_id, batch_id, quantity, batch_unit_cost, value_amount,
+       movement_date
+FROM stock_movements
+WHERE company_id = $1 AND source_type = $2
+  AND source_id = $3 AND reason = 'receipt'
+ORDER BY id
+`
+
+type ListReceiptMovementsParams struct {
+	CompanyID  uuid.UUID
+	SourceType string
+	SourceID   uuid.UUID
+}
+
+type ListReceiptMovementsRow struct {
+	ID            uuid.UUID
+	WarehouseID   uuid.UUID
+	ProductID     uuid.UUID
+	BatchID       uuid.UUID
+	Quantity      decimal.Decimal
+	BatchUnitCost decimal.Decimal
+	ValueAmount   decimal.Decimal
+	MovementDate  time.Time
+}
+
+func (q *Queries) ListReceiptMovements(ctx context.Context, arg ListReceiptMovementsParams) ([]ListReceiptMovementsRow, error) {
+	rows, err := q.db.Query(ctx, listReceiptMovements, arg.CompanyID, arg.SourceType, arg.SourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListReceiptMovementsRow{}
+	for rows.Next() {
+		var i ListReceiptMovementsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WarehouseID,
+			&i.ProductID,
+			&i.BatchID,
+			&i.Quantity,
+			&i.BatchUnitCost,
+			&i.ValueAmount,
+			&i.MovementDate,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSourceJournalIDs = `-- name: ListSourceJournalIDs :many
+SELECT id FROM account_journal_entries
+WHERE company_id = $1 AND source_type = $2::text
+  AND source_id = $3::uuid AND reverses_entry_id IS NULL
+`
+
+type ListSourceJournalIDsParams struct {
+	CompanyID  uuid.UUID
+	SourceType string
+	SourceID   uuid.UUID
+}
+
+// The journals a document posted, without reversals. finance owns the table
+// and writes the reversal (ADR-0001).
+func (q *Queries) ListSourceJournalIDs(ctx context.Context, arg ListSourceJournalIDsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listSourceJournalIDs, arg.CompanyID, arg.SourceType, arg.SourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUsedProducts = `-- name: ListUsedProducts :many
+SELECT DISTINCT product_id FROM stock_movements
+WHERE company_id = $1 AND batch_id = ANY($2::uuid[])
+  AND NOT (id = ANY($3::uuid[]))
+ORDER BY product_id
+`
+
+type ListUsedProductsParams struct {
+	CompanyID   uuid.UUID
+	BatchIds    []uuid.UUID
+	MovementIds []uuid.UUID
+}
+
+// Products of the batches that have any movement besides the given ones.
+func (q *Queries) ListUsedProducts(ctx context.Context, arg ListUsedProductsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listUsedProducts, arg.CompanyID, arg.BatchIds, arg.MovementIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var product_id uuid.UUID
+		if err := rows.Scan(&product_id); err != nil {
+			return nil, err
+		}
+		items = append(items, product_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockBatches = `-- name: LockBatches :many
+SELECT id FROM stock_batches
+WHERE company_id = $1 AND id = ANY($2::uuid[])
+ORDER BY id
+FOR UPDATE
+`
+
+type LockBatchesParams struct {
+	CompanyID uuid.UUID
+	BatchIds  []uuid.UUID
+}
+
+// In id order, like LockProductBatches, so a reversal and an issue cannot
+// deadlock here.
+func (q *Queries) LockBatches(ctx context.Context, arg LockBatchesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockBatches, arg.CompanyID, arg.BatchIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

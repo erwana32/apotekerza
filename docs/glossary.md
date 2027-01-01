@@ -97,6 +97,8 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Penyerahan obat | `dispensing` | Handing drugs to the patient |
 | Buku catat narkotika/psikotropika | `controlled_substance_log` | Log of narcotics/psychotropics movements |
 | Void | `void` | Cancellation done as a reversing document, never a deletion |
+| Pembatalan | `cancel`, `cancelled` | Taking back a posted document: it is marked `cancelled` and its effects are reversed |
+| Jurnal / mutasi pembalik | `reversing_journal`, `reverses_movement_id` | The new row that cancels an earlier one |
 | Status dokumen | `status` | `draft`, `confirmed`, `posted`, `cancelled` (ADR-0010) |
 | Nomor dokumen | `document_number` | Number assigned by the server when a document leaves `draft` |
 | Riwayat | `history` | Per-document log of who did what and when, built on the audit trail |

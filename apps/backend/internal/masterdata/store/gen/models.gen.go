@@ -332,18 +332,19 @@ type StockBatch struct {
 }
 
 type StockMovement struct {
-	ID            uuid.UUID
-	CompanyID     uuid.UUID
-	WarehouseID   uuid.UUID
-	ProductID     uuid.UUID
-	BatchID       uuid.UUID
-	Quantity      decimal.Decimal
-	BatchUnitCost decimal.Decimal
-	ValueAmount   decimal.Decimal
-	Reason        string
-	MovementDate  pgtype.Date
-	SourceType    string
-	SourceID      uuid.UUID
-	CreatedAt     time.Time
-	CreatedBy     *uuid.UUID
+	ID                 uuid.UUID
+	CompanyID          uuid.UUID
+	WarehouseID        uuid.UUID
+	ProductID          uuid.UUID
+	BatchID            uuid.UUID
+	Quantity           decimal.Decimal
+	BatchUnitCost      decimal.Decimal
+	ValueAmount        decimal.Decimal
+	Reason             string
+	MovementDate       pgtype.Date
+	SourceType         string
+	SourceID           uuid.UUID
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	ReversesMovementID *uuid.UUID
 }
