@@ -24,12 +24,14 @@ VALUES
 -- name: InsertMovement :exec
 INSERT INTO stock_movements
     (id, company_id, warehouse_id, product_id, batch_id, quantity, batch_unit_cost,
-     value_amount, reason, movement_date, source_type, source_id, created_by)
+     value_amount, reason, movement_date, source_type, source_id, created_by,
+     reverses_movement_id)
 VALUES
     (sqlc.arg(id), sqlc.arg(company_id), sqlc.arg(warehouse_id), sqlc.arg(product_id),
      sqlc.arg(batch_id), sqlc.arg(quantity), sqlc.arg(batch_unit_cost),
      sqlc.arg(value_amount), sqlc.arg(reason), sqlc.arg(movement_date),
-     sqlc.arg(source_type), sqlc.arg(source_id), sqlc.narg(created_by));
+     sqlc.arg(source_type), sqlc.arg(source_id), sqlc.narg(created_by),
+     sqlc.narg(reverses_movement_id));
 
 -- name: GetTransactionIsolation :one
 SELECT current_setting('transaction_isolation')::text AS isolation;
@@ -49,3 +51,33 @@ FROM stock_movements
 WHERE company_id = sqlc.arg(company_id) AND warehouse_id = sqlc.arg(warehouse_id)
   AND batch_id = ANY(sqlc.arg(batch_ids)::uuid[])
 GROUP BY batch_id;
+
+-- name: ListReceiptMovements :many
+SELECT id, warehouse_id, product_id, batch_id, quantity, batch_unit_cost, value_amount,
+       movement_date
+FROM stock_movements
+WHERE company_id = sqlc.arg(company_id) AND source_type = sqlc.arg(source_type)
+  AND source_id = sqlc.arg(source_id) AND reason = 'receipt'
+ORDER BY id;
+
+-- name: LockBatches :many
+-- In id order, like LockProductBatches, so a reversal and an issue cannot
+-- deadlock here.
+SELECT id FROM stock_batches
+WHERE company_id = sqlc.arg(company_id) AND id = ANY(sqlc.arg(batch_ids)::uuid[])
+ORDER BY id
+FOR UPDATE;
+
+-- name: ListUsedProducts :many
+-- Products of the batches that have any movement besides the given ones.
+SELECT DISTINCT product_id FROM stock_movements
+WHERE company_id = sqlc.arg(company_id) AND batch_id = ANY(sqlc.arg(batch_ids)::uuid[])
+  AND NOT (id = ANY(sqlc.arg(movement_ids)::uuid[]))
+ORDER BY product_id;
+
+-- name: ListSourceJournalIDs :many
+-- The journals a document posted, without reversals. finance owns the table
+-- and writes the reversal (ADR-0001).
+SELECT id FROM account_journal_entries
+WHERE company_id = sqlc.arg(company_id) AND source_type = sqlc.arg(source_type)::text
+  AND source_id = sqlc.arg(source_id)::uuid AND reverses_entry_id IS NULL;

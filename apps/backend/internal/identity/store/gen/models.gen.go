@@ -288,6 +288,9 @@ type PurchaseGoodsReceipt struct {
 	DiscountValue     pgtype.Numeric
 	OtherCostAmount   pgtype.Numeric
 	CashbackAmount    pgtype.Numeric
+	CancelledAt       pgtype.Timestamptz
+	CancelledBy       pgtype.UUID
+	CancelReason      *string
 }
 
 type PurchaseGoodsReceiptLine struct {
@@ -331,18 +334,19 @@ type StockBatch struct {
 }
 
 type StockMovement struct {
-	ID            uuid.UUID
-	CompanyID     uuid.UUID
-	WarehouseID   uuid.UUID
-	ProductID     uuid.UUID
-	BatchID       uuid.UUID
-	Quantity      pgtype.Numeric
-	BatchUnitCost pgtype.Numeric
-	ValueAmount   pgtype.Numeric
-	Reason        string
-	MovementDate  pgtype.Date
-	SourceType    string
-	SourceID      uuid.UUID
-	CreatedAt     time.Time
-	CreatedBy     pgtype.UUID
+	ID                 uuid.UUID
+	CompanyID          uuid.UUID
+	WarehouseID        uuid.UUID
+	ProductID          uuid.UUID
+	BatchID            uuid.UUID
+	Quantity           pgtype.Numeric
+	BatchUnitCost      pgtype.Numeric
+	ValueAmount        pgtype.Numeric
+	Reason             string
+	MovementDate       pgtype.Date
+	SourceType         string
+	SourceID           uuid.UUID
+	CreatedAt          time.Time
+	CreatedBy          pgtype.UUID
+	ReversesMovementID pgtype.UUID
 }

@@ -24,6 +24,10 @@ const (
 	SourceGoodsReceipt = "goods_receipt"
 	EntityGoodsReceipt = "goods_receipt"
 	ActionCreate       = "create"
+	ActionCancel       = "cancel"
+
+	StatusPosted    = "posted"
+	StatusCancelled = "cancelled"
 )
 
 // maxJournalDescriptionLength is the limit finance puts on a description.
@@ -321,7 +325,17 @@ func ReceiptDate(now time.Time) time.Time {
 
 // JournalDescription is the Indonesian text of a receipt's journal.
 func JournalDescription(number, supplierName string) string {
-	text := []rune(fmt.Sprintf("Penerimaan barang %s - %s", number, supplierName))
+	return journalText(fmt.Sprintf("Penerimaan barang %s - %s", number, supplierName))
+}
+
+// CancellationDescription is the Indonesian text of the reversing journal.
+func CancellationDescription(number, supplierName string) string {
+	return journalText(fmt.Sprintf("Pembatalan penerimaan barang %s - %s", number, supplierName))
+}
+
+// journalText cuts a description to what a journal takes.
+func journalText(description string) string {
+	text := []rune(description)
 	if len(text) > maxJournalDescriptionLength {
 		text = text[:maxJournalDescriptionLength]
 	}

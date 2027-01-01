@@ -1,12 +1,16 @@
+import { Ban } from "lucide-react";
+import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { PATHS } from "@/paths";
+import { isApiError } from "@/shared/apiClient";
+import { PermissionGate } from "@/shared/auth/PermissionGate";
 import { PageError } from "@/shared/components/PageError";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { PageLoading } from "@/shared/components/PageLoading";
 import { EMPTY_PLACEHOLDER, formatDate, formatDateTime, formatDecimalString, formatMoney } from "@/shared/format";
 import { FlashNotice } from "@/shared/list/FlashNotice";
-import { Badge } from "@/shared/ui/Badge";
+import { Button } from "@/shared/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/Card";
 import { DataItem, DataList } from "@/shared/ui/DataList";
 import {
@@ -20,7 +24,9 @@ import {
   TableRow,
 } from "@/shared/ui/Table";
 
-import { useGoodsReceipt } from "../hooks/useGoodsReceipts";
+import { CancelReceiptDialog } from "../components/CancelReceiptDialog";
+import { ReceiptStatusBadge } from "../components/ReceiptStatusBadge";
+import { useCancelGoodsReceipt, useGoodsReceipt } from "../hooks/useGoodsReceipts";
 
 const TAX_MODES = {
   excluded: "Belum termasuk PPN",
@@ -30,10 +36,16 @@ const TAX_MODES = {
 
 const back = { to: PATHS.purchase.goodsReceipts.list, label: "Penerimaan barang" };
 
-/** GoodsReceiptDetailPage shows a posted receipt. It never changes. */
+/**
+ * GoodsReceiptDetailPage shows a receipt. Its content never changes; a posted one
+ * can be cancelled.
+ */
 export function GoodsReceiptDetailPage() {
   const { goodsReceiptId = "" } = useParams<{ goodsReceiptId: string }>();
   const query = useGoodsReceipt(goodsReceiptId);
+  const cancel = useCancelGoodsReceipt(goodsReceiptId);
+  const [confirming, setConfirming] = useState(false);
+  const [notice, setNotice] = useState("");
 
   if (query.isError) {
     return (
@@ -47,8 +59,44 @@ export function GoodsReceiptDetailPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader back={back} title={data.documentNumber} meta={<Badge tone="success">Diposting</Badge>} />
-      <FlashNotice />
+      <PageHeader
+        back={back}
+        title={data.documentNumber}
+        meta={<ReceiptStatusBadge status={data.status} />}
+        actions={
+          data.status === "posted" && (
+            <PermissionGate permission="purchase.receipt.cancel">
+              <Button variant="danger" onClick={() => setConfirming(true)}>
+                <Ban className="size-4" aria-hidden="true" />
+                Batalkan penerimaan
+              </Button>
+            </PermissionGate>
+          )
+        }
+      />
+      {/* One notice at a time: a cancellation replaces the one of the save. */}
+      {notice ? (
+        <FlashNotice key="cancel" message={notice} onDismiss={() => setNotice("")} />
+      ) : (
+        <FlashNotice key="save" />
+      )}
+
+      {data.status === "cancelled" && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Pembatalan</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DataList>
+              <DataItem label="Alasan">{data.cancelReason ?? EMPTY_PLACEHOLDER}</DataItem>
+              <DataItem label="Dibatalkan oleh">{data.cancelledBy?.displayName ?? "Sistem"}</DataItem>
+              <DataItem label="Waktu dibatalkan">
+                {data.cancelledAt ? formatDateTime(data.cancelledAt) : EMPTY_PLACEHOLDER}
+              </DataItem>
+            </DataList>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>
@@ -145,6 +193,27 @@ export function GoodsReceiptDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      <CancelReceiptDialog
+        open={confirming}
+        documentNumber={data.documentNumber}
+        paidInCash={data.paymentMethod === "cash"}
+        lines={data.lines}
+        onClose={() => setConfirming(false)}
+        onCancelReceipt={async (reason) => {
+          try {
+            await cancel.mutateAsync(reason);
+          } catch (error) {
+            // Someone else was first: the page has reloaded and shows their cancellation.
+            if (!isApiError(error) || error.code !== "GOODS_RECEIPT_ALREADY_CANCELLED") {
+              throw error;
+            }
+            setNotice(`Penerimaan ${data.documentNumber} sudah dibatalkan sebelumnya.`);
+            return;
+          }
+          setNotice(`Penerimaan ${data.documentNumber} dibatalkan.`);
+        }}
+      />
     </div>
   );
 }

@@ -198,4 +198,22 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	}
 	status, got = a.call(http.MethodGet, path+"?cursor=rusak!", admin, "")
 	wantError(status, got, http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+
+	cancel := path + "/" + created["id"].(string) + "/cancel"
+	status, got = a.call(http.MethodPost, cancel, readOnly, `{"reason":"Salah input"}`)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, got = a.call(http.MethodPost, cancel, admin, `{"reason":"  "}`)
+	wantError(status, got, http.StatusUnprocessableEntity, "VALIDATION_FAILED")
+	status, cancelled := a.call(http.MethodPost, cancel, admin, `{"reason":"Salah input"}`)
+	by, _ := cancelled["cancelledBy"].(map[string]any)
+	if status != http.StatusOK || cancelled["status"] != "cancelled" || cancelled["cancelReason"] != "Salah input" ||
+		cancelled["cancelledAt"] == nil || by["displayName"] != "Petugas Uji" || cancelled["totalAmount"] != "1000.50" {
+		t.Errorf("cancel = %d %v", status, cancelled)
+	}
+	status, got = a.call(http.MethodPost, cancel, admin, `{"reason":"Lagi"}`)
+	wantError(status, got, http.StatusConflict, "GOODS_RECEIPT_ALREADY_CANCELLED")
+	items, _ := list("?search=00001")
+	if item := items[0].(map[string]any); item["status"] != "cancelled" || item["cancelReason"] != "Salah input" {
+		t.Errorf("listed = %v, want it cancelled with its reason", item)
+	}
 }

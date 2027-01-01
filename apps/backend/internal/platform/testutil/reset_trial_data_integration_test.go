@@ -91,9 +91,10 @@ func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 		'account_journal_lines_no_update_delete', 'account_journal_lines_no_truncate',
 		'stock_batches_no_update_delete', 'stock_batches_no_truncate',
 		'stock_movements_no_update_delete', 'stock_movements_no_truncate',
-		'purchase_goods_receipts_no_update_delete', 'purchase_goods_receipts_no_truncate',
-		'purchase_goods_receipt_lines_no_update_delete', 'purchase_goods_receipt_lines_no_truncate')`); got != 12 {
-		t.Fatalf("enabled append-only triggers = %d, want 12", got)
+		'purchase_goods_receipts_no_delete', 'purchase_goods_receipts_cancel_only',
+		'purchase_goods_receipts_no_truncate',
+		'purchase_goods_receipt_lines_no_update_delete', 'purchase_goods_receipt_lines_no_truncate')`); got != 13 {
+		t.Fatalf("enabled append-only triggers = %d, want 13", got)
 	}
 	for _, statement := range []string{
 		`TRUNCATE account_journal_lines`,

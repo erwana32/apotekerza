@@ -17,6 +17,13 @@ describe("historyFormat", () => {
     expect(actionLabel("logout")).toBe("Keluar");
   });
 
+  it("reads a cancellation in Indonesian", () => {
+    expect(actionLabel("cancel")).toBe("Dibatalkan");
+    expect(fieldLabel("status")).toBe("Status dokumen");
+    expect(fieldLabel("cancelReason")).toBe("Alasan pembatalan");
+    expect(formatFieldChange("status", { from: "posted", to: "cancelled" })).toBe("Diposting → Dibatalkan");
+  });
+
   it("keeps an unknown action readable instead of inventing a label", () => {
     expect(actionLabel("confirm")).toBe("confirm");
   });

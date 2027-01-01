@@ -53,14 +53,8 @@ type Issued struct {
 func ReserveAndIssue(ctx context.Context, tx pgx.Tx, issue Issue, createdBy *uuid.UUID) (Issued, error) {
 	queries := store.New(tx)
 
-	// In a stricter level the sums read after waiting for a lock would be those
-	// of before the wait, and two sales could take the same stock.
-	isolation, err := queries.GetTransactionIsolation(ctx)
-	if err != nil {
-		return Issued{}, fmt.Errorf("inventory: read isolation level: %w", err)
-	}
-	if isolation != "read committed" {
-		return Issued{}, fmt.Errorf("inventory: an issue needs a read committed transaction, not %s", isolation)
+	if err := requireReadCommitted(ctx, queries, "an issue"); err != nil {
+		return Issued{}, err
 	}
 
 	productIDs, err := validateIssue(ctx, queries, issue)
@@ -152,4 +146,18 @@ func validateIssue(ctx context.Context, queries *store.Queries, issue Issue) ([]
 		return nil, fmt.Errorf("inventory: issue: %w", err)
 	}
 	return productIDs, nil
+}
+
+// requireReadCommitted refuses a stricter level: there the sums read after
+// waiting for a lock would be those of before the wait, and two movements could
+// take the same stock.
+func requireReadCommitted(ctx context.Context, queries *store.Queries, what string) error {
+	isolation, err := queries.GetTransactionIsolation(ctx)
+	if err != nil {
+		return fmt.Errorf("inventory: read isolation level: %w", err)
+	}
+	if isolation != "read committed" {
+		return fmt.Errorf("inventory: %s needs a read committed transaction, not %s", what, isolation)
+	}
+	return nil
 }

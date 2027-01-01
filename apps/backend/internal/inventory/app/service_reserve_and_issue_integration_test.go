@@ -186,19 +186,25 @@ func TestReserveAndIssue_WaitsForTheSaleBefore(t *testing.T) {
 		_, err := issue(pool, sale(take(product, "15")))
 		second <- err
 	}()
-	deadline := time.Now().Add(10 * time.Second)
-	for query(t, pool, `SELECT count(*)::text FROM pg_stat_activity
-		WHERE datname = current_database() AND wait_event_type = 'Lock'`) == "0" {
-		if time.Now().After(deadline) {
-			t.Fatal("the second sale did not wait for the first")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitForLock(t, pool)
 	if err := first.Commit(ctx); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
 
 	if err := <-second; !errors.Is(err, domain.ErrInsufficientStock) {
 		t.Fatalf("second sale: error = %v, want insufficient stock", err)
+	}
+}
+
+// waitForLock returns once another connection is waiting for a lock.
+func waitForLock(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for query(t, pool, `SELECT count(*)::text FROM pg_stat_activity
+		WHERE datname = current_database() AND wait_event_type = 'Lock'`) == "0" {
+		if time.Now().After(deadline) {
+			t.Fatal("nothing waited for the lock")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

@@ -22,9 +22,13 @@ type (
 	IssueLine   = app.IssueLine
 	Issued      = app.Issued
 	Allocation  = domain.Allocation
+	Reversal    = app.Reversal
+	Reversed    = app.Reversed
 )
 
 var (
+	// ErrStockAlreadyUsed matches STOCK_ALREADY_USED with errors.Is.
+	ErrStockAlreadyUsed = domain.ErrStockAlreadyUsed
 	// ErrInsufficientStock matches INSUFFICIENT_STOCK with errors.Is.
 	ErrInsufficientStock = domain.ErrInsufficientStock
 	// ErrBatchRequired matches BATCH_REQUIRED with errors.Is.
@@ -53,4 +57,13 @@ func Receive(ctx context.Context, tx pgx.Tx, receipt Receipt, createdBy *uuid.UU
 // Post as late in it as possible. After an error the caller rolls it back.
 func ReserveAndIssue(ctx context.Context, tx pgx.Tx, issue Issue, createdBy *uuid.UUID) (Issued, error) {
 	return app.ReserveAndIssue(ctx, tx, issue, createdBy)
+}
+
+// ReverseReceipt takes the stock of a document's receipt out again with
+// reversing movements and reverses its journal, inside the caller's
+// transaction. It is refused when any of that stock has moved since. The
+// transaction must be READ COMMITTED (the default). Post as late in it as
+// possible. After an error the caller rolls it back.
+func ReverseReceipt(ctx context.Context, tx pgx.Tx, reversal Reversal, createdBy *uuid.UUID) (Reversed, error) {
+	return app.ReverseReceipt(ctx, tx, reversal, createdBy)
 }

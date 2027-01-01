@@ -91,7 +91,7 @@ type IDSession struct {
 	UserID    uuid.UUID
 	TokenHash []byte
 	ExpiresAt time.Time
-	RevokedAt pgtype.Timestamptz
+	RevokedAt *time.Time
 	CreatedAt time.Time
 }
 
@@ -289,6 +289,9 @@ type PurchaseGoodsReceipt struct {
 	DiscountValue     decimal.Decimal
 	OtherCostAmount   decimal.Decimal
 	CashbackAmount    decimal.Decimal
+	CancelledAt       *time.Time
+	CancelledBy       *uuid.UUID
+	CancelReason      *string
 }
 
 type PurchaseGoodsReceiptLine struct {
@@ -332,18 +335,19 @@ type StockBatch struct {
 }
 
 type StockMovement struct {
-	ID            uuid.UUID
-	CompanyID     uuid.UUID
-	WarehouseID   uuid.UUID
-	ProductID     uuid.UUID
-	BatchID       uuid.UUID
-	Quantity      decimal.Decimal
-	BatchUnitCost decimal.Decimal
-	ValueAmount   decimal.Decimal
-	Reason        string
-	MovementDate  time.Time
-	SourceType    string
-	SourceID      uuid.UUID
-	CreatedAt     time.Time
-	CreatedBy     *uuid.UUID
+	ID                 uuid.UUID
+	CompanyID          uuid.UUID
+	WarehouseID        uuid.UUID
+	ProductID          uuid.UUID
+	BatchID            uuid.UUID
+	Quantity           decimal.Decimal
+	BatchUnitCost      decimal.Decimal
+	ValueAmount        decimal.Decimal
+	Reason             string
+	MovementDate       time.Time
+	SourceType         string
+	SourceID           uuid.UUID
+	CreatedAt          time.Time
+	CreatedBy          *uuid.UUID
+	ReversesMovementID *uuid.UUID
 }

@@ -2,7 +2,7 @@
 
 Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and stock reports.
 
-- **Status:** In progress (Prompt 2.2: `Receive` and `ReserveAndIssue` work; no endpoints or reports yet)
+- **Status:** In progress (Prompt 2.2: `Receive` and `ReserveAndIssue` work; `ReverseReceipt` added for cancelling a goods receipt; no endpoints or reports yet)
 - **Depends on:** `masterdata`, `finance`
 - **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 
@@ -43,7 +43,8 @@ The stock book.
 | `quantity` | `numeric(18,4)`, signed, in the smallest unit, never zero |
 | `batch_unit_cost` | `numeric(18,6)`, copied from the batch |
 | `value_amount` | `numeric(18,2)`, zero or with the sign of `quantity` |
-| `reason` | `receipt` (positive) or `issue` (negative) |
+| `reason` | `receipt` (positive), `issue` (negative), or `receipt_reversal` (negative) |
+| `reverses_movement_id` | Set on a reversal only: the movement it takes back, with the same batch and warehouse. Unique, so a movement is reversed at most once |
 | `movement_date` | Date in Asia/Jakarta, the same as the journal's date |
 | `source_type`, `source_id` | The document that caused it; required |
 | `created_at`, `created_by` | When and who; an empty actor means the system |
@@ -96,7 +97,7 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 
 ## Public interface
 
-`ReserveAndIssue` (FEFO; all lines of a document in one call) and `Receive`. Not built yet: `Adjust`, `GetStock`, `GetBatchesForProduct`.
+`ReserveAndIssue` (FEFO; all lines of a document in one call), `Receive`, and `ReverseReceipt`. Not built yet: `Adjust`, `GetStock`, `GetBatchesForProduct`.
 
 ## `Receive`
 
@@ -118,6 +119,14 @@ Takes the caller's transaction: company, date (Asia/Jakarta, which also decides 
 - Call it once with all the lines of a document, **before** any journal is posted in the same transaction: a caller that already holds the month's journal number while waiting for batches can deadlock with another sale.
 - The caller passes today's date. `Date` alone decides what is expired, so a past date could take stock that has since expired.
 
+## `ReverseReceipt`
+
+Decided by the developer on 2027-01-01. Takes the caller's transaction: company, date (Asia/Jakarta, not before the receipt), source document, and journal description. For each `receipt` movement of the source it writes a `receipt_reversal` movement with the opposite quantity and value in the same batch and warehouse, then reverses the receipt's journal through `finance.ReverseJournal` (none when the receipt was worth 0,00). Nothing is updated or deleted; the emptied batches stay and FEFO skips them.
+
+- **Refused with `STOCK_ALREADY_USED`** when any of the batches has another movement, even if the quantity has since come back. `details.productId` names one such product. Returning used goods to the supplier is a later phase.
+- It locks the batches in id order, as an issue does, so a sale and a cancellation cannot both take the same stock. The transaction must be `READ COMMITTED`.
+- Like `Receive`, it writes no audit entry; the calling document does.
+
 ## Permissions
 
 `stock.stock.read`, `stock.stock.adjust`, `stock.stocktake.write`, `stock.cost.read` (batch cost, sensitive), `stock.report.read`.
@@ -127,6 +136,7 @@ Takes the caller's transaction: company, date (Asia/Jakarta, which also decides 
 | Code | Status | Meaning |
 |---|---|---|
 | `INSUFFICIENT_STOCK` | 409 | The sellable batches in the warehouse hold less than asked for. |
+| `STOCK_ALREADY_USED` | 409 | A receipt cannot be reversed because stock of its batches has moved. |
 | `BATCH_EXPIRED` | 422 | An expired batch was received (later also: picked by hand). |
 | `BATCH_REQUIRED` | 422 | A batch-tracked product was received without a batch number. |
 | `EXPIRY_REQUIRED` | 422 | A batch-tracked product was received without an expiry date. |

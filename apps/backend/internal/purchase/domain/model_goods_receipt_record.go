@@ -9,7 +9,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/money"
 )
 
-// ReceiptRecord is a posted goods receipt as it is read. Lines is empty in a
+// ReceiptRecord is a goods receipt as it is read. Lines is empty in a
 // list.
 type ReceiptRecord struct {
 	ID             uuid.UUID
@@ -40,7 +40,11 @@ type ReceiptRecord struct {
 	TaxAmount             money.Money
 	CreatedAt             time.Time
 	CreatedBy             *UserRef
-	Lines                 []ReceiptRecordLine
+	// The three below are set on a cancelled receipt only.
+	CancelReason *string
+	CancelledAt  *time.Time
+	CancelledBy  *UserRef
+	Lines        []ReceiptRecordLine
 }
 
 // ReceiptRecordLine is one line of a posted receipt with the names a screen
@@ -69,7 +73,7 @@ type ReceiptRecordLine struct {
 	ExpiryDate     *time.Time
 }
 
-// UserRef is who created a document.
+// UserRef is who created or cancelled a document.
 type UserRef struct {
 	ID          uuid.UUID
 	DisplayName string

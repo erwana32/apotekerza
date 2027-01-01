@@ -1184,6 +1184,36 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/purchase/goods-receipts/{goodsReceiptId}/cancel:
+    post:
+      operationId: CancelGoodsReceipt
+      summary: Cancel a posted goods receipt
+      description: >-
+        Marks the receipt cancelled and takes its stock and journal back with
+        reversing movements and a reversing journal, dated today in
+        Asia/Jakarta, in one transaction. Nothing posted is changed or deleted.
+        Refused with STOCK_ALREADY_USED when any stock of its batches has moved
+        (409), and with GOODS_RECEIPT_ALREADY_CANCELLED when it is cancelled
+        already (409).
+      x-permission: purchase.receipt.cancel
+      parameters:
+        - $ref: '#/components/parameters/GoodsReceiptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelGoodsReceiptRequest'
+      responses:
+        '200':
+          description: The cancelled receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoodsReceipt'
+        default:
+          $ref: '#/components/responses/Error'
+
 components:
   parameters:
     Limit:
@@ -2581,6 +2611,17 @@ components:
         name:
           type: string
 
+    CancelGoodsReceiptRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: '\S'
+          description: Why it is cancelled; surrounding spaces are removed
+
     GoodsReceiptSummary:
       type: object
       required: [id, documentNumber, status, receiptDate, supplier, totalAmount, createdAt]
@@ -2593,7 +2634,7 @@ components:
           example: PB/2027/01/00001
         status:
           type: string
-          enum: [posted]
+          enum: [posted, cancelled]
         receiptDate:
           type: string
           format: date
@@ -2607,6 +2648,14 @@ components:
           type: string
           format: date-time
         createdBy:
+          $ref: '#/components/schemas/UserRef'
+        cancelReason:
+          type: string
+          description: Present on a cancelled receipt, like cancelledAt
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
           $ref: '#/components/schemas/UserRef'
 
     GoodsReceiptLine:
@@ -2682,7 +2731,7 @@ components:
           example: PB/2027/01/00001
         status:
           type: string
-          enum: [posted]
+          enum: [posted, cancelled]
         receiptDate:
           type: string
           format: date
@@ -2728,6 +2777,14 @@ components:
           type: string
           format: date-time
         createdBy:
+          $ref: '#/components/schemas/UserRef'
+        cancelReason:
+          type: string
+          description: Present on a cancelled receipt, like cancelledAt
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelledBy:
           $ref: '#/components/schemas/UserRef'
         lines:
           type: array

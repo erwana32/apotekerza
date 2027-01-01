@@ -96,6 +96,43 @@ func TestGoodsReceipt_IsImmutable(t *testing.T) {
 	}
 }
 
+// The one change a header allows, whoever writes, is being cancelled once.
+func TestGoodsReceipt_AllowsOnlyCancelling(t *testing.T) {
+	f := newReceiptFixture(t)
+	if err := f.post(newID(t), "PB/2027/01/00002", "posted", nil, newID(t)); err != nil {
+		t.Fatalf("post: %v", err)
+	}
+	const only = "purchase_goods_receipts_cancel_only"
+	const length = "purchase_goods_receipts_cancel_reason_length"
+	const one = ` WHERE document_number = 'PB/2027/01/00002'`
+	const cancel = `UPDATE purchase_goods_receipts SET status = 'cancelled', cancel_reason = `
+	refuse := func(sql, constraint string) {
+		t.Helper()
+		_, err := f.pool.Exec(context.Background(), sql)
+		wantConstraint(t, err, constraint)
+	}
+
+	refuse(`UPDATE purchase_goods_receipts SET notes = 'x'`+one, only)
+	refuse(cancel+`'Salah', notes = 'x'`+one, only)
+	refuse(cancel+`' '`+one, length)
+	refuse(cancel+`' Salah '`+one, length)
+	refuse(cancel+`repeat('a', 201)`+one, length)
+	refuse(`UPDATE purchase_goods_receipts SET status = 'cancelled'`+one,
+		"purchase_goods_receipts_cancel_reason_matches_status")
+	refuse(`INSERT INTO purchase_goods_receipts (id, company_id, document_number, status, receipt_date,
+			supplier_id, client_request_id, cancel_reason)
+		SELECT gen_random_uuid(), company_id, 'PB/2027/01/99999', 'cancelled', receipt_date,
+			supplier_id, gen_random_uuid(), 'x' FROM purchase_goods_receipts`+one, only)
+
+	mustExec(t, f.pool, cancel+`'Salah pemasok'`+one)
+	if got := countRows(t, f.pool, `SELECT count(*) FROM purchase_goods_receipts`+one+
+		` AND status = 'cancelled' AND cancel_reason = 'Salah pemasok' AND cancelled_at IS NOT NULL`); got != 1 {
+		t.Fatalf("cancelled receipts = %d, want 1", got)
+	}
+	refuse(cancel+`'Lagi'`+one, only)
+	refuse(`UPDATE purchase_goods_receipts SET status = 'posted', cancel_reason = NULL, cancelled_at = NULL`+one, only)
+}
+
 func TestGoodsReceipt_EnforcesShape(t *testing.T) {
 	f := newReceiptFixture(t)
 

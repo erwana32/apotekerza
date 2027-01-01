@@ -76,6 +76,29 @@ export function useReceiveGoods() {
   });
 }
 
+/**
+ * useCancelGoodsReceipt cancels a posted receipt. The cache is refreshed after a
+ * failure too: someone else may have cancelled it.
+ */
+export function useCancelGoodsReceipt(goodsReceiptId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (reason: string) =>
+      unwrap(
+        await api.POST("/api/v1/purchase/goods-receipts/{goodsReceiptId}/cancel", {
+          params: { path: { goodsReceiptId } },
+          body: { reason },
+        }),
+      ),
+    // Returned, so the caller waits until the screen shows the new status.
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: goodsReceiptKeys.all }),
+        queryClient.invalidateQueries({ queryKey: historyKeys.all }),
+      ]),
+  });
+}
+
 const previewReceipt = async (body: PreviewGoodsReceiptRequest) =>
   unwrap(await api.POST("/api/v1/purchase/goods-receipts/preview", { body }));
 

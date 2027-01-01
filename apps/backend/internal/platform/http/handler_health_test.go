@@ -177,6 +177,10 @@ func (healthOnlyServer) GetGoodsReceipt(context.Context, gen.GetGoodsReceiptRequ
 	return nil, nil
 }
 
+func (healthOnlyServer) CancelGoodsReceipt(context.Context, gen.CancelGoodsReceiptRequestObject) (gen.CancelGoodsReceiptResponseObject, error) {
+	return nil, nil
+}
+
 func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	response, err := NewStrictHandler().GetHealth(context.Background(), gen.GetHealthRequestObject{})
 	if err != nil {
