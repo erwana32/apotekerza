@@ -2,7 +2,7 @@
 
 Batches, expiry, stock movements, FEFO allocation, batch cost, stock take, and stock reports.
 
-- **Status:** In progress (Prompt 2.2: `Receive` and `ReserveAndIssue` work; `ReverseReceipt` added for Prompt 2.7; no endpoints or reports yet)
+- **Status:** In progress (Prompt 2.2: `Receive` and `ReserveAndIssue` work; `ReverseReceipt` added for cancelling a goods receipt; no endpoints or reports yet)
 - **Depends on:** `masterdata`, `finance`
 - **Table prefix:** `stock_` (one schema, ADR-0001; permissions start with `stock.`, `docs/conventions/naming.md`, section 2)
 

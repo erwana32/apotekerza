@@ -2,7 +2,7 @@
 
 Purchase orders (SP, per type), goods receipt, supplier invoices, returns, and supplier payments.
 
-- **Status:** In progress (Prompt 2.3: goods receipt only; the API and the list, new, and detail screens work)
+- **Status:** In progress (goods receipt only: receiving, Prompt 2.3, and cancelling, Prompt 2.7; the API and the list, new, and detail screens work)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `purchase_` (one schema, ADR-0001)
 

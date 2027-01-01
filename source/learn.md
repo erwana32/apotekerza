@@ -375,7 +375,7 @@ $ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "\dt sto
 (2 rows)
 ```
 
-Both tables are append-only, like the journals, and the database also refuses a batch that would hold less than nothing. Stock is changed only through `inventory.Receive` and `inventory.ReserveAndIssue`, which post their journal in the same transaction (`docs/modules/inventory.md`): selling takes the batch that expires first, and two sales cannot take the same stock.
+Both tables are append-only, like the journals, and the database also refuses a batch that would hold less than nothing. Stock is changed only through `inventory.Receive`, `inventory.ReserveAndIssue`, and `inventory.ReverseReceipt` (cancelling a receipt), which post or reverse their journal in the same transaction (`docs/modules/inventory.md`): selling takes the batch that expires first, and two sales cannot take the same stock.
 
 See the built-in group that a migration seeded:
 
@@ -700,7 +700,7 @@ Sign in as the `kasir.satu` user from the API steps above: a user without any `m
 
 ### Goods receipt in the browser (Prompt 2.3)
 
-The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goods_receipt_lines`, and `purchase_goods_receipt_sequences` (the monthly number counter). `make dev-up` applies the four `20270101...` migrations. A receipt was saved from the browser on 2027-01-01 against a copy of the dev database: the document, the stock, and the journal agreed. Use invented data: a saved receipt cannot be cancelled yet (Prompt 2.7).
+The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goods_receipt_lines`, and `purchase_goods_receipt_sequences` (the monthly number counter). `make dev-up` applies the `20270101...` migrations. A receipt was saved from the browser on 2027-01-01 against a copy of the dev database: the document, the stock, and the journal agreed. Use invented data: a saved receipt stays in the books, even when cancelled.
 
 1. **Prepare.** You need a supplier (Master Data > Kontak, or the "+" next to Pemasok) and a product with its units. For PPN, give the product a tax rule; "Pengaturan > Umum > Pajak" preselects one for new products.
 2. **Open Pembelian > Penerimaan barang > Penerimaan barang baru.** Choose the supplier by typing its name. Dates are today; they may be up to a year earlier, never later.
@@ -709,6 +709,18 @@ The database gets `purchase_goods_receipts` (one row per receipt), `purchase_goo
 5. **Check the totals.** The invoice discount is taken before PPN; "Biaya lainnya" and "Cashback" are shared over the lines' cost. PPN is filled in; type it only if the supplier rounded differently (at most Rp 100).
 6. **Save** and confirm. The detail page shows the number `PB/YYYY/MM/NNNNN`, and the stock and the journal are recorded.
 
+**Cancel a wrong receipt (Prompt 2.7).** Not yet run in a browser or against the dev stack.
+
+1. Open the receipt and press **Batalkan penerimaan** (needs `purchase.receipt.cancel`; Administrator has it).
+2. Write why, and confirm. The badge turns to "Dibatalkan", a "Pembatalan" card shows the reason, who, and when, and the list shows the same badge and reason.
+3. Nothing is erased: the stock book gets opposite movements and the ledger a reversing journal, both dated today. To see them (not yet run):
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select reason, quantity, value_amount, movement_date from stock_movements order by id"'
+```
+
+Cancelling a cash receipt puts the money back into Kas in the books, so do it only when the supplier has returned it. A receipt whose stock has moved cannot be cancelled.
+
 Leaving the form keeps a draft in this browser; opening it again asks "Lanjutkan" or "Buang".
 
 | If you see | Why |
@@ -716,6 +728,8 @@ Leaving the form keeps a draft in this browser; opening it again asks "Lanjutkan
 | The old screen after `make dev-up` | The browser kept the page: press Cmd+Shift+R |
 | "Tanpa PPN" on a line | The product has no tax rule |
 | `WAREHOUSE_NOT_FOUND` | The chosen warehouse was deactivated: reload and choose again |
+| "Sebagian stok dari penerimaan ini sudah dipakai" | `STOCK_ALREADY_USED`: some of its stock was sold or used, so it cannot be cancelled |
+| "Penerimaan barang ini sudah dibatalkan" | Someone cancelled it already: reload the page |
 
 ### The shell after the design migration (Prompt 1.6, step 1)
 
@@ -938,7 +952,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3). Next are Prompt 2.4, the POS sale, and Prompt 2.7, cancelling a receipt, in `source/start-setup.md`.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3) and can be cancelled (Prompt 2.7). Next is Prompt 2.4, the POS sale, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.
