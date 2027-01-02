@@ -25,6 +25,9 @@ export const PATHS = {
       edit: (accessGroupId: string) => `/identity/access-groups/${accessGroupId}/edit`,
     },
   },
+  pos: {
+    cashier: "/pos",
+  },
   purchase: {
     goodsReceipts: {
       list: "/purchase/goods-receipts",

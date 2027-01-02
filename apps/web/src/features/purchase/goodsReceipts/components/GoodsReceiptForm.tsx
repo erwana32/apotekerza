@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Fragment, useEffect, useState, type KeyboardEvent } from "react";
 import { Controller, useFieldArray, useForm, useWatch, type Path } from "react-hook-form";
 
+import { ProductSearchField } from "@/features/masterdata/products/components/ProductSearchField";
 import type { GoodsReceiptPreview, Product } from "@/shared/api/types";
 import { isApiError } from "@/shared/apiClient";
 import { FormDraftDialog } from "@/shared/components/FormDraftDialog";
@@ -41,7 +42,6 @@ import {
   toPreviewRequest,
   type GoodsReceiptFormValues,
 } from "../schemas/goodsReceiptFormSchema";
-import { ProductSearchField } from "./ProductSearchField";
 import { LINE_COLUMNS, LINE_HEADINGS, ReceiptLineRow } from "./ReceiptLineRow";
 import { SupplierQuickAdd } from "./SupplierQuickAdd";
 import { DiscountTypeToggle } from "./DiscountTypeToggle";

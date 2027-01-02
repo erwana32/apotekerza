@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; listed and read back; no screens yet)
+- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; listed and read back; the cashier screen works; no sales list screen yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -51,6 +51,12 @@ All under `/api/v1/pos`.
 `ListSales` is newest first, paged with `limit` and `cursor`, with a search on the invoice number. Neither read returns the stock cost (that needs `stock.cost.read`).
 
 `PreviewSale` writes nothing: per line the price, total, sellable stock in the smallest unit, and `blockedReason` (`not_sold` or `prescription`). Granted to Administrator so far: `pos.sale.create` (migration `20270102110000_pos_grant_sale_permissions.sql`) and `pos.sale.read` (`20270102111000_pos_grant_sale_read_permission.sql`).
+
+## Screens
+
+| Screen | Route | Permission | Notes |
+|---|---|---|---|
+| Kasir | `/pos` | `pos.sale.create` (also `ms.product.read` for the search) | Menu "Penjualan > Kasir". Search has the focus; a pick adds the smallest unit with quantity 1 (a second pick adds one) and moves to the quantity; Enter returns to the search. Prices, totals, and stock come from `PreviewSale`. A line short of stock, needing a prescription, or not sold blocks paying. F2 opens the cash payment ("Uang pas", round amounts, change). The invoice number and change stay on screen after saving. One `clientRequestId` per cart; a replayed answer is said so |
 
 ## Data model
 

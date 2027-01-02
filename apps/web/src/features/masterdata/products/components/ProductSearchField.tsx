@@ -1,6 +1,5 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type Ref } from "react";
 
-import { useProductList } from "@/features/masterdata/products/hooks/useProducts";
 import type { Product } from "@/shared/api/types";
 import { cn } from "@/shared/cn";
 import { ListError } from "@/shared/list/ListError";
@@ -9,19 +8,26 @@ import { Label } from "@/shared/ui/Label";
 import { Spinner } from "@/shared/ui/Spinner";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 
+import { useProductList } from "../hooks/useProducts";
+
 const SHOWN = 8;
 
 /**
- * ProductSearchField is the empty row under the lines: type a name, SKU, or
- * barcode, choose with the arrows and Enter, and the product becomes a line.
- * Enter never saves the receipt from here.
+ * ProductSearchField adds a product to the lines of a document (goods receipt,
+ * sale): type a name, SKU, or barcode, choose with the arrows and Enter, and the
+ * product becomes a line. Enter never saves the document from here.
  */
 export function ProductSearchField({
   onPick,
   disabled,
+  autoFocus,
+  inputRef,
 }: {
   onPick: (product: Product) => void;
   disabled?: boolean;
+  autoFocus?: boolean;
+  /** To give the focus back to the search. */
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
@@ -79,6 +85,8 @@ export function ProductSearchField({
       </Label>
       <Input
         id={id}
+        ref={inputRef}
+        autoFocus={autoFocus}
         className="mt-1"
         role="combobox"
         aria-expanded={open}
