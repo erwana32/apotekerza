@@ -20,7 +20,7 @@ Decided by the developer on 2027-01-01.
 
 - Saving a receipt **posts** it: there is no draft. A wrong receipt is cancelled (see "Cancelling").
 - The price is entered as the **total of each line**; a price per unit is only a preview. Zero is allowed (bonus goods).
-- **PPN on purchases:** the line total is the full amount owed, PPN included, and all of it becomes stock cost. This is an assumption, `Needs APJ confirmation` (and an accountant): it overstates stock cost if the pharmacy is a PKP that credits input VAT, which would need a *PPN Masukan* account.
+- **PPN on purchases:** the line total is the full amount owed, PPN included, and all of it becomes stock cost. This is an assumption, `Needs APJ confirmation` (and an accountant): it overstates stock cost if the pharmacy is a PKP that credits input VAT, which would need a *PPN Masukan* account. A PKP will credit it instead (ADR-0012, not built yet).
 - The receipt date is the server's date in Asia/Jakarta.
 - The document number is `PB/YYYY/MM/NNNNN`, per company and month, without gaps.
 - The supplier must be an active contact marked as a supplier; otherwise `SUPPLIER_REQUIRED`.

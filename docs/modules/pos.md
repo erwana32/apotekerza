@@ -22,7 +22,7 @@ Decided by the developer on 2027-01-01.
 
 - A sale is posted when it is saved. No cashier sessions, split or non-cash payment, discounts, fees, rounding, void, or printed receipt yet, so a wrong sale stays in the books.
 - The price is the product unit's selling price, taken by the server; a price of 0 is refused. The number is `PJ/YYYY/MM/NNNNN`, per company and month, without gaps. The date is the server's date in Asia/Jakarta.
-- **PPN:** the setting "PKP" in "Pengaturan > Umum" (off by default, not built yet) decides. Off: no PPN, the whole price is revenue. On: the PPN of the product's tax rule is taken from inside the price. `Needs APJ confirmation` and an accountant.
+- **PPN:** a non-PKP pharmacy records no PPN and the whole price is revenue; a PKP takes it from inside the price or adds it (ADR-0012). Prompt 2.4 builds the non-PKP sale only. `Needs APJ confirmation` and an accountant.
 - Products of class resep, OOT, psychotropic, narcotic, or precursor, and products with "Memerlukan resep" on, cannot be sold until `pharmacy` exists. `Needs APJ confirmation`.
 
 ## Data model
