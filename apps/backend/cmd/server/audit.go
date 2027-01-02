@@ -7,6 +7,7 @@ import (
 
 	"github.com/erwana32/apotekerza/internal/identity"
 	"github.com/erwana32/apotekerza/internal/masterdata/app"
+	"github.com/erwana32/apotekerza/internal/pos"
 	"github.com/erwana32/apotekerza/internal/purchase"
 )
 
@@ -54,4 +55,20 @@ func purchaseActor(ctx context.Context) (purchase.Actor, error) {
 		return purchase.Actor{}, identity.ErrSessionExpired
 	}
 	return purchase.Actor{UserID: session.UserID, CompanyID: session.CompanyID}, nil
+}
+
+// posAudit is the same adapter for pos.
+type posAudit struct {
+	identity *identity.Module
+}
+
+func (a posAudit) RecordAuditTx(ctx context.Context, tx pgx.Tx, event pos.AuditEvent) error {
+	return a.identity.RecordAuditTx(ctx, tx, identity.AuditEvent{
+		CompanyID:   event.CompanyID,
+		ActorUserID: event.ActorUserID,
+		Action:      event.Action,
+		Entity:      event.Entity,
+		EntityID:    event.EntityID,
+		Changes:     event.Changes,
+	})
 }

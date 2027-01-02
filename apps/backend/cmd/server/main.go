@@ -20,6 +20,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 	platformlog "github.com/erwana32/apotekerza/internal/platform/log"
 	"github.com/erwana32/apotekerza/internal/platform/version"
+	"github.com/erwana32/apotekerza/internal/pos"
 	"github.com/erwana32/apotekerza/internal/purchase"
 )
 
@@ -62,7 +63,8 @@ func run() error {
 	// Versioned API routes come from the generated strict server, with the
 	// identity permission guard installed as a strict middleware.
 	purchaseModule := purchase.New(pool, purchaseAudit{identity: identityModule}, clock.System())
-	strict := newStrictAPI(identityModule, masterdataModule, purchaseModule)
+	posModule := pos.New(pool, posAudit{identity: identityModule}, clock.System())
+	strict := newStrictAPI(identityModule, masterdataModule, purchaseModule, posModule)
 	handler := gen.HandlerFromMux(strict, mux)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

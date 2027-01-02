@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** In progress (Prompt 2.4: the sale tables and pricing rules; no API or screens yet)
+- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; no list, detail, or screens yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -25,6 +25,28 @@ Decided by the developer on 2027-01-01.
 - The price is the product unit's selling price, taken by the server; a price of 0 is refused. The number is `PJ/YYYY/MM/NNNNN`, per company and month, without gaps. The date is the server's date in Asia/Jakarta.
 - **PPN:** a non-PKP pharmacy records no PPN and the whole price is revenue; a PKP takes it from inside the price or adds it (ADR-0012). Prompt 2.4 builds the non-PKP sale only. `Needs APJ confirmation` and an accountant.
 - Products of class resep, OOT, psychotropic, narcotic, or precursor, and products with "Memerlukan resep" on, cannot be sold until `pharmacy` exists. `Needs APJ confirmation`.
+
+## Posting
+
+`CreateSale` does all of this in one transaction, so everything is written or nothing:
+
+1. A `clientRequestId` that already posted a sale returns that sale; the new input is ignored.
+2. Lock the products (`FOR SHARE`, id order). Refuse a product that is not sold or needs a prescription.
+3. Price with the units' selling prices. A total other than `expectedTotalAmount` is `PRICE_CHANGED`; too little money is `PAYMENT_INSUFFICIENT`.
+4. Take the month's next number, before any batch or journal number is held, and insert the header.
+5. `inventory.ReserveAndIssue` (FEFO) takes the stock and posts the cost journal; each line keeps the cost of its batches.
+6. Insert lines and payment, post Dr Kas / Cr Penjualan (source type `sale`), and write one audit entry (entity `sale`, action `create`).
+
+## Endpoints
+
+All under `/api/v1/pos`.
+
+| Method and path | `operationId` | Permission |
+|---|---|---|
+| `POST /sales/preview` | `PreviewSale` | `pos.sale.create` |
+| `POST /sales` | `CreateSale` | `pos.sale.create` |
+
+`PreviewSale` writes nothing: per line the price, total, sellable stock in the smallest unit, and `blockedReason` (`not_sold` or `prescription`). Granted to Administrator so far: `pos.sale.create` (migration `20270102110000_pos_grant_sale_permissions.sql`).
 
 ## Data model
 
@@ -96,9 +118,14 @@ Sales report (by period, session, product, payment channel), gross profit per sa
 | Code | Status | Meaning |
 |---|---|---|
 | `PAYMENT_INSUFFICIENT` | 422 | The money received is less than the total. |
+| `PRESCRIPTION_REQUIRED` | 422 | A prescription or controlled drug; `details.productId`. |
+| `PRODUCT_NOT_SOLD` | 422 | The product is switched off for selling. |
+| `PRICE_CHANGED` | 409 | The total is not the one expected; `details.totalAmount`. |
+| `PRODUCT_NOT_FOUND` | 404 | A line names a product that does not exist. |
+| `SALE_NOT_FOUND` | 404 | The company has no such sale. |
 | `VALIDATION_FAILED` | 422 | Other invalid input; `details.field` names it. |
 
-Planned with the sale service: `INSUFFICIENT_STOCK`, `BATCH_EXPIRED`, `PRESCRIPTION_REQUIRED`. Planned with cashier sessions: `SESSION_NOT_OPEN`. A repeated `client_request_id` returns the original sale, not an error.
+A sale also returns `INSUFFICIENT_STOCK` and `WAREHOUSE_NOT_FOUND` of `inventory`. Planned with cashier sessions: `SESSION_NOT_OPEN`. A repeated `client_request_id` returns the original sale, not an error.
 
 ## Deferred
 

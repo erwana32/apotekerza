@@ -23,6 +23,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
+	"github.com/erwana32/apotekerza/internal/pos"
 	"github.com/erwana32/apotekerza/internal/purchase"
 )
 
@@ -59,7 +60,8 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	mux := http.NewServeMux()
 	gen.HandlerFromMux(newStrictAPI(identityModule,
 		masterdata.New(masterdataapp.NewService(pool, masterdataAudit{identity: identityModule})),
-		purchase.New(pool, purchaseAudit{identity: identityModule}, clock.System())), mux)
+		purchase.New(pool, purchaseAudit{identity: identityModule}, clock.System()),
+		pos.New(pool, posAudit{identity: identityModule}, clock.System())), mux)
 	a := api{t: t, handler: mux}
 
 	// A user of the built-in Administrator group, and one who may only read.
@@ -215,5 +217,32 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	items, _ := list("?search=00001")
 	if item := items[0].(map[string]any); item["status"] != "cancelled" || item["cancelReason"] != "Salah input" {
 		t.Errorf("listed = %v, want it cancelled with its reason", item)
+	}
+
+	// A sale through the API: 2 of the second receipt's 3 are sold at 0, so give
+	// the unit a price first.
+	if _, err := pool.Exec(ctx, `UPDATE ms_product_units SET selling_price_amount = 500`); err != nil {
+		t.Fatalf("price: %v", err)
+	}
+	const sales = "/api/v1/pos/sales"
+	lines := fmt.Sprintf(`[{"productId":%q,"unitId":%q,"quantity":"2"}]`, product, unit)
+	status, got = a.call(http.MethodPost, sales+"/preview", readOnly, `{"lines":`+lines+`}`)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, preview2 := a.call(http.MethodPost, sales+"/preview", admin, `{"lines":`+lines+`}`)
+	if status != http.StatusOK || preview2["totalAmount"] != "1000.00" {
+		t.Errorf("sale preview = %d %v", status, preview2)
+	}
+	saleBody := fmt.Sprintf(`{"clientRequestId":%q,"clientCreatedAt":"2027-01-02T03:00:00Z","lines":%s,
+		"tenderedAmount":"2000","expectedTotalAmount":"1000"}`, uuid.New(), lines)
+	status, got = a.call(http.MethodPost, sales, readOnly, saleBody)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, sold := a.call(http.MethodPost, sales, admin, saleBody)
+	seller, _ := sold["createdBy"].(map[string]any)
+	if status != http.StatusCreated || sold["changeAmount"] != "1000.00" || seller["displayName"] != "Petugas Uji" {
+		t.Fatalf("sale = %d %v", status, sold)
+	}
+	status, replay := a.call(http.MethodPost, sales, admin, saleBody)
+	if status != http.StatusOK || replay["id"] != sold["id"] {
+		t.Errorf("repeat = %d %v, want 200 with the same sale", status, replay)
 	}
 }

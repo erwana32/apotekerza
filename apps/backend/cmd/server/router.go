@@ -10,6 +10,8 @@ import (
 	masterdatahttp "github.com/erwana32/apotekerza/internal/masterdata/httpapi"
 	platformhttp "github.com/erwana32/apotekerza/internal/platform/http"
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
+	"github.com/erwana32/apotekerza/internal/pos"
+	poshttp "github.com/erwana32/apotekerza/internal/pos/httpapi"
 	"github.com/erwana32/apotekerza/internal/purchase"
 	purchasehttp "github.com/erwana32/apotekerza/internal/purchase/httpapi"
 )
@@ -21,14 +23,16 @@ type apiHandler struct {
 	identity   *identityhttp.Handler
 	masterdata *masterdatahttp.Handler
 	purchase   *purchasehttp.Handler
+	pos        *poshttp.Handler
 }
 
-func newAPIHandler(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module) *apiHandler {
+func newAPIHandler(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module, posModule *pos.Module) *apiHandler {
 	return &apiHandler{
 		StrictHandler: platformhttp.NewStrictHandler(),
 		identity:      identityhttp.NewHandler(identityModule),
 		masterdata:    masterdatahttp.NewHandler(masterdataModule),
 		purchase:      purchasehttp.NewHandler(purchaseModule.Service(), purchaseActor),
+		pos:           poshttp.NewHandler(posModule.Service(), posActor),
 	}
 }
 
@@ -98,8 +102,8 @@ func (h *apiHandler) ListAuditEvents(ctx context.Context, request gen.ListAuditE
 // newStrictAPI builds the strict server with the identity guard installed as a
 // middleware, so the permission check derived from the spec runs before every
 // operation and cannot be forgotten for a new endpoint.
-func newStrictAPI(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module) gen.ServerInterface {
-	return gen.NewStrictHandlerWithOptions(newAPIHandler(identityModule, masterdataModule, purchaseModule),
+func newStrictAPI(identityModule *identity.Module, masterdataModule *masterdata.Module, purchaseModule *purchase.Module, posModule *pos.Module) gen.ServerInterface {
+	return gen.NewStrictHandlerWithOptions(newAPIHandler(identityModule, masterdataModule, purchaseModule, posModule),
 		[]gen.StrictMiddlewareFunc{identityhttp.NewGuard(identityModule.Service(), app.NewPermissionRegistry().Rules())},
 		gen.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  identityhttp.WriteRequestError,
@@ -258,4 +262,23 @@ func (h *apiHandler) CancelGoodsReceipt(ctx context.Context, request gen.CancelG
 
 func (h *apiHandler) GetGoodsReceipt(ctx context.Context, request gen.GetGoodsReceiptRequestObject) (gen.GetGoodsReceiptResponseObject, error) {
 	return h.purchase.GetGoodsReceipt(ctx, request)
+}
+
+// And the pos handler's methods.
+
+func (h *apiHandler) PreviewSale(ctx context.Context, request gen.PreviewSaleRequestObject) (gen.PreviewSaleResponseObject, error) {
+	return h.pos.PreviewSale(ctx, request)
+}
+
+func (h *apiHandler) CreateSale(ctx context.Context, request gen.CreateSaleRequestObject) (gen.CreateSaleResponseObject, error) {
+	return h.pos.CreateSale(ctx, request)
+}
+
+// posActor is purchaseActor for pos.
+func posActor(ctx context.Context) (pos.Actor, error) {
+	session, ok := identity.SessionFromContext(ctx)
+	if !ok {
+		return pos.Actor{}, identity.ErrSessionExpired
+	}
+	return pos.Actor{UserID: session.UserID, CompanyID: session.CompanyID}, nil
 }

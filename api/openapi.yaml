@@ -1214,6 +1214,64 @@ paths:
         default:
           $ref: '#/components/responses/Error'
 
+  /api/v1/pos/sales/preview:
+    post:
+      operationId: PreviewSale
+      summary: Price a sale and show the stock, without saving it
+      description: >-
+        Prices come from the product units. Each line says how much stock can be
+        sold and, when the product cannot be sold here, why. Nothing is written
+        or reserved.
+      x-permission: pos.sale.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewSaleRequest'
+      responses:
+        '200':
+          description: The priced sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalePreview'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/pos/sales:
+    post:
+      operationId: CreateSale
+      summary: Post a cash sale
+      description: >-
+        Records the sale, takes the stock first expired first out, and posts the
+        journals, in one transaction. Errors: PRESCRIPTION_REQUIRED and
+        PRODUCT_NOT_SOLD (422), PRICE_CHANGED (409) when the total is no longer
+        expectedTotalAmount, PAYMENT_INSUFFICIENT (422), INSUFFICIENT_STOCK
+        (409). A repeated clientRequestId returns the first sale.
+      x-permission: pos.sale.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSaleRequest'
+      responses:
+        '200':
+          description: The sale that this clientRequestId posted before
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+        '201':
+          description: The posted sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+        default:
+          $ref: '#/components/responses/Error'
+
 components:
   parameters:
     Limit:
@@ -1388,6 +1446,163 @@ components:
           type: integer
           minimum: 0
           maximum: 120
+
+    SaleLineInput:
+      type: object
+      required: [productId, unitId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        unitId:
+          type: string
+          format: uuid
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+
+    PreviewSaleRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SaleLineInput'
+
+    CreateSaleRequest:
+      type: object
+      required: [clientRequestId, clientCreatedAt, lines, tenderedAmount, expectedTotalAmount]
+      properties:
+        clientRequestId:
+          type: string
+          format: uuid
+          description: Makes a repeated request return the first sale
+        clientCreatedAt:
+          type: string
+          format: date-time
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SaleLineInput'
+        tenderedAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: Cash received
+        expectedTotalAmount:
+          allOf:
+            - $ref: '#/components/schemas/Money'
+          description: The total the cashier saw; a different one is refused
+
+    SalePreviewLine:
+      type: object
+      required: [productId, unitId, unitPrice, totalAmount, conversionFactor, availableQuantity, baseUnitName]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        unitId:
+          type: string
+          format: uuid
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        conversionFactor:
+          type: integer
+        availableQuantity:
+          allOf:
+            - $ref: '#/components/schemas/Quantity'
+          description: Sellable stock of the product, in its smallest unit
+        baseUnitName:
+          type: string
+        blockedReason:
+          type: string
+          enum: [not_sold, prescription]
+          description: Present when the product cannot be sold here
+
+    SalePreview:
+      type: object
+      required: [lines, totalAmount]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SalePreviewLine'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+
+    SaleLine:
+      type: object
+      required: [lineNo, productId, productCode, productName, unitId, unitName, conversionFactor, quantity, baseQuantity, unitPrice, subtotalAmount, taxAmount, totalAmount]
+      properties:
+        lineNo:
+          type: integer
+        productId:
+          type: string
+          format: uuid
+        productCode:
+          type: string
+        productName:
+          type: string
+        unitId:
+          type: string
+          format: uuid
+        unitName:
+          type: string
+        conversionFactor:
+          type: integer
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        baseQuantity:
+          $ref: '#/components/schemas/Quantity'
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        subtotalAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+
+    Sale:
+      type: object
+      required: [id, documentNumber, status, saleDate, createdAt, lines, subtotalAmount, taxAmount, totalAmount, tenderedAmount, changeAmount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentNumber:
+          type: string
+          example: PJ/2027/01/00001
+        status:
+          type: string
+          enum: [posted]
+        saleDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleLine'
+        subtotalAmount:
+          $ref: '#/components/schemas/Money'
+        taxAmount:
+          $ref: '#/components/schemas/Money'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+        tenderedAmount:
+          $ref: '#/components/schemas/Money'
+        changeAmount:
+          $ref: '#/components/schemas/Money'
 
     HealthResponse:
       type: object

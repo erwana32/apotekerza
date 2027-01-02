@@ -695,6 +695,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pos/sales/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a sale and show the stock, without saving it
+         * @description Prices come from the product units. Each line says how much stock can be sold and, when the product cannot be sold here, why. Nothing is written or reserved.
+         */
+        post: operations["PreviewSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post a cash sale
+         * @description Records the sale, takes the stock first expired first out, and posts the journals, in one transaction. Errors: PRESCRIPTION_REQUIRED and PRODUCT_NOT_SOLD (422), PRICE_CHANGED (409) when the total is no longer expectedTotalAmount, PAYMENT_INSUFFICIENT (422), INSUFFICIENT_STOCK (409). A repeated clientRequestId returns the first sale.
+         */
+        post: operations["CreateSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -747,6 +787,87 @@ export interface components {
             /** @description Refuse to sell stock that expires within saleMinExpiryMonths; off means warn only */
             blockSaleNearExpiry: boolean;
             saleMinExpiryMonths: number;
+        };
+        SaleLineInput: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            unitId: string;
+            quantity: components["schemas"]["Quantity"];
+        };
+        PreviewSaleRequest: {
+            lines: components["schemas"]["SaleLineInput"][];
+        };
+        CreateSaleRequest: {
+            /**
+             * Format: uuid
+             * @description Makes a repeated request return the first sale
+             */
+            clientRequestId: string;
+            /** Format: date-time */
+            clientCreatedAt: string;
+            lines: components["schemas"]["SaleLineInput"][];
+            /** @description Cash received */
+            tenderedAmount: components["schemas"]["Money"];
+            /** @description The total the cashier saw; a different one is refused */
+            expectedTotalAmount: components["schemas"]["Money"];
+        };
+        SalePreviewLine: {
+            /** Format: uuid */
+            productId: string;
+            /** Format: uuid */
+            unitId: string;
+            unitPrice: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+            conversionFactor: number;
+            /** @description Sellable stock of the product, in its smallest unit */
+            availableQuantity: components["schemas"]["Quantity"];
+            baseUnitName: string;
+            /**
+             * @description Present when the product cannot be sold here
+             * @enum {string}
+             */
+            blockedReason?: "not_sold" | "prescription";
+        };
+        SalePreview: {
+            lines: components["schemas"]["SalePreviewLine"][];
+            totalAmount: components["schemas"]["Money"];
+        };
+        SaleLine: {
+            lineNo: number;
+            /** Format: uuid */
+            productId: string;
+            productCode: string;
+            productName: string;
+            /** Format: uuid */
+            unitId: string;
+            unitName: string;
+            conversionFactor: number;
+            quantity: components["schemas"]["Quantity"];
+            baseQuantity: components["schemas"]["Quantity"];
+            unitPrice: components["schemas"]["Money"];
+            subtotalAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+        };
+        Sale: {
+            /** Format: uuid */
+            id: string;
+            /** @example PJ/2027/01/00001 */
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            saleDate: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            lines: components["schemas"]["SaleLine"][];
+            subtotalAmount: components["schemas"]["Money"];
+            taxAmount: components["schemas"]["Money"];
+            totalAmount: components["schemas"]["Money"];
+            tenderedAmount: components["schemas"]["Money"];
+            changeAmount: components["schemas"]["Money"];
         };
         HealthResponse: {
             /** @enum {string} */
@@ -2858,6 +2979,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GoodsReceipt"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    PreviewSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description The priced sale */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalePreview"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    CreateSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSaleRequest"];
+            };
+        };
+        responses: {
+            /** @description The sale that this clientRequestId posted before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            /** @description The posted sale */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
                 };
             };
             default: components["responses"]["Error"];

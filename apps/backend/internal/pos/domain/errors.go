@@ -49,6 +49,32 @@ func ErrValidation(field, reason string) *Error {
 	return e
 }
 
+// ErrPrescriptionRequired is returned for a prescription or controlled drug,
+// which cannot be sold until prescriptions exist.
+var ErrPrescriptionRequired = newError("PRESCRIPTION_REQUIRED", http.StatusUnprocessableEntity,
+	"the product needs a prescription")
+
+// ErrProductNotSold is returned for a product switched off for selling.
+var ErrProductNotSold = newError("PRODUCT_NOT_SOLD", http.StatusUnprocessableEntity, "the product is not sold")
+
+// ErrPriceChanged is returned when the total is not the one the cashier saw.
+var ErrPriceChanged = newError("PRICE_CHANGED", http.StatusConflict, "the total has changed")
+
+// ErrProductNotFound is returned when a line names a product that does not
+// exist. The code is the one masterdata uses.
+var ErrProductNotFound = newError("PRODUCT_NOT_FOUND", http.StatusNotFound, "product not found")
+
+// ErrSaleNotFound is returned when the company has no such sale.
+var ErrSaleNotFound = newError("SALE_NOT_FOUND", http.StatusNotFound, "sale not found")
+
+// WithDetail returns a copy carrying one detail, so the shared values are never
+// changed.
+func (e *Error) WithDetail(key string, value any) *Error {
+	c := *e
+	c.detail = map[string]any{key: value}
+	return &c
+}
+
 // ErrPaymentInsufficient is returned when the money received is less than the
 // total of the sale.
 var ErrPaymentInsufficient = newError("PAYMENT_INSUFFICIENT", http.StatusUnprocessableEntity,
