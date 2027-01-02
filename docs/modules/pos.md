@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** In progress (Prompt 2.4: the sale tables only; no API or screens yet)
+- **Status:** In progress (Prompt 2.4: the sale tables and pricing rules; no API or screens yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -20,6 +20,7 @@ Cashier sessions, sales, payments per channel, voids, and receipts.
 
 Decided by the developer on 2027-01-01.
 
+- Pricing (`PriceSale`, non-PKP): 1 to 100 lines; line total = quantity × price, 2 decimals half up, and above zero; subtotal = total, PPN 0; change = money received − total. A property test checks that a sale balances.
 - A sale is posted when it is saved. No cashier sessions, split or non-cash payment, discounts, fees, rounding, void, or printed receipt yet, so a wrong sale stays in the books.
 - The price is the product unit's selling price, taken by the server; a price of 0 is refused. The number is `PJ/YYYY/MM/NNNNN`, per company and month, without gaps. The date is the server's date in Asia/Jakarta.
 - **PPN:** a non-PKP pharmacy records no PPN and the whole price is revenue; a PKP takes it from inside the price or adds it (ADR-0012). Prompt 2.4 builds the non-PKP sale only. `Needs APJ confirmation` and an accountant.
@@ -92,7 +93,12 @@ Sales report (by period, session, product, payment channel), gross profit per sa
 
 ## Error codes
 
-`SESSION_NOT_OPEN`, `INSUFFICIENT_STOCK`, `BATCH_EXPIRED`, `PRESCRIPTION_REQUIRED`, `PAYMENT_INSUFFICIENT`, `DUPLICATE_REQUEST` (idempotent replay returns the original result).
+| Code | Status | Meaning |
+|---|---|---|
+| `PAYMENT_INSUFFICIENT` | 422 | The money received is less than the total. |
+| `VALIDATION_FAILED` | 422 | Other invalid input; `details.field` names it. |
+
+Planned with the sale service: `INSUFFICIENT_STOCK`, `BATCH_EXPIRED`, `PRESCRIPTION_REQUIRED`. Planned with cashier sessions: `SESSION_NOT_OPEN`. A repeated `client_request_id` returns the original sale, not an error.
 
 ## Deferred
 
