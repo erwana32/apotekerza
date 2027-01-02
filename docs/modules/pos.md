@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; listed and read back; the cashier screen works; no sales list screen yet)
+- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; listed and read back; the cashier, sales list, and sale detail screens work)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -57,6 +57,8 @@ All under `/api/v1/pos`.
 | Screen | Route | Permission | Notes |
 |---|---|---|---|
 | Kasir | `/pos` | `pos.sale.create` (also `ms.product.read` for the search) | Menu "Penjualan > Kasir". Search has the focus; a pick adds the smallest unit with quantity 1 (a second pick adds one) and moves to the quantity; Enter returns to the search. Prices, totals, and stock come from `PreviewSale`. A line short of stock, needing a prescription, or not sold blocks paying. F2 opens the cash payment ("Uang pas", round amounts, change). The invoice number and change stay on screen after saving. One `clientRequestId` per cart; a replayed answer is said so |
+| Daftar penjualan | `/pos/sales` | `pos.sale.read` | Newest first, search by number, pager, CSV of the loaded rows, print |
+| Detail penjualan | `/pos/sales/:saleId` | `pos.sale.read` | Read-only lines, total, money received, change; print. No cost, no cancelling, no history yet (Prompt 2.6) |
 
 ## Data model
 

@@ -47,6 +47,7 @@ export type GoodsReceipt = components["schemas"]["GoodsReceipt"];
 export type GoodsReceiptSummary = components["schemas"]["GoodsReceiptSummary"];
 export type ReceiveGoodsRequest = components["schemas"]["ReceiveGoodsRequest"];
 export type Sale = components["schemas"]["Sale"];
+export type SaleSummary = components["schemas"]["SaleSummary"];
 export type SalePreview = components["schemas"]["SalePreview"];
 export type PreviewSaleRequest = components["schemas"]["PreviewSaleRequest"];
 export type CreateSaleRequest = components["schemas"]["CreateSaleRequest"];

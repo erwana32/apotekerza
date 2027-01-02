@@ -27,6 +27,10 @@ export const PATHS = {
   },
   pos: {
     cashier: "/pos",
+    sales: {
+      list: "/pos/sales",
+      detail: (saleId: string) => `/pos/sales/${saleId}`,
+    },
   },
   purchase: {
     goodsReceipts: {
