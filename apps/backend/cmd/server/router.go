@@ -282,3 +282,11 @@ func posActor(ctx context.Context) (pos.Actor, error) {
 	}
 	return pos.Actor{UserID: session.UserID, CompanyID: session.CompanyID}, nil
 }
+
+func (h *apiHandler) ListSales(ctx context.Context, request gen.ListSalesRequestObject) (gen.ListSalesResponseObject, error) {
+	return h.pos.ListSales(ctx, request)
+}
+
+func (h *apiHandler) GetSale(ctx context.Context, request gen.GetSaleRequestObject) (gen.GetSaleResponseObject, error) {
+	return h.pos.GetSale(ctx, request)
+}

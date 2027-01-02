@@ -105,3 +105,15 @@ func toAPISale(r domain.SaleRecord) gen.Sale {
 	}
 	return sale
 }
+
+func toAPISaleSummary(r domain.SaleRecord) gen.SaleSummary {
+	summary := gen.SaleSummary{
+		Id: openapi_types.UUID(r.ID), DocumentNumber: r.DocumentNumber, Status: gen.SaleSummaryStatus(r.Status),
+		SaleDate: openapi_types.Date{Time: r.SaleDate}, CreatedAt: r.CreatedAt,
+		TotalAmount: r.Total.StringFixed(money.MoneyScale),
+	}
+	if r.CreatedBy != nil {
+		summary.CreatedBy = &gen.UserRef{Id: openapi_types.UUID(r.CreatedBy.ID), DisplayName: r.CreatedBy.DisplayName}
+	}
+	return summary
+}

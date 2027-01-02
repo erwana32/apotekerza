@@ -332,6 +332,73 @@ func (q *Queries) ListSaleUnits(ctx context.Context, productIds []uuid.UUID) ([]
 	return items, nil
 }
 
+const listSales = `-- name: ListSales :many
+SELECT s.id, s.document_number, s.status, s.sale_date, s.created_at, s.created_by,
+       u.display_name AS created_by_name,
+       (SELECT coalesce(sum(l.total_amount), 0) FROM pos_sale_lines l WHERE l.sale_id = s.id)::numeric(18,2) AS total_amount
+FROM pos_sales s
+LEFT JOIN id_users u ON u.id = s.created_by
+WHERE s.company_id = $1
+  AND ($2::text IS NULL OR s.document_number ILIKE '%' || $2::text || '%')
+  AND ($3::uuid IS NULL OR s.id < $3::uuid)
+ORDER BY s.id DESC
+LIMIT $4::int
+`
+
+type ListSalesParams struct {
+	CompanyID uuid.UUID
+	Search    *string
+	AfterID   *uuid.UUID
+	PageSize  int32
+}
+
+type ListSalesRow struct {
+	ID             uuid.UUID
+	DocumentNumber string
+	Status         string
+	SaleDate       time.Time
+	CreatedAt      time.Time
+	CreatedBy      *uuid.UUID
+	CreatedByName  *string
+	TotalAmount    decimal.Decimal
+}
+
+// Newest first: ids are UUIDv7, so id order is creation order. Pass the last id
+// of the previous page as after_id (NULL on the first page).
+func (q *Queries) ListSales(ctx context.Context, arg ListSalesParams) ([]ListSalesRow, error) {
+	rows, err := q.db.Query(ctx, listSales,
+		arg.CompanyID,
+		arg.Search,
+		arg.AfterID,
+		arg.PageSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSalesRow{}
+	for rows.Next() {
+		var i ListSalesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DocumentNumber,
+			&i.Status,
+			&i.SaleDate,
+			&i.CreatedAt,
+			&i.CreatedBy,
+			&i.CreatedByName,
+			&i.TotalAmount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockSaleProducts = `-- name: LockSaleProducts :many
 SELECT id, drug_class, requires_prescription, is_sold FROM ms_products
 WHERE id = ANY($1::uuid[])

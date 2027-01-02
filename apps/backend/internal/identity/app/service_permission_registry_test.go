@@ -38,6 +38,7 @@ func TestPermissionRegistry_ReadsEveryXPemissionFromSpec(t *testing.T) {
 		"ms.warehouse.write",
 		"platform.health.read",
 		"pos.sale.create",
+		"pos.sale.read",
 		"purchase.receipt.cancel",
 		"purchase.receipt.read",
 		"purchase.receipt.write",

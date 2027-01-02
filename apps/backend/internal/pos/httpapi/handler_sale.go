@@ -5,7 +5,10 @@ package httpapi
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
+	"github.com/erwana32/apotekerza/internal/platform/pagination"
 	"github.com/erwana32/apotekerza/internal/pos/app"
 	"github.com/erwana32/apotekerza/internal/pos/domain"
 )
@@ -71,4 +74,45 @@ func (h *Handler) CreateSale(ctx context.Context, request gen.CreateSaleRequestO
 		return gen.CreateSale200JSONResponse(toAPISale(record)), nil
 	}
 	return gen.CreateSale201JSONResponse(toAPISale(record)), nil
+}
+
+// GetSale returns one sale with its lines.
+func (h *Handler) GetSale(ctx context.Context, request gen.GetSaleRequestObject) (gen.GetSaleResponseObject, error) {
+	actor, err := h.actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	record, err := h.service.GetSale(ctx, actor.CompanyID, uuid.UUID(request.SaleId))
+	if err != nil {
+		return nil, err
+	}
+	return gen.GetSale200JSONResponse(toAPISale(record)), nil
+}
+
+// ListSales returns one page, newest first.
+func (h *Handler) ListSales(ctx context.Context, request gen.ListSalesRequestObject) (gen.ListSalesResponseObject, error) {
+	actor, err := h.actorFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
+	params := request.Params
+	input := app.ListSalesInput{CompanyID: actor.CompanyID, Limit: pagination.DefaultLimit}
+	if params.Limit != nil && *params.Limit >= 1 && *params.Limit <= pagination.MaxLimit {
+		input.Limit = *params.Limit
+	}
+	if params.Cursor != nil {
+		input.Cursor = *params.Cursor
+	}
+	if params.Search != nil {
+		input.Search = *params.Search
+	}
+	page, err := h.service.ListSales(ctx, input)
+	if err != nil {
+		return nil, err
+	}
+	items := make([]gen.SaleSummary, len(page.Items))
+	for i, record := range page.Items {
+		items[i] = toAPISaleSummary(record)
+	}
+	return gen.ListSales200JSONResponse{Items: items, NextCursor: page.NextCursor}, nil
 }

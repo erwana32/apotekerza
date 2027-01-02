@@ -722,13 +722,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List sales
+         * @description One page, newest first. A filter that is absent means no filter.
+         */
+        get: operations["ListSales"];
         put?: never;
         /**
          * Post a cash sale
          * @description Records the sale, takes the stock first expired first out, and posts the journals, in one transaction. Errors: PRESCRIPTION_REQUIRED and PRODUCT_NOT_SOLD (422), PRICE_CHANGED (409) when the total is no longer expectedTotalAmount, PAYMENT_INSUFFICIENT (422), INSUFFICIENT_STOCK (409). A repeated clientRequestId returns the first sale.
          */
         post: operations["CreateSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sales/{saleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read one sale with its lines */
+        get: operations["GetSale"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -868,6 +889,24 @@ export interface components {
             totalAmount: components["schemas"]["Money"];
             tenderedAmount: components["schemas"]["Money"];
             changeAmount: components["schemas"]["Money"];
+        };
+        SaleSummary: {
+            /** Format: uuid */
+            id: string;
+            documentNumber: string;
+            /** @enum {string} */
+            status: "posted";
+            /** Format: date */
+            saleDate: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["UserRef"];
+            totalAmount: components["schemas"]["Money"];
+        };
+        SaleList: {
+            items: components["schemas"]["SaleSummary"][];
+            /** @description Opaque cursor for the next page; absent on the last page */
+            nextCursor?: string;
         };
         HealthResponse: {
             /** @enum {string} */
@@ -3009,6 +3048,34 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    ListSales: {
+        parameters: {
+            query?: {
+                /** @description Maximum number of items in a page */
+                limit?: components["parameters"]["Limit"];
+                /** @description Opaque cursor returned by the previous page */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Part of the invoice number */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of sales */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleList"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     CreateSale: {
         parameters: {
             query?: never;
@@ -3033,6 +3100,29 @@ export interface operations {
             };
             /** @description The posted sale */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sale"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    GetSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sale */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1240,6 +1240,29 @@ paths:
           $ref: '#/components/responses/Error'
 
   /api/v1/pos/sales:
+    get:
+      operationId: ListSales
+      summary: List sales
+      description: One page, newest first. A filter that is absent means no filter.
+      x-permission: pos.sale.read
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - name: search
+          in: query
+          required: false
+          description: Part of the invoice number
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of sales
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaleList'
+        default:
+          $ref: '#/components/responses/Error'
     post:
       operationId: CreateSale
       summary: Post a cash sale
@@ -1265,6 +1288,28 @@ paths:
                 $ref: '#/components/schemas/Sale'
         '201':
           description: The posted sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sale'
+        default:
+          $ref: '#/components/responses/Error'
+
+  /api/v1/pos/sales/{saleId}:
+    get:
+      operationId: GetSale
+      summary: Read one sale with its lines
+      x-permission: pos.sale.read
+      parameters:
+        - name: saleId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: The sale
           content:
             application/json:
               schema:
@@ -1603,6 +1648,41 @@ components:
           $ref: '#/components/schemas/Money'
         changeAmount:
           $ref: '#/components/schemas/Money'
+
+    SaleSummary:
+      type: object
+      required: [id, documentNumber, status, saleDate, createdAt, totalAmount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentNumber:
+          type: string
+        status:
+          type: string
+          enum: [posted]
+        saleDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        totalAmount:
+          $ref: '#/components/schemas/Money'
+
+    SaleList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SaleSummary'
+        nextCursor:
+          type: string
+          description: Opaque cursor for the next page; absent on the last page
 
     HealthResponse:
       type: object

@@ -2,7 +2,7 @@
 
 Cashier sessions, sales, payments per channel, voids, and receipts.
 
-- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; no list, detail, or screens yet)
+- **Status:** In progress (Prompt 2.4: a cash sale can be previewed and posted through the API; listed and read back; no screens yet)
 - **Depends on:** `masterdata`, `inventory`, `finance`
 - **Table prefix:** `pos_` (one schema, ADR-0001)
 
@@ -45,8 +45,12 @@ All under `/api/v1/pos`.
 |---|---|---|
 | `POST /sales/preview` | `PreviewSale` | `pos.sale.create` |
 | `POST /sales` | `CreateSale` | `pos.sale.create` |
+| `GET /sales` | `ListSales` | `pos.sale.read` |
+| `GET /sales/{saleId}` | `GetSale` | `pos.sale.read` |
 
-`PreviewSale` writes nothing: per line the price, total, sellable stock in the smallest unit, and `blockedReason` (`not_sold` or `prescription`). Granted to Administrator so far: `pos.sale.create` (migration `20270102110000_pos_grant_sale_permissions.sql`).
+`ListSales` is newest first, paged with `limit` and `cursor`, with a search on the invoice number. Neither read returns the stock cost (that needs `stock.cost.read`).
+
+`PreviewSale` writes nothing: per line the price, total, sellable stock in the smallest unit, and `blockedReason` (`not_sold` or `prescription`). Granted to Administrator so far: `pos.sale.create` (migration `20270102110000_pos_grant_sale_permissions.sql`) and `pos.sale.read` (`20270102111000_pos_grant_sale_read_permission.sql`).
 
 ## Data model
 

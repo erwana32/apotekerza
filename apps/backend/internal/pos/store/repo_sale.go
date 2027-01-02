@@ -96,3 +96,22 @@ func (q *Queries) Sale(ctx context.Context, companyID, saleID uuid.UUID) (domain
 	record.Change = money.Money{Decimal: row.TenderedAmount.Sub(total)}
 	return record, nil
 }
+
+// List returns up to PageSize sales, newest first, without their lines.
+func (q *Queries) List(ctx context.Context, params gen.ListSalesParams) ([]domain.SaleRecord, error) {
+	rows, err := q.ListSales(ctx, params)
+	if err != nil {
+		return nil, fmt.Errorf("store: list sales: %w", err)
+	}
+	records := make([]domain.SaleRecord, len(rows))
+	for i, row := range rows {
+		records[i] = domain.SaleRecord{
+			ID: row.ID, DocumentNumber: row.DocumentNumber, Status: row.Status,
+			SaleDate: row.SaleDate, CreatedAt: row.CreatedAt, Total: money.Money{Decimal: row.TotalAmount},
+		}
+		if row.CreatedBy != nil && row.CreatedByName != nil {
+			records[i].CreatedBy = &domain.UserRef{ID: *row.CreatedBy, DisplayName: *row.CreatedByName}
+		}
+	}
+	return records, nil
+}

@@ -245,4 +245,47 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	if status != http.StatusOK || replay["id"] != sold["id"] {
 		t.Errorf("repeat = %d %v, want 200 with the same sale", status, replay)
 	}
+
+	// Reading sales is its own permission, and cost is in neither answer.
+	status, got = a.call(http.MethodGet, sales, readOnly, "")
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, one := a.call(http.MethodGet, sales+"/"+sold["id"].(string), admin, "")
+	saleLines, _ := one["lines"].([]any)
+	if status != http.StatusOK || len(saleLines) != 1 || one["totalAmount"] != "1000.00" {
+		t.Fatalf("get sale = %d %v", status, one)
+	}
+	if _, shown := saleLines[0].(map[string]any)["costAmount"]; shown {
+		t.Errorf("a sale line shows its cost: %v", saleLines[0])
+	}
+	status, got = a.call(http.MethodGet, sales+"/"+uuid.NewString(), admin, "")
+	wantError(status, got, http.StatusNotFound, "SALE_NOT_FOUND")
+
+	nextBody := fmt.Sprintf(`{"clientRequestId":%q,%s`, uuid.New(), saleBody[strings.Index(saleBody, `"clientCreatedAt"`):])
+	nextBody = strings.ReplaceAll(strings.ReplaceAll(nextBody, `"quantity":"2"`, `"quantity":"1"`),
+		`"expectedTotalAmount":"1000"`, `"expectedTotalAmount":"500"`)
+	if status, got := a.call(http.MethodPost, sales, admin, nextBody); status != http.StatusCreated {
+		t.Fatalf("second sale = %d %v", status, got)
+	}
+	page := func(query string) ([]any, string) {
+		t.Helper()
+		status, body := a.call(http.MethodGet, sales+query, admin, "")
+		if status != http.StatusOK {
+			t.Fatalf("list %s = %d %v", query, status, body)
+		}
+		next, _ := body["nextCursor"].(string)
+		return body["items"].([]any), next
+	}
+	newest, cursor := page("?limit=1")
+	older, end := page("?limit=1&cursor=" + cursor)
+	if len(newest) != 1 || len(older) != 1 || end != "" || older[0].(map[string]any)["id"] != sold["id"] ||
+		newest[0].(map[string]any)["totalAmount"] != "500.00" {
+		t.Errorf("pages = %v then %v (next %q), want newest first", newest, older, end)
+	}
+	for query, want := range map[string]int{"?search=pj/": 2, "?search=00002": 1, "?search=tidak-ada": 0} {
+		if items, _ := page(query); len(items) != want {
+			t.Errorf("list %s = %d items, want %d", query, len(items), want)
+		}
+	}
+	status, got = a.call(http.MethodGet, sales+"?cursor=rusak!", admin, "")
+	wantError(status, got, http.StatusUnprocessableEntity, "VALIDATION_FAILED")
 }
