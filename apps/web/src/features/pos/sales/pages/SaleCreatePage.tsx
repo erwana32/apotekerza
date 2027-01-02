@@ -1,10 +1,13 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Link } from "react-router-dom";
 
 import { PosLayout } from "@/app/layouts/PosLayout";
 import { ProductSearchField } from "@/features/masterdata/products/components/ProductSearchField";
-import type { Product, Sale, SalePreview } from "@/shared/api/types";
+import { PATHS } from "@/paths";
+import type { CreateSaleRequest, Product, Sale, SalePreview } from "@/shared/api/types";
 import { isApiError } from "@/shared/apiClient";
+import { useAuth } from "@/shared/auth/AuthProvider";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
 import { formatDecimalString, formatMoney } from "@/shared/format";
@@ -25,10 +28,26 @@ const MAX_LINES = 100;
 
 type CartLine = { key: string; product: Product; unitId: string; quantity: string };
 
+/** No answer, or a server failure: the sale may or may not have been saved. */
+const isUnknownOutcome = (failure: unknown) =>
+  !isApiError(failure) || failure.status >= 500 || failure.code === "NETWORK_ERROR";
+
 const BLOCKED = {
   not_sold: "Produk ini tidak dijual.",
   prescription: "Memerlukan resep: belum bisa dijual di kasir.",
 };
+
+/** What to do when the cart cannot be priced. */
+function previewMessage(error: unknown): string {
+  const field = isApiError(error) ? String(error.details.field) : "";
+  if (field.endsWith("unitPrice")) {
+    return "Ada produk yang belum punya harga jual untuk satuannya.";
+  }
+  if (field.endsWith("unitId")) {
+    return "Satuan produk sudah berubah. Hapus barisnya lalu tambahkan lagi.";
+  }
+  return messageForError(error);
+}
 
 /** The smallest unit is chosen first, as the one every product has. */
 const smallestUnit = (product: Product) =>
@@ -44,7 +63,14 @@ export function SaleCreatePage() {
   const [requestId, setRequestId] = useState<string>(() => crypto.randomUUID());
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ sale: Sale; replayed: boolean } | null>(null);
+  const [done, setDone] = useState<Sale | null>(null);
+  /**
+   * A sale sent without a known result. The cart is locked: only this exact
+   * request may be repeated, so nothing is sold twice or lost.
+   */
+  const [unsaved, setUnsaved] = useState<CreateSaleRequest | null>(null);
+  const locked = unsaved !== null;
+  const { hasPermission } = useAuth();
   /** The line whose quantity takes the focus after it is added. */
   const [focusKey, setFocusKey] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -68,11 +94,11 @@ export function SaleCreatePage() {
         priced.lines.map((line, index) => ({ ...line, quantity: lines[index].quantity })),
       )
     : new Set<string>();
-  const ready = Boolean(priced) && short.size === 0 && !priced?.lines.some((line) => line.blockedReason);
+  const ready = !locked && Boolean(priced) && short.size === 0 && !priced?.lines.some((line) => line.blockedReason);
 
   const add = (product: Product) => {
     const unit = smallestUnit(product);
-    if (!unit) {
+    if (!unit || locked) {
       return;
     }
     setDone(null);
@@ -107,6 +133,7 @@ export function SaleCreatePage() {
   const clear = () => {
     setLines([]);
     setRequestId(crypto.randomUUID());
+    setUnsaved(null);
     setError("");
     searchRef.current?.focus();
   };
@@ -131,30 +158,39 @@ export function SaleCreatePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const pay = async (tendered: string) => {
-    if (!priced) {
-      return;
-    }
+  const send = async (body: CreateSaleRequest) => {
     setError("");
     try {
-      const result = await create.mutateAsync({
+      const { sale } = await create.mutateAsync(body);
+      setPaying(false);
+      clear();
+      setDone(sale);
+    } catch (failure) {
+      if (isUnknownOutcome(failure)) {
+        setUnsaved(body);
+        setPaying(false);
+        return;
+      }
+      // A refusal: nothing was saved, so the cart may change again.
+      setUnsaved(null);
+      const productId = isApiError(failure) ? failure.details.productId : undefined;
+      const name = lines.find((line) => line.product.id === productId)?.product.name;
+      setError(name ? `${name}: ${messageForError(failure)}` : messageForError(failure));
+      if (!isApiError(failure) || failure.code !== "PAYMENT_INSUFFICIENT") {
+        setPaying(false);
+      }
+    }
+  };
+
+  const pay = (tendered: string) => {
+    if (priced) {
+      void send({
         clientRequestId: requestId,
         clientCreatedAt: new Date().toISOString(),
         lines: lines.map((line) => ({ productId: line.product.id, unitId: line.unitId, quantity: line.quantity })),
         tenderedAmount: tendered,
         expectedTotalAmount: priced.totalAmount,
       });
-      setPaying(false);
-      clear();
-      setDone(result);
-    } catch (failure) {
-      const productId = isApiError(failure) ? failure.details.productId : undefined;
-      const name = lines.find((line) => line.product.id === productId)?.product.name;
-      setError(name ? `${name}: ${messageForError(failure)}` : messageForError(failure));
-      // The cart, not the money, has to change.
-      if (!isApiError(failure) || !["PAYMENT_INSUFFICIENT", "NETWORK_ERROR", "INTERNAL_ERROR"].includes(failure.code)) {
-        setPaying(false);
-      }
     }
   };
 
@@ -169,22 +205,44 @@ export function SaleCreatePage() {
     <>
       {done && (
         <Alert
-          tone={done.replayed ? "warning" : "success"}
+          tone="success"
           action={
             <Button variant="ghost" size="sm" onClick={() => setDone(null)}>
               Tutup
             </Button>
           }
         >
-          {done.replayed
-            ? `Penjualan ini sudah tersimpan sebelumnya sebagai ${done.sale.documentNumber} (total ${formatMoney(done.sale.totalAmount)}). Periksa sebelum menjual lagi.`
-            : `${done.sale.documentNumber} tersimpan. Kembalian ${formatMoney(done.sale.changeAmount)}.`}
+          {`${done.documentNumber} tersimpan. Kembalian ${formatMoney(done.changeAmount)}.`}
+        </Alert>
+      )}
+      {unsaved && (
+        <Alert
+          tone="warning"
+          action={
+            <Button variant="secondary" size="sm" loading={create.isPending} onClick={() => void send(unsaved)}>
+              Coba simpan lagi
+            </Button>
+          }
+        >
+          Penjualan ini belum pasti tersimpan. Keranjang dikunci agar tidak terjual dua kali.
+          {hasPermission("pos.sale.read") && (
+            <>
+              {" "}
+              <Link className="underline" to={PATHS.pos.sales.list} target="_blank">
+                Periksa daftar penjualan
+              </Link>
+            </>
+          )}
         </Alert>
       )}
       {error && !paying && <Alert>{error}</Alert>}
       <Card>
         <CardContent className="space-y-3">
-          <ProductSearchField onPick={add} autoFocus inputRef={searchRef} />
+          {hasPermission("ms.product.read") ? (
+            <ProductSearchField onPick={add} autoFocus inputRef={searchRef} disabled={locked} />
+          ) : (
+            <Alert tone="warning">Untuk mencari produk, akun ini perlu izin melihat produk. Hubungi Administrator.</Alert>
+          )}
           {lines.length === 0 ? (
             <p className="py-6 text-center text-sm text-ink-muted">Cari produk untuk mulai menjual.</p>
           ) : (
@@ -210,6 +268,7 @@ export function SaleCreatePage() {
                     </div>
                     <Select
                       aria-label={`Satuan ${name}`}
+                      disabled={locked}
                       value={line.unitId}
                       onChange={(event) => update(line.key, { unitId: event.target.value })}
                     >
@@ -222,6 +281,7 @@ export function SaleCreatePage() {
                     <QuantityInput
                       id={`sale-quantity-${line.key}`}
                       aria-label={`Jumlah ${name}`}
+                      disabled={locked}
                       value={line.quantity}
                       onValueChange={(quantity) => update(line.key, { quantity })}
                       onKeyDown={backToSearch}
@@ -234,6 +294,7 @@ export function SaleCreatePage() {
                       size="icon"
                       className="justify-self-end"
                       aria-label={`Hapus ${name}`}
+                      disabled={locked}
                       onClick={() => setLines(lines.filter((other) => other.key !== line.key))}
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
@@ -260,16 +321,14 @@ export function SaleCreatePage() {
         {request !== "" && !priced && !preview.isError && <Spinner label="Menghitung…" />}
         {preview.isError && request === debounced && (
           <Alert>
-            {isApiError(preview.error) && String(preview.error.details.field).endsWith("unitPrice")
-              ? "Ada produk yang belum punya harga jual untuk satuannya."
-              : messageForError(preview.error)}
+            {previewMessage(preview.error)}
           </Alert>
         )}
         <Button variant="confirm" className="w-full" disabled={!ready} onClick={openPayment}>
           Bayar (F2)
         </Button>
         <Button variant="secondary" className="w-full" disabled={lines.length === 0} onClick={clear}>
-          Kosongkan
+          {locked ? "Sudah saya periksa, mulai baru" : "Kosongkan"}
         </Button>
       </CardContent>
     </Card>
@@ -285,7 +344,7 @@ export function SaleCreatePage() {
           saving={create.isPending}
           error={error}
           onClose={() => setPaying(false)}
-          onPay={(tendered) => void pay(tendered)}
+          onPay={pay}
         />
       )}
     </div>

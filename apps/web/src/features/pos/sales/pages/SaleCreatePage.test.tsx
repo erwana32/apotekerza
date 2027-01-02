@@ -21,6 +21,8 @@ vi.mock("@/shared/apiClient", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/apiClient")>()),
   api: client,
 }));
+const auth = vi.hoisted(() => ({ hasPermission: (() => true) as (permission: string) => boolean }));
+vi.mock("@/shared/auth/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("@/features/masterdata/products/components/ProductSearchField", () => ({
   ProductSearchField: ({ onPick }: { onPick: (picked: unknown) => void }) => (
     <button type="button" onClick={() => onPick(product)}>
@@ -85,6 +87,7 @@ async function payWithExactMoney(user: ReturnType<typeof userEvent.setup>) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.hasPermission = () => true;
   stock = "105.0000";
   blocked = undefined;
   saved.length = 0;
@@ -145,16 +148,54 @@ describe("SaleCreatePage", () => {
     expect(screen.getByLabelText("Jumlah Obat Uji")).toBeInTheDocument();
   });
 
-  it("repeats a failed save with the same request id", async () => {
+  it.each([
+    ["the server failed", () => refusal("INTERNAL_ERROR", 500)],
+    ["the connection dropped", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("locks the cart when %s, and repeats exactly the same sale", async (_name, fail) => {
+    saveAnswer = fail;
+    const user = renderPage();
+    await addProduct(user);
+    await payWithExactMoney(user);
+
+    expect(await screen.findByText(/belum pasti tersimpan/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Jumlah Obat Uji")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hapus Obat Uji" })).toBeDisabled();
+    expect(payButton()).toBeDisabled();
+
+    saveAnswer = () =>
+      answer({ documentNumber: "PJ/2027/01/00001", totalAmount: "600.00", changeAmount: "0.00" }, 200);
+    await user.click(screen.getByRole("button", { name: "Coba simpan lagi" }));
+
+    expect(await screen.findByText(/PJ\/2027\/01\/00001/)).toBeInTheDocument();
+    expect(saved[1]).toEqual(saved[0]);
+  });
+
+  it("unlocks the cart when the repeat is refused", async () => {
     saveAnswer = () => refusal("INTERNAL_ERROR", 500);
     const user = renderPage();
     await addProduct(user);
     await payWithExactMoney(user);
-    const dialog = within(screen.getByRole("dialog"));
-    await waitFor(() => expect(dialog.getByRole("button", { name: "Simpan penjualan" })).toBeEnabled());
-    await user.click(dialog.getByRole("button", { name: "Simpan penjualan" }));
+    await screen.findByText(/belum pasti tersimpan/);
 
-    await waitFor(() => expect(saved).toHaveLength(2));
-    expect(saved[1].clientRequestId).toBe(saved[0].clientRequestId);
+    saveAnswer = () => refusal("INSUFFICIENT_STOCK", 409, { productId: "p1" });
+    await user.click(screen.getByRole("button", { name: "Coba simpan lagi" }));
+
+    await waitFor(() => expect(screen.getByLabelText("Jumlah Obat Uji")).toBeEnabled());
+    expect(screen.getByText(/^Obat Uji: /)).toBeInTheDocument();
+  });
+
+  it("says to add the line again when a unit of the product changed", async () => {
+    client.POST.mockResolvedValue(refusal("VALIDATION_FAILED", 422, { field: "lines[0].unitId" }));
+    const user = renderPage();
+    await addProduct(user);
+    expect(await screen.findByText(/Hapus barisnya lalu tambahkan lagi/)).toBeInTheDocument();
+  });
+
+  it("says why the search cannot be used without the product permission", () => {
+    auth.hasPermission = (permission) => permission !== "ms.product.read";
+    renderPage();
+    expect(screen.getByText(/izin melihat produk/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Pilih Obat Uji" })).not.toBeInTheDocument();
   });
 });

@@ -44,8 +44,10 @@ func (s *Service) CreateSale(ctx context.Context, actor Actor, input domain.NewS
 		created, err = s.post(ctx, tx, queries, actor, input)
 		return err
 	})
-	// The same request, sent twice at once: this one rolled back completely.
-	if errors.Is(err, store.ErrRequestAlreadyPosted) {
+	// The same request, sent twice at once: this one rolled back completely. It
+	// may have failed for another reason, for example a price that changed after
+	// the other one posted, so look whatever the failure was.
+	if err != nil {
 		id, found, lookupErr := store.New(s.pool).PostedRequest(ctx, actor.CompanyID, input.ClientRequestID)
 		if lookupErr == nil && found {
 			return CreatedSale{ID: id, Replayed: true}, nil

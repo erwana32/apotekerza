@@ -3,7 +3,9 @@ package money
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/shopspring/decimal"
 )
@@ -21,9 +23,21 @@ type Money struct{ decimal.Decimal }
 // Quantity is an item quantity in the product's smallest unit.
 type Quantity struct{ decimal.Decimal }
 
+// maxDecimalLength is more than numeric(18,4) needs.
+const maxDecimalLength = 40
+
+// ParseDecimal reads a plain decimal string. Exponents and very long input are
+// refused: rounding a number such as 1e999999999 would allocate without bound.
+func ParseDecimal(value string) (decimal.Decimal, error) {
+	if len(value) > maxDecimalLength || strings.ContainsAny(value, "eE") {
+		return decimal.Decimal{}, errors.New("money: not a plain decimal string")
+	}
+	return decimal.NewFromString(value)
+}
+
 // NewMoney parses a decimal string into Money.
 func NewMoney(value string) (Money, error) {
-	amount, err := decimal.NewFromString(value)
+	amount, err := ParseDecimal(value)
 	if err != nil {
 		return Money{}, fmt.Errorf("money: parse %q: %w", value, err)
 	}
@@ -32,7 +46,7 @@ func NewMoney(value string) (Money, error) {
 
 // NewQuantity parses a decimal string into Quantity.
 func NewQuantity(value string) (Quantity, error) {
-	amount, err := decimal.NewFromString(value)
+	amount, err := ParseDecimal(value)
 	if err != nil {
 		return Quantity{}, fmt.Errorf("money: parse quantity %q: %w", value, err)
 	}
@@ -104,7 +118,7 @@ func parseDecimalString(data []byte) (decimal.Decimal, error) {
 	if err := json.Unmarshal(data, &value); err != nil {
 		return decimal.Decimal{}, fmt.Errorf("money: decode decimal string: %w", err)
 	}
-	amount, err := decimal.NewFromString(value)
+	amount, err := ParseDecimal(value)
 	if err != nil {
 		return decimal.Decimal{}, fmt.Errorf("money: parse %q: %w", value, err)
 	}

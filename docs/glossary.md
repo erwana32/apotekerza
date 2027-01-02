@@ -113,6 +113,8 @@ Indonesian pharmacy and accounting terms mapped to English identifiers in code. 
 | Akun | `account` (table `account_accounts`; `system_key` = the fixed role code posts to) | One entry of the chart of accounts (2026-12-31) |
 | Kas | `cash` | Cash account |
 | Persediaan barang dagang | `inventory` | Value of goods on hand |
+| PKP (Pengusaha Kena Pajak) | `is_pkp` | A business registered to collect PPN; one that is not is non-PKP |
+| PPN Masukan | `input_tax` | VAT paid on purchases; a PKP may claim it back (ADR-0012) |
 | PPN Keluaran | `vat_output` | VAT collected on sales |
 | Penjualan (akun) | `sales_revenue` | Revenue account |
 | Jurnal | `journal_entry` | Balanced set of lines (debit = credit) |
