@@ -731,6 +731,28 @@ Leaving the form keeps a draft in this browser; opening it again asks "Lanjutkan
 | "Sebagian stok dari penerimaan ini sudah dipakai" | `STOCK_ALREADY_USED`: some of its stock was sold or used, so it cannot be cancelled |
 | "Penerimaan barang ini sudah dibatalkan" | Someone cancelled it already: reload the page |
 
+### POS sale in the browser (Prompt 2.4)
+
+The database gets `pos_sales`, `pos_sale_lines`, `pos_sale_payments`, and `pos_sale_sequences` (the monthly number counter). `make dev-up` applies the `20270102...` migrations. **Not yet run** in a browser or against the dev stack. Use invented data: a sale cannot be cancelled yet.
+
+1. **Prepare.** A product that is sold, is not a prescription or controlled drug, has a selling price for its unit, and has stock (receive it first).
+2. **Open Penjualan > Kasir.** The cursor is in the search. Type a name, SKU, or barcode and choose with the arrows and Enter. The smallest unit is added with quantity 1; picking it again adds one.
+3. Change the unit or quantity; Enter goes back to the search. Each line shows the price and the stock that can be sold. "Bayar" stays off while a line is short of stock, needs a prescription, or is not sold.
+4. **Press F2.** Type the money received, or use "Uang pas" or a round amount, and save. The invoice number `PJ/YYYY/MM/NNNNN` and the change stay on screen.
+5. **Penjualan > Daftar penjualan** lists the sales; open one to see its lines.
+
+No PPN is charged: the app treats the pharmacy as non-PKP (`docs/adr/0012-ppn-pkp-and-non-pkp.md`). To see what a sale did to the books (not yet run):
+
+```sh
+$ make dc CMD='exec postgres psql -U apotekerza -d db_apotekerza_dev -c "select e.source_type, e.document_number, a.name, l.debit_amount, l.credit_amount from account_journal_entries e join account_journal_lines l on l.journal_entry_id = e.id join account_accounts a on a.id = l.account_id order by e.document_number, l.line_no"'
+```
+
+| If you see | Why |
+|---|---|
+| "Obat ini memerlukan resep dan belum bisa dijual di kasir." | A prescription or controlled drug; prescriptions are a later phase |
+| "Harga sudah berubah. Periksa total lalu simpan lagi." | A price changed after the total was shown |
+| "Ada produk yang belum punya harga jual untuk satuannya." | Give that unit a selling price in the product |
+
 ### The shell after the design migration (Prompt 1.6, step 1)
 
 **Looked at in a test browser with a mocked session on 2026-12-02 (not against the real API); the walk-through with the real data is still yours.** The sidebar is a light panel with the logo as it is, small capital group headings, and the blue of the primary buttons on the selected item; there is no coloured stripe along the top edge. The menu has three groups, **Dashboard** (today only "Ringkasan"), **Identitas**, and **Master Data**; each group has a chevron and opens or closes when you click its heading, and **all of them can be open at the same time**. The heading never changes the screen. The group of the screen you are on is open when you arrive, and the open groups are remembered in this browser. The current item has a pale blue background, bold text, and its bar on the left, its icon, and its label in the same blue as the primary buttons; hovering an item or a heading tints it pink. The first version of this shell was a full blue frame; it was replaced the same day after a design review (`docs/branding.md`, interface rule 3, says why).
@@ -952,7 +974,7 @@ There is no CI server: the gates are `make` targets you run yourself. Work goes 
 
 ## Where to go next
 
-- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3) and can be cancelled (Prompt 2.7, PR #52). Next is Prompt 2.4, the POS sale, in `source/start-setup.md`.
+- Build the next phase: Phase 1 is done and released as `v0.1.0`. Stock movements will record a warehouse (ADR-0004). Phase 2 has started: finance can post and reverse journals (Prompt 2.1, PR #46). Inventory can receive stock and issue it first expired first out (Prompt 2.2, PR #48). The goods receipt is built (Prompt 2.3) and can be cancelled (Prompt 2.7, PR #52). A cash sale works at the cashier (Prompt 2.4). Next are Prompt 2.5, the end-to-end test, and Prompt 2.6, document history, in `source/start-setup.md`.
 - Understand a decision: `docs/adr/`.
 - Learn a module: `docs/modules/<module>.md`.
 - Look up an Indonesian pharmacy term: `docs/glossary.md`.

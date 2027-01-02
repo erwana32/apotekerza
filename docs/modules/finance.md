@@ -100,7 +100,7 @@ Built:
 
 - `ReverseJournal(ctx, tx, companyID, entryID, entryDate, description, postedBy)` posts a new journal that swaps debit and credit on the same accounts, keeps the source document, and sets `reverses_entry_id`. The original is not touched. The caller passes the date (normally the day of the void, never before the original's date) and the Indonesian description. A journal is reversed at most once, and a reversal cannot be reversed: to redo, post a new journal. No audit entry is written; the calling module records the void.
 
-Goods receipts (`docs/modules/purchase.md`) are the first documents whose payable journals are posted this way, through `inventory.Receive` (2027-01-01). `inventory.ReverseReceipt` is the first caller of `ReverseJournal`: cancelling a receipt debits accounts payable (or cash) and credits inventory.
+Goods receipts (`docs/modules/purchase.md`) are the first documents whose payable journals are posted this way, through `inventory.Receive` (2027-01-01). `pos` posts the money side of a cash sale, Dr Kas / Cr Penjualan (source type `sale`, 2027-01-02). `inventory.ReverseReceipt` is the first caller of `ReverseJournal`: cancelling a receipt debits accounts payable (or cash) and credits inventory.
 
 After an error from either function the caller rolls its transaction back.
 
