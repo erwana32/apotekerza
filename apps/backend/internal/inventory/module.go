@@ -4,12 +4,14 @@ package inventory
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/erwana32/apotekerza/internal/inventory/app"
 	"github.com/erwana32/apotekerza/internal/inventory/domain"
+	"github.com/erwana32/apotekerza/internal/platform/money"
 )
 
 // The types below are aliases: callers use inventory.Receipt without importing
@@ -66,4 +68,11 @@ func ReserveAndIssue(ctx context.Context, tx pgx.Tx, issue Issue, createdBy *uui
 // possible. After an error the caller rolls it back.
 func ReverseReceipt(ctx context.Context, tx pgx.Tx, reversal Reversal, createdBy *uuid.UUID) (Reversed, error) {
 	return app.ReverseReceipt(ctx, tx, reversal, createdBy)
+}
+
+// Available returns how much of each product can be sold on date (Asia/Jakarta)
+// from the default warehouse, in the smallest unit. It locks nothing, so the
+// figure may be out of date by the time of a sale: ReserveAndIssue decides.
+func Available(ctx context.Context, tx pgx.Tx, companyID uuid.UUID, date time.Time, productIDs []uuid.UUID) (map[uuid.UUID]money.Quantity, error) {
+	return app.Available(ctx, tx, companyID, date, productIDs)
 }

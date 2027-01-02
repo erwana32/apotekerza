@@ -51,8 +51,7 @@ func Allocate(batches []BatchStock, quantity money.Quantity, today time.Time) ([
 	available := decimal.Zero
 	day := calendarDay(today)
 	for i, b := range batches {
-		// A batch can still be sold on its expiry date.
-		if !b.Quantity.IsPositive() || (b.ExpiryDate != nil && calendarDay(*b.ExpiryDate).Before(day)) {
+		if !sellable(b, day) {
 			continue
 		}
 		order = append(order, i)
@@ -80,6 +79,24 @@ func Allocate(batches []BatchStock, quantity money.Quantity, today time.Time) ([
 		left = left.Sub(take)
 	}
 	return allocations, nil
+}
+
+// Sellable adds up what an issue dated today could take from batches.
+func Sellable(batches []BatchStock, today time.Time) money.Quantity {
+	total := decimal.Zero
+	day := calendarDay(today)
+	for _, b := range batches {
+		if sellable(b, day) {
+			total = total.Add(b.Quantity.Decimal)
+		}
+	}
+	return money.Quantity{Decimal: total}
+}
+
+// sellable reports whether a batch holds stock that may be sold on day: a batch
+// can still be sold on its expiry date.
+func sellable(b BatchStock, day time.Time) bool {
+	return b.Quantity.IsPositive() && (b.ExpiryDate == nil || !calendarDay(*b.ExpiryDate).Before(day))
 }
 
 // issueValue is quantity × unit cost rounded to cents, never more than the batch

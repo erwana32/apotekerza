@@ -97,7 +97,7 @@ Worked example on 2026-12-31, in tablets: batch C has 50 at 400 (expired 2026-11
 
 ## Public interface
 
-`ReserveAndIssue` (FEFO; all lines of a document in one call), `Receive`, and `ReverseReceipt`. Not built yet: `Adjust`, `GetStock`, `GetBatchesForProduct`.
+`ReserveAndIssue` (FEFO; all lines of a document in one call), `Receive`, `ReverseReceipt`, and `Available`. Not built yet: `Adjust`, `GetStock`, `GetBatchesForProduct`.
 
 ## `Receive`
 
@@ -126,6 +126,10 @@ Decided by the developer on 2027-01-01. Takes the caller's transaction: company,
 - **Refused with `STOCK_ALREADY_USED`** when any of the batches has another movement, even if the quantity has since come back. `details.productId` names one such product. Returning used goods to the supplier is a later phase.
 - It locks the batches in id order, as an issue does, so a sale and a cancellation cannot both take the same stock. The transaction must be `READ COMMITTED`.
 - Like `Receive`, it writes no audit entry; the calling document does.
+
+## `Available`
+
+Per product, what an issue of the given date could take from the default warehouse, in the smallest unit: the same batches `ReserveAndIssue` would use, without locks. It only informs a screen (the POS preview); the issue itself decides.
 
 ## Permissions
 
