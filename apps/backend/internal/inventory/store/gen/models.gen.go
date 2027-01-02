@@ -296,6 +296,8 @@ type PosSaleLine struct {
 	SubtotalAmount   decimal.Decimal
 	TaxAmount        decimal.Decimal
 	TotalAmount      decimal.Decimal
+	IsTaxInclusive   bool
+	CostAmount       decimal.Decimal
 }
 
 type PosSalePayment struct {
@@ -315,31 +317,34 @@ type PosSaleSequence struct {
 }
 
 type PurchaseGoodsReceipt struct {
-	ID                uuid.UUID
-	CompanyID         uuid.UUID
-	DocumentNumber    string
-	Status            string
-	ReceiptDate       time.Time
-	SupplierID        uuid.UUID
-	SupplierReference *string
-	ClientRequestID   uuid.UUID
-	CreatedAt         time.Time
-	CreatedBy         *uuid.UUID
-	TaxMode           string
-	OrderReference    *string
-	InvoiceDate       *time.Time
-	WarehouseID       *uuid.UUID
-	Notes             *string
-	PaymentMethod     string
-	TermDays          *int32
-	DueDate           *time.Time
-	DiscountType      string
-	DiscountValue     decimal.Decimal
-	OtherCostAmount   decimal.Decimal
-	CashbackAmount    decimal.Decimal
-	CancelledAt       pgtype.Timestamptz
-	CancelledBy       *uuid.UUID
-	CancelReason      *string
+	ID                       uuid.UUID
+	CompanyID                uuid.UUID
+	DocumentNumber           string
+	Status                   string
+	ReceiptDate              time.Time
+	SupplierID               uuid.UUID
+	SupplierReference        *string
+	ClientRequestID          uuid.UUID
+	CreatedAt                time.Time
+	CreatedBy                *uuid.UUID
+	TaxMode                  string
+	OrderReference           *string
+	InvoiceDate              *time.Time
+	WarehouseID              *uuid.UUID
+	Notes                    *string
+	PaymentMethod            string
+	TermDays                 *int32
+	DueDate                  *time.Time
+	DiscountType             string
+	DiscountValue            decimal.Decimal
+	OtherCostAmount          decimal.Decimal
+	CashbackAmount           decimal.Decimal
+	CancelledAt              pgtype.Timestamptz
+	CancelledBy              *uuid.UUID
+	CancelReason             *string
+	InputTaxTreatment        string
+	SupplierTaxInvoiceNumber *string
+	SupplierTaxInvoiceDate   *time.Time
 }
 
 type PurchaseGoodsReceiptLine struct {
@@ -363,6 +368,8 @@ type PurchaseGoodsReceiptLine struct {
 	TaxAmount             decimal.Decimal
 	InvoiceDiscountAmount decimal.Decimal
 	OtherAmount           decimal.Decimal
+	InputTaxAmount        decimal.Decimal
+	CostAmount            pgtype.Numeric
 }
 
 type PurchaseGoodsReceiptSequence struct {

@@ -92,6 +92,8 @@ Lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`. The hea
 | `client_request_id` | Unique per company, so a repeated request cannot receive twice |
 | `tax_mode` | How the typed prices relate to PPN: `excluded`, `included`, or `none`; `none` for receipts saved before prices were recorded |
 | `created_at`, `created_by` | When and who; an empty actor means the system |
+| `input_tax_treatment` | `capitalised` (PPN is part of the stock cost; every receipt so far) or `credited` (ADR-0012, not written yet) |
+| `supplier_tax_invoice_number`, `supplier_tax_invoice_date` | Set together, number trimmed, 1 to 30 characters; required when `credited` |
 
 #### `purchase_goods_receipt_lines`
 
@@ -109,6 +111,8 @@ Lines are immutable: triggers reject `UPDATE`, `DELETE`, and `TRUNCATE`. The hea
 | `discount_amount` | The discount in rupiah, never above quantity × price |
 | `tax_rule_id`, `tax_rate_percent` | The product's tax rule and its rate at receipt time; no rule means no PPN |
 | `tax_amount` | The PPN of the line, never above the total |
+| `input_tax_amount` | PPN claimed back: 0 while capitalised, never above `tax_amount` |
+| `cost_amount` | Computed by the database: `total_amount + other_amount - input_tax_amount`, never negative |
 | `batch_id` | The batch this line created, of the same company and product; one batch per line. Batch number and expiry date are read from it |
 
 #### `purchase_goods_receipt_sequences`

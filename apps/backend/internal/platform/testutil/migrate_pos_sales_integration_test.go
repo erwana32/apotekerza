@@ -25,13 +25,14 @@ const insertSale = `INSERT INTO pos_sales
 type saleLine struct {
 	quantity, base, price, rate, subtotal, tax, total string
 	taxRule                                           *uuid.UUID
+	exclusive                                         bool
 }
 
 type salePayment struct{ method, amount, tendered string }
 
 // 2 strips of 10 at 5.550, PPN 11 % inside the price.
 func goodSaleLine(rule uuid.UUID) saleLine {
-	return saleLine{"2", "20", "5550", "11", "10000", "1100", "11100", &rule}
+	return saleLine{"2", "20", "5550", "11", "10000", "1100", "11100", &rule, false}
 }
 
 type saleFixture struct {
@@ -59,11 +60,11 @@ func (f saleFixture) post(id uuid.UUID, number string, request uuid.UUID, line s
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO pos_sale_lines (id, company_id, sale_id, line_no, product_id,
 				unit_id, conversion_factor, quantity, base_quantity, unit_price_amount, tax_rule_id,
-				tax_rate_percent, subtotal_amount, tax_amount, total_amount)
+				tax_rate_percent, subtotal_amount, tax_amount, total_amount, is_tax_inclusive, cost_amount)
 			VALUES (gen_random_uuid(), $1, $2, 1, $3, $4, 10, $5::numeric, $6::numeric, $7::numeric, $8,
-				$9::numeric, $10::numeric, $11::numeric, $12::numeric)`,
+				$9::numeric, $10::numeric, $11::numeric, $12::numeric, $13, 7000)`,
 			ids.DefaultCompanyID, id, f.product, f.unit, line.quantity, line.base, line.price, line.taxRule,
-			line.rate, line.subtotal, line.tax, line.total); err != nil {
+			line.rate, line.subtotal, line.tax, line.total, !line.exclusive); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO pos_sale_payments
@@ -113,6 +114,14 @@ func TestSale_EnforcesShape(t *testing.T) {
 	for _, c := range cases {
 		wantConstraint(t, post(c.line, goodPayment), c.constraint)
 	}
+	// With PPN on top of the price, the price times the quantity is the subtotal.
+	added := change(func(l *saleLine) { l.exclusive, l.subtotal, l.tax, l.total = true, "11100", "1221", "12321" })
+	if err := f.post(newID(t), "PJ/2027/01/00003", newID(t), added, salePayment{"cash", "12321", "12321"}); err != nil {
+		t.Fatalf("exclusive sale: %v", err)
+	}
+	wantConstraint(t, post(change(func(l *saleLine) { l.exclusive = true }), goodPayment),
+		"pos_sale_lines_total_amount_priced")
+
 	wantConstraint(t, post(goodSaleLine(f.rule), salePayment{"qris", "11100", "11100"}),
 		"pos_sale_payments_method_allowed")
 	wantConstraint(t, post(goodSaleLine(f.rule), salePayment{"cash", "11100", "11000"}),
@@ -145,8 +154,8 @@ func TestSale_IsImmutable(t *testing.T) {
 	wantConstraint(t, err, "pos_sale_payments_same_transaction")
 	_, err = f.pool.Exec(context.Background(), `INSERT INTO pos_sale_lines (id, company_id, sale_id, line_no,
 			product_id, unit_id, conversion_factor, quantity, base_quantity, unit_price_amount,
-			subtotal_amount, total_amount)
-		VALUES (gen_random_uuid(), $1, $2, 2, $3, $4, 1, 1, 1, 1, 1, 1)`,
+			subtotal_amount, total_amount, is_tax_inclusive, cost_amount)
+		VALUES (gen_random_uuid(), $1, $2, 2, $3, $4, 1, 1, 1, 1, 1, 1, true, 0)`,
 		ids.DefaultCompanyID, sale, f.product, f.unit)
 	wantConstraint(t, err, "pos_sale_lines_same_transaction")
 }

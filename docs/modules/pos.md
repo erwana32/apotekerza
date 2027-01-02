@@ -51,7 +51,9 @@ All four tables belong to one company. Sales, lines, and payments are immutable:
 | `conversion_factor`, `quantity`, `base_quantity` | Frozen factor; quantity above zero; base = quantity × factor |
 | `unit_price_amount` | Price of one unit at the time of the sale, above zero |
 | `tax_rule_id`, `tax_rate_percent` | Empty and 0 when no PPN |
-| `subtotal_amount`, `tax_amount`, `total_amount` | Without PPN, the PPN, and what is paid: total = quantity × price (2 decimals, above zero) = subtotal + PPN |
+| `subtotal_amount`, `tax_amount`, `total_amount` | Without PPN, the PPN, and what is paid: total = subtotal + PPN, above zero |
+| `is_tax_inclusive` | Whether the price already held PPN: quantity × price (2 decimals) is then the total, otherwise the subtotal |
+| `cost_amount` | Cost of the batches the line took, 0 or more |
 
 ### `pos_sale_payments`
 

@@ -71,8 +71,8 @@ func TestResetTrialData_ErasesBooksAndKeepsProtection(t *testing.T) {
 		SELECT gen_random_uuid(), company_id, 'PJ/2026/12/00001', '2026-12-31', id, gen_random_uuid(), now()
 		FROM ms_warehouses WHERE is_default;
 		INSERT INTO pos_sale_lines (id, company_id, sale_id, line_no, product_id, unit_id, conversion_factor,
-			quantity, base_quantity, unit_price_amount, subtotal_amount, total_amount)
-		SELECT gen_random_uuid(), s.company_id, s.id, 1, p.id, u.id, 1, 1, 1, 1, 1, 1
+			quantity, base_quantity, unit_price_amount, subtotal_amount, total_amount, is_tax_inclusive, cost_amount)
+		SELECT gen_random_uuid(), s.company_id, s.id, 1, p.id, u.id, 1, 1, 1, 1, 1, 1, true, 0
 		FROM pos_sales s, ms_products p, ms_units u WHERE u.name = 'Satuan Reset';
 		INSERT INTO pos_sale_payments (id, company_id, sale_id, line_no, method, amount, tendered_amount)
 		SELECT gen_random_uuid(), company_id, id, 1, 'cash', 1, 1 FROM pos_sales;
