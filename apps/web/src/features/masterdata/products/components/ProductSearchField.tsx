@@ -22,12 +22,15 @@ export function ProductSearchField({
   disabled,
   autoFocus,
   inputRef,
+  className,
 }: {
   onPick: (product: Product) => void;
   disabled?: boolean;
   autoFocus?: boolean;
   /** To give the focus back to the search. */
   inputRef?: Ref<HTMLInputElement>;
+  /** Replaces the narrow width of the row under document lines. */
+  className?: string;
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
@@ -89,7 +92,7 @@ export function ProductSearchField({
   };
 
   return (
-    <div className="relative max-w-xs">
+    <div className={cn("relative max-w-xs", className)}>
       <Label htmlFor={id} className="md:sr-only">
         Tambah produk
       </Label>

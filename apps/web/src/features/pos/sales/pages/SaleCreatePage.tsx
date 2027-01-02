@@ -8,6 +8,7 @@ import { PATHS } from "@/paths";
 import type { CreateSaleRequest, Product, Sale, SalePreview } from "@/shared/api/types";
 import { isApiError } from "@/shared/apiClient";
 import { useAuth } from "@/shared/auth/AuthProvider";
+import { cn } from "@/shared/cn";
 import { PageHeader } from "@/shared/components/PageHeader";
 import { messageForError } from "@/shared/errorMessages";
 import { formatDecimalString, formatMoney } from "@/shared/format";
@@ -25,6 +26,9 @@ import { useCreateSale, useSalePreview } from "../hooks/useSales";
 import { addOne, shortProducts, toScaled } from "../posMath";
 
 const MAX_LINES = 100;
+
+/** No, product, quantity, unit, price, sub total, remove; from 768 px. */
+const LINE_COLUMNS = "items-center gap-2 md:grid-cols-[2rem_minmax(0,1fr)_6rem_7rem_7rem_8rem_2.5rem]";
 
 type CartLine = { key: string; product: Product; unitId: string; quantity: string };
 
@@ -201,6 +205,8 @@ export function SaleCreatePage() {
     }
   };
 
+  const total = lines.length === 0 ? formatMoney("0") : priced ? formatMoney(priced.totalAmount) : "—";
+
   const cart = (
     <>
       {done && (
@@ -236,28 +242,31 @@ export function SaleCreatePage() {
         </Alert>
       )}
       {error && !paying && <Alert>{error}</Alert>}
-      <Card>
-        <CardContent className="space-y-3">
-          {hasPermission("ms.product.read") ? (
-            <ProductSearchField onPick={add} autoFocus inputRef={searchRef} disabled={locked} />
-          ) : (
-            <Alert tone="warning">Untuk mencari produk, akun ini perlu izin melihat produk. Hubungi Administrator.</Alert>
-          )}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div aria-hidden="true" className={cn(LINE_COLUMNS, "hidden border-b border-line bg-surface-muted px-3 py-2 text-xs font-semibold text-ink-muted md:grid")}>
+            <span>No.</span>
+            <span>Produk</span>
+            <span className="text-right">Jumlah</span>
+            <span>Satuan</span>
+            <span className="text-right">Harga</span>
+            <span className="text-right">Sub total</span>
+            <span />
+          </div>
           {lines.length === 0 ? (
-            <p className="py-6 text-center text-sm text-ink-muted">Cari produk untuk mulai menjual.</p>
+            <p className="py-10 text-center text-sm text-ink-muted">Cari produk untuk mulai menjual.</p>
           ) : (
             <ul className="divide-y divide-line">
               {lines.map((line, index) => {
                 const row = priced?.lines[index];
                 const name = line.product.name;
                 return (
-                  <li key={line.key} className="grid grid-cols-2 items-center gap-2 py-3 md:grid-cols-[minmax(0,1fr)_8rem_7rem_8rem_auto]">
+                  <li key={line.key} className={cn(LINE_COLUMNS, "grid grid-cols-2 px-3 py-2")}>
+                    <span className="hidden text-sm tabular-nums text-ink-muted md:block">{index + 1}</span>
                     <div className="col-span-2 min-w-0 md:col-span-1">
                       <span className="block text-sm text-ink">{name}</span>
                       <span className="block text-xs text-ink-muted">
-                        {row
-                          ? `${formatMoney(row.unitPrice)} · stok ${formatDecimalString(row.availableQuantity)} ${row.baseUnitName}`
-                          : line.product.code}
+                        {row ? `stok ${formatDecimalString(row.availableQuantity)} ${row.baseUnitName}` : line.product.code}
                       </span>
                       {row?.blockedReason && (
                         <span className="block text-xs font-medium text-danger">{BLOCKED[row.blockedReason]}</span>
@@ -266,6 +275,14 @@ export function SaleCreatePage() {
                         <span className="block text-xs font-medium text-danger">Stok tidak cukup.</span>
                       )}
                     </div>
+                    <QuantityInput
+                      id={`sale-quantity-${line.key}`}
+                      aria-label={`Jumlah ${name}`}
+                      disabled={locked}
+                      value={line.quantity}
+                      onValueChange={(quantity) => update(line.key, { quantity })}
+                      onKeyDown={backToSearch}
+                    />
                     <Select
                       aria-label={`Satuan ${name}`}
                       disabled={locked}
@@ -278,21 +295,18 @@ export function SaleCreatePage() {
                         </option>
                       ))}
                     </Select>
-                    <QuantityInput
-                      id={`sale-quantity-${line.key}`}
-                      aria-label={`Jumlah ${name}`}
-                      disabled={locked}
-                      value={line.quantity}
-                      onValueChange={(quantity) => update(line.key, { quantity })}
-                      onKeyDown={backToSearch}
-                    />
+                    <span className="text-right text-sm tabular-nums text-ink">
+                      <span className="text-xs text-ink-muted md:hidden">Harga </span>
+                      {row ? formatMoney(row.unitPrice) : "—"}
+                    </span>
                     <span className="text-right text-sm font-medium tabular-nums text-ink">
+                      <span className="text-xs font-normal text-ink-muted md:hidden">Sub total </span>
                       {row ? formatMoney(row.totalAmount) : "—"}
                     </span>
                     <Button
                       variant="danger-ghost"
                       size="icon"
-                      className="justify-self-end"
+                      className="col-span-2 justify-self-end md:col-span-1"
                       aria-label={`Hapus ${name}`}
                       disabled={locked}
                       onClick={() => setLines(lines.filter((other) => other.key !== line.key))}
@@ -309,15 +323,38 @@ export function SaleCreatePage() {
     </>
   );
 
+  /** The search across the top with the large total beside it. */
+  const bar = (
+    <Card>
+      <CardContent className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1">
+          {hasPermission("ms.product.read") ? (
+            <ProductSearchField onPick={add} autoFocus inputRef={searchRef} disabled={locked} className="max-w-xl" />
+          ) : (
+            <Alert tone="warning">Untuk mencari produk, akun ini perlu izin melihat produk. Hubungi Administrator.</Alert>
+          )}
+        </div>
+        <p className="text-right text-2xl font-bold tabular-nums text-ink" aria-live="polite">
+          <span className="sr-only">Total </span>
+          {total}
+        </p>
+      </CardContent>
+    </Card>
+  );
+
   const summary = (
     <Card>
       <CardContent className="space-y-3">
-        <p className="flex items-baseline justify-between gap-3" aria-live="polite">
-          <span className="text-sm text-ink-muted">Total</span>
-          <span className="text-2xl font-bold tabular-nums text-ink">
-            {lines.length === 0 ? formatMoney("0") : priced ? formatMoney(priced.totalAmount) : "—"}
-          </span>
-        </p>
+        <dl className="space-y-1 text-sm tabular-nums">
+          <div className="flex justify-between gap-3">
+            <dt className="text-ink-muted">Sub total</dt>
+            <dd className="text-ink">{total}</dd>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-line pt-1 text-base font-semibold text-ink">
+            <dt>Total</dt>
+            <dd>{total}</dd>
+          </div>
+        </dl>
         {request !== "" && !priced && !preview.isError && <Spinner label="Menghitung…" />}
         {preview.isError && request === debounced && (
           <Alert>
@@ -337,7 +374,7 @@ export function SaleCreatePage() {
   return (
     <div>
       <PageHeader title="Kasir" />
-      <PosLayout cart={cart} summary={summary} />
+      <PosLayout bar={bar} cart={cart} summary={summary} />
       {paying && priced && (
         <PaymentDialog
           total={priced.totalAmount}
