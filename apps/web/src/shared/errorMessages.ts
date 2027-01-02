@@ -71,6 +71,11 @@ export const ERROR_MESSAGES = {
   // inventory (docs/modules/inventory.md)
   INSUFFICIENT_STOCK: "Stok yang bisa dijual tidak cukup. Kurangi jumlahnya; stok kedaluwarsa tidak ikut dihitung.",
   STOCK_ALREADY_USED: "Sebagian stok dari penerimaan ini sudah dipakai, sehingga tidak bisa dibatalkan.",
+  PAYMENT_INSUFFICIENT: "Uang yang diterima kurang dari total belanja.",
+  PRESCRIPTION_REQUIRED: "Obat ini memerlukan resep dan belum bisa dijual di kasir.",
+  PRODUCT_NOT_SOLD: "Produk ini tidak dijual.",
+  PRICE_CHANGED: "Harga sudah berubah. Periksa total lalu simpan lagi.",
+  SALE_NOT_FOUND: "Penjualan tidak ditemukan. Kembali ke daftar dan pilih lagi.",
   SUPPLIER_REQUIRED: "Pilih pemasok yang aktif.",
   GOODS_RECEIPT_ALREADY_CANCELLED: "Penerimaan barang ini sudah dibatalkan. Muat ulang halaman.",
   GOODS_RECEIPT_NOT_FOUND: "Penerimaan barang tidak ditemukan. Kembali ke daftar dan pilih lagi.",

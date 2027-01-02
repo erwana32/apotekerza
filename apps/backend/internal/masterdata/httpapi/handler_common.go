@@ -258,7 +258,7 @@ func quantityValue(value gen.Quantity, field string) (money.Quantity, error) {
 
 // percentValue parses a rate as the percent the user typed (11.00 for 11%).
 func percentValue(value gen.Percent, field string) (decimal.Decimal, error) {
-	rate, err := decimal.NewFromString(value)
+	rate, err := money.ParseDecimal(value)
 	if err != nil {
 		return decimal.Decimal{}, domain.ErrValidation(field, "must be a decimal string")
 	}

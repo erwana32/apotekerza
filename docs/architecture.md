@@ -54,6 +54,7 @@ Synchronous, in **one database transaction**. Example: a POS sale reduces stock 
 - **Stock is tracked per batch** (batch number + expiry date), leaves **FEFO** automatically, and is costed **per batch**. A product without batches uses one implicit batch (`tracks_batch = false`). ADR-0005.
 - **Tiered units** (box → strip → tablet): stock is stored in the smallest unit.
 - **Sale balance identity** is a property test (see `docs/modules/pos.md`).
+- **PPN:** a pharmacy may be non-PKP or PKP; each document keeps the treatment of its date (ADR-0012).
 - **IDs** are UUIDv7. Time is `timestamptz` UTC.
 - **Scope** is `company_id` only. It is on documents and their lines, operational data (stock, POS, purchasing, journals), users, and the audit log. It is **not** on access groups (global, as in Odoo), link tables, session tokens, or, in version 1, products and contacts (shared by the whole installation; an optional `company_id` is added later where a record must belong to one company, null meaning shared). A stock warehouse or location dimension is added only if one pharmacy needs several warehouses; racks stay informational.
 

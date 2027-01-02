@@ -181,6 +181,22 @@ func (healthOnlyServer) CancelGoodsReceipt(context.Context, gen.CancelGoodsRecei
 	return nil, nil
 }
 
+func (healthOnlyServer) PreviewSale(context.Context, gen.PreviewSaleRequestObject) (gen.PreviewSaleResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) CreateSale(context.Context, gen.CreateSaleRequestObject) (gen.CreateSaleResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) ListSales(context.Context, gen.ListSalesRequestObject) (gen.ListSalesResponseObject, error) {
+	return nil, nil
+}
+
+func (healthOnlyServer) GetSale(context.Context, gen.GetSaleRequestObject) (gen.GetSaleResponseObject, error) {
+	return nil, nil
+}
+
 func TestGetHealth_ReturnsOKStatus(t *testing.T) {
 	response, err := NewStrictHandler().GetHealth(context.Background(), gen.GetHealthRequestObject{})
 	if err != nil {

@@ -6,6 +6,9 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ### Added
 
+- "Penjualan > Kasir": a cash sale with product search, unit and quantity, stock shown before paying, change, and an invoice number. Stock leaves earliest expiry first and the journals are posted. Prescription and controlled drugs cannot be sold yet. No PPN is charged (non-PKP).
+- "Penjualan > Daftar penjualan" and the sale detail, with CSV export and print.
+- Goods receipts and sales now record what was done about PPN, ready for a later PKP pharmacy (ADR-0012).
 - The accounting ledger, without screens yet: a chart of accounts for each pharmacy, balanced journals that cannot be edited or deleted, and reversing journals for corrections (#46).
 - The stock book, without screens yet: stock per batch and expiry date, selling the earliest expiry first, a cost per batch, and a journal for every receipt and sale of stock (#48).
 - A "Pengaturan" menu with "Perusahaan" and the general settings, with "Peringatan Kadaluarsa": whether near-expiry stock is refused or only warned about, at receipt and at sale.
@@ -27,7 +30,7 @@ All notable changes to apotekerza, newest first. The layout and the rules are in
 
 ### Migrations
 
-The last migration is `20270101140000_purchase_grant_receipt_cancel_permission.sql`.
+The last migration is `20270102111000_pos_grant_sale_read_permission.sql`.
 
 - `20261230230000_masterdata_allow_prescription_off.sql`
 - `20261231090000_masterdata_add_settings.sql`
@@ -42,6 +45,11 @@ The last migration is `20270101140000_purchase_grant_receipt_cancel_permission.s
 - `20270101120000_inventory_add_receipt_reversal.sql`
 - `20270101130000_purchase_add_receipt_cancellation.sql`
 - `20270101140000_purchase_grant_receipt_cancel_permission.sql`
+- `20270102090000_pos_add_sales.sql`
+- `20270102100000_purchase_add_tax_snapshots.sql`
+- `20270102101000_pos_add_tax_snapshots.sql`
+- `20270102110000_pos_grant_sale_permissions.sql`
+- `20270102111000_pos_grant_sale_read_permission.sql`
 
 ## [0.1.0] - 2026-12-30
 

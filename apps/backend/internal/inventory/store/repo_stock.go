@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/shopspring/decimal"
 
 	"github.com/erwana32/apotekerza/internal/inventory/domain"
 	"github.com/erwana32/apotekerza/internal/inventory/store/gen"
@@ -91,6 +92,34 @@ func (q *Queries) ProductStock(ctx context.Context, companyID, warehouseID uuid.
 			BatchID: b.ID, ExpiryDate: b.ExpiryDate, ReceivedAt: b.CreatedAt, UnitCost: b.BatchUnitCost,
 			Quantity: money.Quantity{Decimal: held[b.ID].Quantity},
 			Value:    money.Money{Decimal: held[b.ID].ValueAmount},
+		})
+	}
+	return stock, nil
+}
+
+// UnlockedStock returns what each batch of the products holds in the warehouse,
+// by product, without locking anything.
+func (q *Queries) UnlockedStock(ctx context.Context, companyID, warehouseID uuid.UUID, productIDs []uuid.UUID) (map[uuid.UUID][]domain.BatchStock, error) {
+	batches, err := q.ListProductBatches(ctx, gen.ListProductBatchesParams{CompanyID: companyID, ProductIds: productIDs})
+	if err != nil {
+		return nil, fmt.Errorf("store: list batches: %w", err)
+	}
+	batchIDs := make([]uuid.UUID, len(batches))
+	for i, b := range batches {
+		batchIDs[i] = b.ID
+	}
+	sums, err := q.ListBatchStock(ctx, gen.ListBatchStockParams{CompanyID: companyID, WarehouseID: warehouseID, BatchIds: batchIDs})
+	if err != nil {
+		return nil, fmt.Errorf("store: list batch stock: %w", err)
+	}
+	held := make(map[uuid.UUID]decimal.Decimal, len(sums))
+	for _, row := range sums {
+		held[row.BatchID] = row.Quantity
+	}
+	stock := make(map[uuid.UUID][]domain.BatchStock, len(productIDs))
+	for _, b := range batches {
+		stock[b.ProductID] = append(stock[b.ProductID], domain.BatchStock{
+			BatchID: b.ID, ExpiryDate: b.ExpiryDate, Quantity: money.Quantity{Decimal: held[b.ID]},
 		})
 	}
 	return stock, nil

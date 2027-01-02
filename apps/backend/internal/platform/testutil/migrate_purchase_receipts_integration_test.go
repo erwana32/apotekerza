@@ -133,6 +133,37 @@ func TestGoodsReceipt_AllowsOnlyCancelling(t *testing.T) {
 	refuse(`UPDATE purchase_goods_receipts SET status = 'posted', cancel_reason = NULL, cancelled_at = NULL`+one, only)
 }
 
+// PPN is claimed only against a tax invoice, and never more than the line carries.
+func TestGoodsReceipt_EnforcesTaxSnapshot(t *testing.T) {
+	f := newReceiptFixture(t)
+	header := func(columns, values string) error {
+		_, err := f.pool.Exec(context.Background(), `INSERT INTO purchase_goods_receipts
+			(id, company_id, document_number, receipt_date, supplier_id, client_request_id, `+columns+`)
+			VALUES (gen_random_uuid(), $1, 'PB/2027/01/00009', '2027-01-02', $2, gen_random_uuid(), `+values+`)`,
+			ids.DefaultCompanyID, f.supplier)
+		return err
+	}
+	wantConstraint(t, header("input_tax_treatment", "'deducted'"),
+		"purchase_goods_receipts_input_tax_treatment_allowed")
+	wantConstraint(t, header("input_tax_treatment", "'credited'"),
+		"purchase_goods_receipts_input_tax_treatment_has_invoice")
+	wantConstraint(t, header("supplier_tax_invoice_number", "'010.000-27.00000001'"),
+		"purchase_goods_receipts_supplier_tax_invoice_date_complete")
+	wantConstraint(t, header("supplier_tax_invoice_number, supplier_tax_invoice_date", "' 1', '2027-01-02'"),
+		"purchase_goods_receipts_supplier_tax_invoice_number_length")
+
+	// The fixture's line carries no PPN, so none of it can be claimed.
+	_, err := f.pool.Exec(context.Background(), `INSERT INTO purchase_goods_receipt_lines
+		(id, company_id, goods_receipt_id, line_no, product_id, unit_id, conversion_factor, quantity,
+		 base_quantity, total_amount, batch_id, unit_price_amount, input_tax_amount)
+		SELECT gen_random_uuid(), company_id, goods_receipt_id, 2, product_id, unit_id, conversion_factor,
+			quantity, base_quantity, total_amount, batch_id, unit_price_amount, 1
+		FROM purchase_goods_receipt_lines`)
+	if err == nil {
+		t.Fatal("a claimed PPN above the line's PPN was accepted")
+	}
+}
+
 func TestGoodsReceipt_EnforcesShape(t *testing.T) {
 	f := newReceiptFixture(t)
 
@@ -178,7 +209,7 @@ func TestGoodsReceipt_EnforcesShape(t *testing.T) {
 	// A negative total also breaks the price checks, and PostgreSQL reports the
 	// first in name order.
 	wantConstraint(t, lines(receiptLine{1, 1, "1", "1", "-1", batch}),
-		"purchase_goods_receipt_lines_cost_non_negative")
+		"purchase_goods_receipt_lines_cost_amount_non_negative")
 	wantConstraint(t, lines(receiptLine{1, 1, "1", "1", "0", newID(t)}),
 		"purchase_goods_receipt_lines_batch_id_fkey")
 

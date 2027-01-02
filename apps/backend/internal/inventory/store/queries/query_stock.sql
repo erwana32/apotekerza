@@ -81,3 +81,8 @@ ORDER BY product_id;
 SELECT id FROM account_journal_entries
 WHERE company_id = sqlc.arg(company_id) AND source_type = sqlc.arg(source_type)::text
   AND source_id = sqlc.arg(source_id)::uuid AND reverses_entry_id IS NULL;
+
+-- name: ListProductBatches :many
+-- Like LockProductBatches without the lock, for a figure that only informs.
+SELECT id, product_id, expiry_date FROM stock_batches
+WHERE company_id = sqlc.arg(company_id) AND product_id = ANY(sqlc.arg(product_ids)::uuid[]);

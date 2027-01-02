@@ -173,6 +173,43 @@ func (q *Queries) ListBatchStock(ctx context.Context, arg ListBatchStockParams) 
 	return items, nil
 }
 
+const listProductBatches = `-- name: ListProductBatches :many
+SELECT id, product_id, expiry_date FROM stock_batches
+WHERE company_id = $1 AND product_id = ANY($2::uuid[])
+`
+
+type ListProductBatchesParams struct {
+	CompanyID  uuid.UUID
+	ProductIds []uuid.UUID
+}
+
+type ListProductBatchesRow struct {
+	ID         uuid.UUID
+	ProductID  uuid.UUID
+	ExpiryDate *time.Time
+}
+
+// Like LockProductBatches without the lock, for a figure that only informs.
+func (q *Queries) ListProductBatches(ctx context.Context, arg ListProductBatchesParams) ([]ListProductBatchesRow, error) {
+	rows, err := q.db.Query(ctx, listProductBatches, arg.CompanyID, arg.ProductIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProductBatchesRow{}
+	for rows.Next() {
+		var i ListProductBatchesRow
+		if err := rows.Scan(&i.ID, &i.ProductID, &i.ExpiryDate); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReceiptMovements = `-- name: ListReceiptMovements :many
 SELECT id, warehouse_id, product_id, batch_id, quantity, batch_unit_cost, value_amount,
        movement_date

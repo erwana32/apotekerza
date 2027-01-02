@@ -1,6 +1,5 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type Ref } from "react";
 
-import { useProductList } from "@/features/masterdata/products/hooks/useProducts";
 import type { Product } from "@/shared/api/types";
 import { cn } from "@/shared/cn";
 import { ListError } from "@/shared/list/ListError";
@@ -9,19 +8,29 @@ import { Label } from "@/shared/ui/Label";
 import { Spinner } from "@/shared/ui/Spinner";
 import { useDebouncedValue } from "@/shared/useDebouncedValue";
 
+import { useProductList } from "../hooks/useProducts";
+
 const SHOWN = 8;
 
 /**
- * ProductSearchField is the empty row under the lines: type a name, SKU, or
- * barcode, choose with the arrows and Enter, and the product becomes a line.
- * Enter never saves the receipt from here.
+ * ProductSearchField adds a product to the lines of a document (goods receipt,
+ * sale): type a name, SKU, or barcode, choose with the arrows and Enter, and the
+ * product becomes a line. Enter never saves the document from here.
  */
 export function ProductSearchField({
   onPick,
   disabled,
+  autoFocus,
+  inputRef,
+  className,
 }: {
   onPick: (product: Product) => void;
   disabled?: boolean;
+  autoFocus?: boolean;
+  /** To give the focus back to the search. */
+  inputRef?: Ref<HTMLInputElement>;
+  /** Replaces the narrow width of the row under document lines. */
+  className?: string;
 }) {
   const id = useId();
   const [search, setSearch] = useState("");
@@ -33,8 +42,14 @@ export function ProductSearchField({
   // Results of an older text must not be picked by a fast Enter: while a new
   // search is on its way the query still holds the previous rows.
   const ready = debounced === search && !query.isLoading && !query.isPlaceholderData && !query.isError;
-  /** Enter came before the results, as from a barcode scanner. */
-  const [waiting, setWaiting] = useState(false);
+
+  /**
+   * Texts entered with Enter before their results came, as from a barcode
+   * scanner. Each is looked up apart from the box, which is free for the next.
+   */
+  const [queue, setQueue] = useState<string[]>([]);
+  // With nothing queued this is the same search as above, so nothing extra is asked.
+  const queued = useProductList({ search: queue[0] ?? debounced, sort: "name" });
 
   const pick = (product: Product) => {
     setSearch("");
@@ -42,18 +57,20 @@ export function ProductSearchField({
     onPick(product);
   };
 
-  // A waiting Enter takes the result only when there is no doubt which one.
-  const only = products.length === 1 ? products[0] : undefined;
   useEffect(() => {
-    if (waiting && ready && open) {
-      setWaiting(false);
-      if (only) {
-        setSearch("");
-        setActive(0);
-        onPick(only);
-      }
+    if (queue.length === 0 || queued.isLoading || queued.isPlaceholderData) {
+      return;
     }
-  }, [waiting, ready, open, only, onPick]);
+    const matches = queued.data?.pages.flatMap((page) => page.items) ?? [];
+    setQueue(queue.slice(1));
+    // It is taken only when there is no doubt which one; otherwise it goes back
+    // to the box to be chosen, unless something else was typed there.
+    if (!queued.isError && matches.length === 1) {
+      onPick(matches[0]);
+    } else {
+      setSearch((current) => current || queue[0]);
+    }
+  }, [queue, queued.isLoading, queued.isPlaceholderData, queued.isError, queued.data, onPick]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -61,7 +78,9 @@ export function ProductSearchField({
       if (open && ready && products[active]) {
         pick(products[active]);
       } else if (open && !ready) {
-        setWaiting(true);
+        setQueue([...queue, search]);
+        setSearch("");
+        setActive(0);
       }
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
@@ -73,12 +92,14 @@ export function ProductSearchField({
   };
 
   return (
-    <div className="relative max-w-xs">
+    <div className={cn("relative max-w-xs", className)}>
       <Label htmlFor={id} className="md:sr-only">
         Tambah produk
       </Label>
       <Input
         id={id}
+        ref={inputRef}
+        autoFocus={autoFocus}
         className="mt-1"
         role="combobox"
         aria-expanded={open}
@@ -91,7 +112,6 @@ export function ProductSearchField({
         onChange={(event) => {
           setSearch(event.target.value);
           setActive(0);
-          setWaiting(false);
         }}
         onKeyDown={onKeyDown}
       />

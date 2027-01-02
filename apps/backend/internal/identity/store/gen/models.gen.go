@@ -265,32 +265,85 @@ type MsWarehouse struct {
 	UpdatedBy pgtype.UUID
 }
 
+type PosSale struct {
+	ID              uuid.UUID
+	CompanyID       uuid.UUID
+	DocumentNumber  string
+	Status          string
+	SaleDate        pgtype.Date
+	WarehouseID     uuid.UUID
+	IsPkp           bool
+	ClientRequestID uuid.UUID
+	ClientCreatedAt time.Time
+	CreatedAt       time.Time
+	CreatedBy       pgtype.UUID
+}
+
+type PosSaleLine struct {
+	ID               uuid.UUID
+	CompanyID        uuid.UUID
+	SaleID           uuid.UUID
+	LineNo           int32
+	ProductID        uuid.UUID
+	UnitID           uuid.UUID
+	ConversionFactor int32
+	Quantity         pgtype.Numeric
+	BaseQuantity     pgtype.Numeric
+	UnitPriceAmount  pgtype.Numeric
+	TaxRuleID        pgtype.UUID
+	TaxRatePercent   pgtype.Numeric
+	SubtotalAmount   pgtype.Numeric
+	TaxAmount        pgtype.Numeric
+	TotalAmount      pgtype.Numeric
+	IsTaxInclusive   bool
+	CostAmount       pgtype.Numeric
+}
+
+type PosSalePayment struct {
+	ID             uuid.UUID
+	CompanyID      uuid.UUID
+	SaleID         uuid.UUID
+	LineNo         int32
+	Method         string
+	Amount         pgtype.Numeric
+	TenderedAmount pgtype.Numeric
+}
+
+type PosSaleSequence struct {
+	CompanyID  uuid.UUID
+	Period     pgtype.Date
+	LastNumber int32
+}
+
 type PurchaseGoodsReceipt struct {
-	ID                uuid.UUID
-	CompanyID         uuid.UUID
-	DocumentNumber    string
-	Status            string
-	ReceiptDate       pgtype.Date
-	SupplierID        uuid.UUID
-	SupplierReference *string
-	ClientRequestID   uuid.UUID
-	CreatedAt         time.Time
-	CreatedBy         pgtype.UUID
-	TaxMode           string
-	OrderReference    *string
-	InvoiceDate       pgtype.Date
-	WarehouseID       pgtype.UUID
-	Notes             *string
-	PaymentMethod     string
-	TermDays          *int32
-	DueDate           pgtype.Date
-	DiscountType      string
-	DiscountValue     pgtype.Numeric
-	OtherCostAmount   pgtype.Numeric
-	CashbackAmount    pgtype.Numeric
-	CancelledAt       pgtype.Timestamptz
-	CancelledBy       pgtype.UUID
-	CancelReason      *string
+	ID                       uuid.UUID
+	CompanyID                uuid.UUID
+	DocumentNumber           string
+	Status                   string
+	ReceiptDate              pgtype.Date
+	SupplierID               uuid.UUID
+	SupplierReference        *string
+	ClientRequestID          uuid.UUID
+	CreatedAt                time.Time
+	CreatedBy                pgtype.UUID
+	TaxMode                  string
+	OrderReference           *string
+	InvoiceDate              pgtype.Date
+	WarehouseID              pgtype.UUID
+	Notes                    *string
+	PaymentMethod            string
+	TermDays                 *int32
+	DueDate                  pgtype.Date
+	DiscountType             string
+	DiscountValue            pgtype.Numeric
+	OtherCostAmount          pgtype.Numeric
+	CashbackAmount           pgtype.Numeric
+	CancelledAt              pgtype.Timestamptz
+	CancelledBy              pgtype.UUID
+	CancelReason             *string
+	InputTaxTreatment        string
+	SupplierTaxInvoiceNumber *string
+	SupplierTaxInvoiceDate   pgtype.Date
 }
 
 type PurchaseGoodsReceiptLine struct {
@@ -314,6 +367,8 @@ type PurchaseGoodsReceiptLine struct {
 	TaxAmount             pgtype.Numeric
 	InvoiceDiscountAmount pgtype.Numeric
 	OtherAmount           pgtype.Numeric
+	InputTaxAmount        pgtype.Numeric
+	CostAmount            pgtype.Numeric
 }
 
 type PurchaseGoodsReceiptSequence struct {

@@ -2,6 +2,7 @@ package money
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/shopspring/decimal"
@@ -124,5 +125,21 @@ func TestQuantity_RoundAndJSON(t *testing.T) {
 	}
 	if got := string(data); got != `"1.2345"` {
 		t.Fatalf("JSON = %s, want \"1.2345\"", got)
+	}
+}
+
+// A huge exponent would make every later rounding allocate without bound.
+func TestParse_RejectsExponentsAndVeryLongStrings(t *testing.T) {
+	for _, input := range []string{"1e999999999", "1E5", "1e-999999999", strings.Repeat("9", 41)} {
+		if _, err := NewMoney(input); err == nil {
+			t.Errorf("NewMoney(%.20q) succeeded", input)
+		}
+		if _, err := NewQuantity(input); err == nil {
+			t.Errorf("NewQuantity(%.20q) succeeded", input)
+		}
+		var amount Money
+		if err := amount.UnmarshalJSON([]byte(`"` + input + `"`)); err == nil {
+			t.Errorf("UnmarshalJSON(%.20q) succeeded", input)
+		}
 	}
 }

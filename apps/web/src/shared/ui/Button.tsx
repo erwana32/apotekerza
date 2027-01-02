@@ -10,6 +10,7 @@ import { cn } from "@/shared/cn";
  *  - `secondary`: every other action, with a border;
  *  - `ghost` (tertiary): a quiet action without a border, such as a toolbar
  *    button or a menu item;
+ *  - `confirm`: the step that finishes a transaction, such as "Bayar";
  *  - `danger`: an action that ends a session or removes something, and
  *    `danger-ghost`, its quiet form for a menu item;
  *  - `link`: text inside a sentence.
@@ -25,6 +26,7 @@ const buttonVariants = cva(
         primary: "bg-brand-blue-dark text-white hover:bg-brand-blue-deep active:bg-brand-blue-night",
         secondary: "border border-line-strong bg-surface text-ink hover:bg-brand-pink-tint active:bg-brand-pink-tint",
         danger: "bg-danger text-white hover:bg-danger-deep active:bg-danger-deep",
+        confirm: "bg-brand-green-soft text-ink hover:brightness-95 active:brightness-90",
         ghost: "text-ink hover:bg-brand-pink-tint active:bg-brand-pink-tint",
         "danger-ghost": "text-danger hover:bg-danger-soft active:bg-danger-soft focus-visible:outline-danger",
         link: "text-brand-blue-dark underline-offset-4 hover:underline",
@@ -47,6 +49,7 @@ const DISABLED_LOOK: Record<string, string> = {
   primary: "disabled:bg-disabled-bg disabled:text-disabled-text",
   secondary: "disabled:border-line disabled:bg-disabled-bg disabled:text-disabled-text",
   danger: "disabled:bg-disabled-bg disabled:text-disabled-text",
+  confirm: "disabled:bg-disabled-bg disabled:text-disabled-text",
   ghost: "disabled:text-disabled-text",
   "danger-ghost": "disabled:text-disabled-text",
   link: "disabled:text-disabled-text",

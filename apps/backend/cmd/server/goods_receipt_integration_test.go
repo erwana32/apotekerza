@@ -23,6 +23,7 @@ import (
 	"github.com/erwana32/apotekerza/internal/platform/http/gen"
 	"github.com/erwana32/apotekerza/internal/platform/ids"
 	"github.com/erwana32/apotekerza/internal/platform/testutil"
+	"github.com/erwana32/apotekerza/internal/pos"
 	"github.com/erwana32/apotekerza/internal/purchase"
 )
 
@@ -59,7 +60,8 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	mux := http.NewServeMux()
 	gen.HandlerFromMux(newStrictAPI(identityModule,
 		masterdata.New(masterdataapp.NewService(pool, masterdataAudit{identity: identityModule})),
-		purchase.New(pool, purchaseAudit{identity: identityModule}, clock.System())), mux)
+		purchase.New(pool, purchaseAudit{identity: identityModule}, clock.System()),
+		pos.New(pool, posAudit{identity: identityModule}, clock.System())), mux)
 	a := api{t: t, handler: mux}
 
 	// A user of the built-in Administrator group, and one who may only read.
@@ -216,4 +218,74 @@ func TestGoodsReceipts_ThroughTheAPI(t *testing.T) {
 	if item := items[0].(map[string]any); item["status"] != "cancelled" || item["cancelReason"] != "Salah input" {
 		t.Errorf("listed = %v, want it cancelled with its reason", item)
 	}
+
+	// A sale through the API: 2 of the second receipt's 3 are sold at 0, so give
+	// the unit a price first.
+	if _, err := pool.Exec(ctx, `UPDATE ms_product_units SET selling_price_amount = 500`); err != nil {
+		t.Fatalf("price: %v", err)
+	}
+	const sales = "/api/v1/pos/sales"
+	lines := fmt.Sprintf(`[{"productId":%q,"unitId":%q,"quantity":"2"}]`, product, unit)
+	status, got = a.call(http.MethodPost, sales+"/preview", readOnly, `{"lines":`+lines+`}`)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, preview2 := a.call(http.MethodPost, sales+"/preview", admin, `{"lines":`+lines+`}`)
+	if status != http.StatusOK || preview2["totalAmount"] != "1000.00" {
+		t.Errorf("sale preview = %d %v", status, preview2)
+	}
+	saleBody := fmt.Sprintf(`{"clientRequestId":%q,"clientCreatedAt":"2027-01-02T03:00:00Z","lines":%s,
+		"tenderedAmount":"2000","expectedTotalAmount":"1000"}`, uuid.New(), lines)
+	status, got = a.call(http.MethodPost, sales, readOnly, saleBody)
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, sold := a.call(http.MethodPost, sales, admin, saleBody)
+	seller, _ := sold["createdBy"].(map[string]any)
+	if status != http.StatusCreated || sold["changeAmount"] != "1000.00" || seller["displayName"] != "Petugas Uji" {
+		t.Fatalf("sale = %d %v", status, sold)
+	}
+	status, replay := a.call(http.MethodPost, sales, admin, saleBody)
+	if status != http.StatusOK || replay["id"] != sold["id"] {
+		t.Errorf("repeat = %d %v, want 200 with the same sale", status, replay)
+	}
+
+	// Reading sales is its own permission, and cost is in neither answer.
+	status, got = a.call(http.MethodGet, sales, readOnly, "")
+	wantError(status, got, http.StatusForbidden, "PERMISSION_DENIED")
+	status, one := a.call(http.MethodGet, sales+"/"+sold["id"].(string), admin, "")
+	saleLines, _ := one["lines"].([]any)
+	if status != http.StatusOK || len(saleLines) != 1 || one["totalAmount"] != "1000.00" {
+		t.Fatalf("get sale = %d %v", status, one)
+	}
+	if _, shown := saleLines[0].(map[string]any)["costAmount"]; shown {
+		t.Errorf("a sale line shows its cost: %v", saleLines[0])
+	}
+	status, got = a.call(http.MethodGet, sales+"/"+uuid.NewString(), admin, "")
+	wantError(status, got, http.StatusNotFound, "SALE_NOT_FOUND")
+
+	nextBody := fmt.Sprintf(`{"clientRequestId":%q,%s`, uuid.New(), saleBody[strings.Index(saleBody, `"clientCreatedAt"`):])
+	nextBody = strings.ReplaceAll(strings.ReplaceAll(nextBody, `"quantity":"2"`, `"quantity":"1"`),
+		`"expectedTotalAmount":"1000"`, `"expectedTotalAmount":"500"`)
+	if status, got := a.call(http.MethodPost, sales, admin, nextBody); status != http.StatusCreated {
+		t.Fatalf("second sale = %d %v", status, got)
+	}
+	page := func(query string) ([]any, string) {
+		t.Helper()
+		status, body := a.call(http.MethodGet, sales+query, admin, "")
+		if status != http.StatusOK {
+			t.Fatalf("list %s = %d %v", query, status, body)
+		}
+		next, _ := body["nextCursor"].(string)
+		return body["items"].([]any), next
+	}
+	newest, cursor := page("?limit=1")
+	older, end := page("?limit=1&cursor=" + cursor)
+	if len(newest) != 1 || len(older) != 1 || end != "" || older[0].(map[string]any)["id"] != sold["id"] ||
+		newest[0].(map[string]any)["totalAmount"] != "500.00" {
+		t.Errorf("pages = %v then %v (next %q), want newest first", newest, older, end)
+	}
+	for query, want := range map[string]int{"?search=pj/": 2, "?search=00002": 1, "?search=tidak-ada": 0} {
+		if items, _ := page(query); len(items) != want {
+			t.Errorf("list %s = %d items, want %d", query, len(items), want)
+		}
+	}
+	status, got = a.call(http.MethodGet, sales+"?cursor=rusak!", admin, "")
+	wantError(status, got, http.StatusUnprocessableEntity, "VALIDATION_FAILED")
 }
